@@ -9,6 +9,7 @@
   const INV_LIMIT = 10;
   const MAX_HP = 100;
   const REFRESH_BASE = 1;
+  const ONLINE_DEFAULT_WS = 'wss://shiny-meme-69j5xvv7p97x39r4-3000.app.github.dev/ws';
   const LEVEL_COSTS = { 1: 5, 2: 7, 3: 8, 4: 10 };
   // 每级商店的各阶卡牌出现概率（百分比，1~5 阶）
   const SHOP_ODDS = {
@@ -1793,7 +1794,7 @@
       if (isLocal && location.port !== '3000') return proto + host + ':3000/ws';
       return proto + location.host + '/ws';
     }
-    if (location.protocol === 'file:') return '';
+    if (location.protocol === 'file:') return ONLINE_DEFAULT_WS;
     return 'ws://127.0.0.1:3000/ws';
   }
 
