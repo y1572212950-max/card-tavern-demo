@@ -199,6 +199,50 @@
       desc: '火器。初始 5 发备弹，每发 20 点伤害；不受任何增伤效果影响。'
     },
 
+    // ---- 五级卡牌 ----
+    super_dice: {
+      name: '超级骰子', tier: 5, w: 1, h: 1, price: 7, icon: '🎲',
+      special: 'superdice', noMerge: true, iconArt: true,
+      stat: '骰子最大点数 = 骰子卡数量',
+      desc: '辅助投掷物。所有骰子的最大点数变为装备栏中名称带「骰子」的卡牌数量（最少 1 点）。不可合成。'
+    },
+    banner: {
+      name: '战旗', tier: 5, w: 3, h: 1, price: 10, icon: '🚩',
+      special: 'banner', consumable: true, noMerge: true, iconArt: true,
+      stat: '本回合总伤害 ×2 · 用后消失',
+      desc: '消耗品。战斗结算时本回合造成的总伤害翻倍，结算后战旗消失。不可合成。'
+    },
+    drum: {
+      name: '弹鼓', tier: 5, w: 2, h: 3, price: 8, icon: '🥁',
+      special: 'drum', iconArt: true,
+      stat: '所有火器备弹 ×2',
+      desc: '火器配件。装备栏中所有火器的备弹量翻倍；多个弹鼓可叠加。'
+    },
+    grenade: {
+      name: '手雷', tier: 5, w: 1, h: 1, price: 6, icon: '💣',
+      dmg: 100, hits: 1, ranged: true, iconArt: true,
+      stat: '伤害 100',
+      desc: '远程投掷武器。造成 100 点伤害。'
+    },
+    flashbang: {
+      name: '闪光弹', tier: 5, w: 1, h: 1, price: 6, icon: '💫',
+      special: 'flashbang', consumable: true, iconArt: true,
+      stat: '眩晕对手一件武器',
+      desc: '消耗品。本回合随机眩晕对手一件武器，使其本回合失效；结算后闪光弹消失。'
+    },
+    frost_staff: {
+      name: '冰霜法杖', tier: 5, w: 3, h: 2, price: 10, icon: '🪄',
+      special: 'frost', iconArt: true,
+      stat: '每回合冰冻对手一件武器',
+      desc: '辅助武器。每回合随机冰冻对手一件武器，使其本回合造成的伤害为 0；也可能冰冻到没有伤害的武器。'
+    },
+    scope: {
+      name: '狙击瞄准镜', tier: 5, w: 1, h: 3, price: 5, icon: '🔎',
+      special: 'scope', consumable: true, iconArt: true,
+      stat: '查看对手上回合布阵',
+      desc: '消耗品。战斗结算时揭露对手上一回合结算时的武器区卡牌信息，结算后瞄准镜消失。'
+    },
+
     // ---- 经济 / 棋类 ----
     grain: {
       name: '粮草', tier: 2, w: 1, h: 1, price: 1, icon: '🌾',
@@ -530,6 +574,12 @@
     if (def.special === 'bow') return '无伤害';
     if (def.special === 'crossbow') return '相邻箭';
     if (def.special === 'yangyouji') return '射出全部箭';
+    if (def.special === 'superdice') return '骰子上限×';
+    if (def.special === 'banner') return '总伤害×2';
+    if (def.special === 'drum') return '备弹×2';
+    if (def.special === 'flashbang') return '眩晕';
+    if (def.special === 'frost') return '冰冻';
+    if (def.special === 'scope') return '侦察';
     if (def.special === 'blade') return '武器+' + ((def.bonus || 1) * (golden ? 2 : 1));
     if (def.special === 'twin') return '攻击+' + ((def.bonus || 1) * (golden ? 2 : 1));
     if (def.special === 'luck') return '骰子+' + (golden ? 2 : 1);
@@ -568,6 +618,12 @@
     if (def.special === 'bow') return golden ? '发射所有箭（箭矢伤害 ×2）' : '发射场上所有箭';
     if (def.special === 'crossbow') return golden ? '发射相邻所有箭（箭矢伤害 ×2）' : '发射相邻所有箭';
     if (def.special === 'yangyouji') return '射出装备栏所有箭（每 10 支升级）';
+    if (def.special === 'superdice') return '骰子最大点数 = 名称带「骰子」的卡牌数';
+    if (def.special === 'banner') return '本回合总伤害 ×2（结算后消失）';
+    if (def.special === 'drum') return '所有火器备弹 ×2';
+    if (def.special === 'flashbang') return '眩晕对手一件武器（本回合，用后消失）';
+    if (def.special === 'frost') return '每回合冰冻对手一件武器';
+    if (def.special === 'scope') return '揭露对手上一回合布阵（用后消失）';
     if (def.special === 'blade') return '相邻武器伤害 +' + ((def.bonus || 1) * (golden ? 2 : 1));
     if (def.special === 'twin') return '相邻武器攻击次数 +' + ((def.bonus || 1) * (golden ? 2 : 1));
     if (def.special === 'luck') return '所有骰子点数 +' + (golden ? 2 : 1);
@@ -591,6 +647,10 @@
     if (def.melee) return '近战武器';
     if (def.special === 'firearm') return '火器';
     if (def.special === 'magazine') return '火器配件';
+    if (def.special === 'drum') return '火器配件';
+    if (def.special === 'banner' || def.special === 'flashbang' || def.special === 'scope') return '消耗品';
+    if (def.special === 'superdice') return '投掷物';
+    if (def.special === 'frost') return '辅助武器';
     if (def.ranged) return '远程武器';
     if (def.special === 'arrow') return '远程弹药';
     if (def.special === 'bow' || def.special === 'crossbow' || def.special === 'yangyouji') return '远程武器';
@@ -653,6 +713,7 @@
       pendingGold: 0,
       lastRoundDamage: 0,
       bestDamage: 0,
+      lastOppBoard: [],
       mode: 'ai',
       code: null,
       you: null,
@@ -753,6 +814,10 @@
     let hasBow = false;
     let goldenBow = false;
     let yyjLevel = 0;
+    let diceNameCount = 0;
+    let hasSuperDice = false;
+    let hasBanner = false;
+    let drumFactor = 1;
     const crossbows = [];
     for (const card of cards) {
       const def = CARD_DB[card.cardId];
@@ -768,7 +833,12 @@
         yyjLevel = Math.max(yyjLevel, yyjLevelOf(card));
       }
       if (def.special === 'crossbow') crossbows.push(card);
+      if (def.name && def.name.indexOf('骰子') >= 0) diceNameCount++;
+      if (def.special === 'superdice') hasSuperDice = true;
+      if (def.special === 'banner') hasBanner = true;
+      if (def.special === 'drum') drumFactor *= (card.golden ? 4 : 2);
     }
+    const diceMax = hasSuperDice ? Math.max(1, diceNameCount) : 6;
 
     function bladeBonusFor(card) {
       const def = CARD_DB[card.cardId];
@@ -820,6 +890,7 @@
     let arrowCount = 0;
     let unfired = 0;
     let firearmTotal = 0;
+    const dmgByUid = {};
 
     for (const card of cards) {
       const def = CARD_DB[card.cardId];
@@ -827,7 +898,10 @@
 
       if (def.special === 'blade' || def.special === 'twin' ||
           def.special === 'luck' || def.special === 'boomdice' ||
-          def.special === 'magazine') continue;
+          def.special === 'magazine' || def.special === 'superdice' ||
+          def.special === 'banner' || def.special === 'drum' ||
+          def.special === 'flashbang' || def.special === 'frost' ||
+          def.special === 'scope') continue;
       if (def.special === 'shield') {
         shields += (def.shield || 1) * mult;
         continue;
@@ -835,8 +909,10 @@
       if (def.special === 'bow' || def.special === 'crossbow') continue;
 
       if (def.special === 'firearm') {
-        const ammo = (def.ammo || 0) * mult + magBonusFor(card);
-        firearmTotal += ammo * (def.bulletDmg || 0);
+        const ammo = ((def.ammo || 0) * mult + magBonusFor(card)) * drumFactor;
+        const fdmg = ammo * (def.bulletDmg || 0);
+        dmgByUid[card.uid] = fdmg;
+        firearmTotal += fdmg;
         continue;
       }
 
@@ -844,8 +920,9 @@
         const rolls = 1 + extraRolls;
         let sum = 0;
         for (let i = 0; i < rolls; i++) {
-          sum += (preview ? 3.5 : (1 + rnd(6))) * mult + luckBonus;
+          sum += (preview ? (1 + diceMax) / 2 : (1 + rnd(diceMax))) * mult + luckBonus;
         }
+        dmgByUid[card.uid] = sum;
         diceTotal += sum;
         continue;
       }
@@ -875,6 +952,7 @@
         if (goldenCrossbowNear) dmg *= 2;
         dmg = applyGemFinal(card, dmg, hits);
         if (arrowElement) elements[arrowElement] += (convDmg ? per : def.dmg * mult) * hits;
+        dmgByUid[card.uid] = dmg;
         arrowTotal += dmg;
         continue;
       }
@@ -896,9 +974,27 @@
         let dmg = per * hits + flat;
         dmg = applyGemFinal(card, dmg, hits);
         if (def.element) elements[def.element] += def.dmg * mult * hits;
+        dmgByUid[card.uid] = dmg;
         meleeTotal += dmg;
       }
     }
+
+    const bannerMult = hasBanner ? 2 : 1;
+    if (bannerMult > 1) {
+      meleeTotal *= bannerMult;
+      diceTotal *= bannerMult;
+      arrowTotal *= bannerMult;
+      firearmTotal *= bannerMult;
+    }
+    const parts = cards.map(function (c) {
+      const d = CARD_DB[c.cardId];
+      return {
+        uid: c.uid,
+        name: d.name,
+        dmg: Math.round((dmgByUid[c.uid] || 0) * bannerMult),
+        weapon: isWeapon(d) || d.special === 'arrow' || d.special === 'firearm'
+      };
+    });
 
     return {
       score: Math.round(meleeTotal + diceTotal + arrowTotal + firearmTotal),
@@ -913,6 +1009,9 @@
       unfired: unfired,
       yyjLevel: yyjLevel,
       yyjFired: yyjStateOf(cards).fired,
+      diceMax: diceMax,
+      banner: hasBanner,
+      parts: parts,
       elements: elements
     };
   }
@@ -1407,7 +1506,7 @@
       return '<div class="art gem-art gt' + def.tier + (extraClass ? ' ' + extraClass : '') + '">' +
         '<span class="gem-core">◆</span></div>';
     }
-    if (def.special === 'chess' || def.special === 'grain' || def.special === 'moneybag') {
+    if (def.iconArt || def.special === 'chess' || def.special === 'grain' || def.special === 'moneybag') {
       return '<div class="art icon-art it' + def.tier + (extraClass ? ' ' + extraClass : '') + '">' +
         '<span class="icon-core">' + def.icon + '</span></div>';
     }
@@ -1586,7 +1685,8 @@
           '<span class="name">' + def.name + '</span>' +
           '<span class="meta">占格 ' + dims.w + '×' + dims.h +
           (def.melee ? ' · 近战' : '') +
-          (def.special === 'firearm' ? ' · 火器' : '') + '</span>' +
+          (def.special === 'firearm' ? ' · 火器' : '') +
+          (def.consumable ? ' · 消耗品' : '') + '</span>' +
           '<span class="dmg">' + damageText(def, card.golden) + '</span>' +
           (isWeaponDef(def) ? gemSlotHTML(card) : '') +
           '</div>';
@@ -1643,6 +1743,8 @@
         '<div class="tags"><span class="tag">占格 ' + def.w + '×' + def.h + '</span>' +
         (def.melee ? '<span class="tag melee">近战</span>' : '') +
         (def.special === 'firearm' ? '<span class="tag firearm">火器</span>' : '') +
+        (def.consumable ? '<span class="tag">消耗品</span>' : '') +
+        (def.noMerge ? '<span class="tag">不可合成</span>' : '') +
         (offer.boosted ? '<span class="tag boost">高阶</span>' : '') +
         (def.placeholder ? '<span class="ph">占位</span>' : '') + '</div>' +
         '<div class="stat-line">' + statLine(def) + '</div>' +
@@ -1725,7 +1827,7 @@
 
   function findMergePair(card) {
     if (!card || card.golden) return null;
-    if (CARD_DB[card.cardId].isGem) return null;
+    if (CARD_DB[card.cardId].isGem || CARD_DB[card.cardId].noMerge) return null;
     const all = state.board.concat(state.inv);
     return all.find(c => c.uid !== card.uid && c.cardId === card.cardId && !c.golden) || null;
   }
@@ -1756,7 +1858,7 @@
       if (curDef.isGem && !def.isGem) { socketGem(current, card); return; }
       if (def.isGem && !curDef.isGem) { socketGem(card, current); return; }
       if (!curDef.isGem && !def.isGem && !current.golden && !card.golden &&
-        current.cardId === card.cardId) {
+        !curDef.noMerge && current.cardId === card.cardId) {
         mergeCards(current, card);
         return;
       }
@@ -2154,6 +2256,53 @@
     if (leveled) toast('养由基弓升级至 Lv.' + leveled + '！');
   }
 
+  function randomPick(list, n) {
+    const pool = list.slice();
+    const out = [];
+    while (out.length < n && pool.length) out.push(pool.splice(rnd(pool.length), 1)[0]);
+    return out;
+  }
+
+  // 闪光弹 / 冰霜法杖：在 AI 布阵中随机选目标使其本回合失效
+  function applyOpponentEffectsAI() {
+    const flashCount = state.board.filter(c => CARD_DB[c.cardId].special === 'flashbang').length;
+    const frostCount = state.board.filter(c => CARD_DB[c.cardId].special === 'frost').length;
+    const aiCards = state.ai.cards;
+    const stunTargets = randomPick(aiCards.filter(function (c) {
+      const d = CARD_DB[c.cardId];
+      return d.dmg > 0 || d.special === 'arrow' || d.special === 'firearm';
+    }), flashCount);
+    const used = new Set(stunTargets.map(c => c.uid));
+    const freezeTargets = randomPick(aiCards.filter(c => !used.has(c.uid)), frostCount);
+    const disabled = new Set(stunTargets.concat(freezeTargets).map(c => c.uid));
+    const notes = [];
+    stunTargets.forEach(c => notes.push({ kind: 'flash', name: CARD_DB[c.cardId].name }));
+    freezeTargets.forEach(c => notes.push({ kind: 'frost', name: CARD_DB[c.cardId].name }));
+    return { cards: aiCards.filter(c => !disabled.has(c.uid)), notes: notes };
+  }
+
+  function boardSummary(cards) {
+    return (cards || []).map(c => ({
+      name: CARD_DB[c.cardId].name,
+      golden: !!c.golden
+    }));
+  }
+
+  // 每回合结束后消耗战旗 / 闪光弹 / 瞄准镜
+  function consumeRoundCards() {
+    function take(kind, max) {
+      let n = 0;
+      for (let i = state.board.length - 1; i >= 0 && n < max; i--) {
+        if (CARD_DB[state.board[i].cardId].special !== kind) continue;
+        state.board.splice(i, 1);
+        n++;
+      }
+    }
+    take('banner', 1);
+    take('flashbang', 99);
+    take('scope', 1);
+  }
+
   function endTurn() {
     if (!state || state.phase !== 'prep') return;
     if (state.mode === 'online') {
@@ -2167,7 +2316,8 @@
     if (protectedThisFight) state.hexNextSafe = false;
 
     const p = computeBoardScore(state.board, state.unlocked, { hexMelee: state.hexMelee });
-    const a = computeBoardScore(state.ai.cards, state.ai.unlocked, {});
+    const aiFx = applyOpponentEffectsAI();
+    const a = computeBoardScore(aiFx.cards, state.ai.unlocked, {});
     const baseDmg = state.round <= 3 ? 5 : (state.round <= 6 ? 10 : 15);
 
     state.lastRoundDamage = p.score;
@@ -2211,6 +2361,12 @@
 
     if (result.type === 'win') applyGemOutcome(true);
     else if (result.type === 'lose') applyGemOutcome(false);
+
+    result.oppEffects = aiFx.notes;
+    if (state.board.some(c => CARD_DB[c.cardId].special === 'scope')) {
+      result.scope = boardSummary(state.ai.cards);
+    }
+    consumeRoundCards();
 
     advanceYangyouji(p.arrowCount);
     checkTasks();
@@ -2372,6 +2528,7 @@
       '<p>所有武器都有 1 格宝石槽。商店每轮固定有且只有 1 颗宝石；宝石不能出售、不能合成、镶嵌后不能摘除，武器出售时宝石随之消失且不计价值。宝石按等级提供效果，元素宝石会给相邻武器附加 5 点对应元素伤害（自身不获得）。</p>' +
       '<p>元素词条：寒冰（寒冰箭）、燃烧（火矢箭）、毒素（淬毒匕首）、火气。元素伤害独立计入总分，目前不做额外控制效果。淬毒匕首每有一张名称带「匕首」的武器就 +1 次攻击。</p>' +
       '<p>养由基弓（1×3）射出装备栏中所有的箭；本局每有 10 支箭被它射出就升级一次：二级所有箭视为火矢箭（燃烧，每箭至少 15 伤害），三级所有箭视为寒冰箭（寒冰，每箭至少 20 伤害，相邻箭 +10）。</p>' +
+      '<p>五级卡：超级骰子让骰子的最大点数等于名称带「骰子」的卡牌数量；战旗让本回合总伤害翻倍后消失；弹鼓让所有火器备弹翻倍；手雷造成 100 点伤害；闪光弹眩晕对手一件武器；冰霜法杖每回合冰冻对手一件武器；狙击瞄准镜查看对手上一回合布阵。战旗 / 闪光弹 / 瞄准镜为消耗品，结算后消失。</p>' +
       '<p>棋类：兵棋 → 马棋 → 炮棋 → 车棋 → 帅棋。两张同名棋合成时获得下一枚棋子；马棋出售 +3 金币，炮棋出售恢复 10 血，车棋出售三选一海克斯，帅棋出售直接获胜。</p>' +
       '<h3>经济</h3>' +
       '<p>每个回合开始自动获得金币：第 1 回合 3 金币，之后每回合 +1，最多 10 金币。金币只能用于商店。</p>' +
@@ -2545,6 +2702,31 @@
       '</div>';
   }
 
+  function combatEffectsHTML(list, label) {
+    if (!list || !list.length) return '';
+    return '<div class="combat-fx"><span class="fx-label">' + (label || '对手失效') + '</span>' +
+      list.map(function (x) {
+        return '<span class="fx-chip ' + x.kind + '">' +
+          (x.kind === 'flash' ? '💫 ' : '❄️ ') + x.name + '</span>';
+      }).join('') + '</div>';
+  }
+
+  function scopeReportHTML(list, title) {
+    const items = list || [];
+    const chips = items.length
+      ? items.map(function (x) {
+        const name = typeof x === 'string'
+          ? x
+          : (x.name || (x.cardId && CARD_DB[x.cardId] ? CARD_DB[x.cardId].name : '未知卡牌'));
+        const golden = x && x.golden;
+        return '<span class="scope-chip' + (golden ? ' golden' : '') + '">' +
+          (golden ? '金·' : '') + name + '</span>';
+      }).join('')
+      : '<span class="scope-empty">没有拿到对手布阵情报</span>';
+    return '<div class="combat-scope"><div class="cscope-title">🔎 狙击瞄准镜 · ' +
+      (title || '对手上一回合布阵') + '</div><div class="cscope-list">' + chips + '</div></div>';
+  }
+
   function showCombatModal(p, a, result, after) {
     let resultHTML = '';
     if (result.type === 'win') {
@@ -2597,6 +2779,9 @@
       combatBreakHTML(a) +
       '</div>' +
       '</div>' +
+      combatEffectsHTML(result.oppEffects) +
+      (p.banner ? '<div class="combat-fx"><span class="fx-chip banner">🚩 战旗 · 本回合总伤害 ×2</span></div>' : '') +
+      (result.scope ? scopeReportHTML(result.scope, '对手本回合布阵') : '') +
       resultHTML +
       '<button class="btn btn-primary big-btn" data-continue style="margin-top:12px">继续</button>' +
       '</div>',
@@ -2666,6 +2851,7 @@
 
   // ------------------------- 联机 -------------------------
   let onlineWs = null;
+  let onlineScopePending = false;
   const online = { connected: false, code: null, url: '' };
 
   function defaultOnlineUrl() {
@@ -2832,6 +3018,7 @@
     state.hp = msg.hp || MAX_HP;
     state.oppHp = msg.hp || MAX_HP;
     state.round = 0;
+    onlineScopePending = false;
     els.startScreen.classList.add('hidden');
     els.gameScreen.classList.remove('hidden');
     els.content && (els.content.scrollTop = 0);
@@ -2846,17 +3033,29 @@
   function submitOnlineTurn() {
     if (!online.connected) { toast('联机已断开，无法提交'); return; }
     const p = computeBoardScore(state.board, state.unlocked, { hexMelee: state.hexMelee });
+    const hasScope = state.board.some(c => CARD_DB[c.cardId].special === 'scope');
+    const stun = state.board.filter(c => CARD_DB[c.cardId].special === 'flashbang').length;
+    const freeze = state.board.filter(c => CARD_DB[c.cardId].special === 'frost').length;
+    const board = state.board.map(c => ({
+      cardId: c.cardId, golden: !!c.golden, x: c.x, y: c.y, rot: c.rot || 0
+    }));
     if (!sendOnline({
       type: 'submit',
       round: state.round,
       score: p.score,
       shields: p.shields,
       safe: !!state.hexNextSafe,
-      negate: !!state.hexNegate
+      negate: !!state.hexNegate,
+      stun: stun,
+      freeze: freeze,
+      parts: p.parts,
+      board: board
     })) {
       toast('提交失败，连接已断开');
       return;
     }
+    if (hasScope) onlineScopePending = true;
+    consumeRoundCards();
     state.phase = 'waiting';
     state.selectedUid = null;
     showModal(
@@ -2874,6 +3073,7 @@
     state.hp = msg.yourHp;
     state.oppHp = msg.oppHp;
     state.phase = 'prep';
+    state.lastOppBoard = Array.isArray(msg.oppBoard) ? msg.oppBoard : [];
     if (state.hexNextSafe) state.hexNextSafe = false;
     if (msg.negatedByYou) state.hexNegate = false;
     let extraText = '';
@@ -2910,6 +3110,12 @@
     const maxScore = Math.max(1, msg.yourScore, msg.oppScore);
     const pw = Math.max(4, Math.round((msg.yourScore / maxScore) * 100));
     const aw = Math.max(4, Math.round((msg.oppScore / maxScore) * 100));
+    let scopeHTML = '';
+    if (onlineScopePending) {
+      scopeHTML = scopeReportHTML(state.lastOppBoard, '对手上一回合布阵');
+      onlineScopePending = false;
+    }
+    const fxHTML = combatEffectsHTML(msg.disabled, '你的失效武器');
     showModal(
       '<div class="combat-stage">' +
       '<div class="combat-head"><span class="combat-round">第 <b>' + msg.round + '</b> 回合</span>' +
@@ -2929,6 +3135,7 @@
       '<div class="cs-bar"><i style="width:' + aw + '%"></i></div>' +
       '<div class="cs-break"><div class="cs-line dim">剩余血量 ' + msg.oppHp + '</div></div></div>' +
       '</div>' +
+      fxHTML + scopeHTML +
       '<div class="combat-result ' + (won ? 'win' : (lost ? 'lose' : 'tie')) + '">' +
       resultText + extraText + '</div>' +
       '<button class="btn btn-primary big-btn" data-online-continue style="margin-top:12px">' +

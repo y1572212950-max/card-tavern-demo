@@ -65,7 +65,30 @@ function roomCode() {
 }
 
 function newPlayer(ws) {
-  return { ws, score: 0, shields: 0, safe: false, negate: false, submitted: false, hp: 100 };
+  return {
+    ws, score: 0, shields: 0, safe: false, negate: false, submitted: false, hp: 100,
+    stun: 0, freeze: 0, parts: [], board: [], prevBoard: []
+  };
+}
+
+function cleanParts(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr.slice(0, 40).map(x => ({
+    uid: Math.max(0, Math.min(999999, Number(x && x.uid) || 0)),
+    dmg: Math.max(0, Math.min(100000, Math.round(Number(x && x.dmg) || 0))),
+    name: String((x && x.name) || '').slice(0, 24)
+  }));
+}
+
+function cleanBoard(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr.slice(0, 60).map(x => ({
+    cardId: String((x && x.cardId) || '').slice(0, 40),
+    golden: !!(x && x.golden),
+    x: Number(x && x.x) || 0,
+    y: Number(x && x.y) || 0,
+    rot: Number(x && x.rot) || 0
+  })).filter(x => x.cardId);
 }
 
 function roomOf(ws) {
@@ -94,11 +117,34 @@ function leaveRoom(ws, notify) {
   }, 10 * 60 * 1000).unref();
 }
 
+function pickDisabled(attacker, target) {
+  const pool = (target.parts || []).filter(x => x.dmg > 0);
+  const picked = [];
+  const need = Math.max(0, Math.min(20, (attacker.stun || 0) + (attacker.freeze || 0)));
+  let stunLeft = Math.max(0, attacker.stun || 0);
+  for (let i = 0; i < need && pool.length; i++) {
+    const idx = Math.floor(Math.random() * pool.length);
+    const pick = pool.splice(idx, 1)[0];
+    picked.push({
+      uid: pick.uid,
+      name: pick.name,
+      dmg: pick.dmg,
+      kind: stunLeft > 0 ? 'flash' : 'frost'
+    });
+    if (stunLeft > 0) stunLeft--;
+  }
+  return picked;
+}
+
 function resolveRoom(room) {
   const p1 = room.players[0];
   const p2 = room.players[1];
+  const disabled1 = pickDisabled(p2, p1);
+  const disabled2 = pickDisabled(p1, p2);
+  const score1 = Math.max(0, p1.score - disabled1.reduce((s, x) => s + x.dmg, 0));
+  const score2 = Math.max(0, p2.score - disabled2.reduce((s, x) => s + x.dmg, 0));
   const base = room.round <= 3 ? 5 : (room.round <= 6 ? 10 : 15);
-  let outcome = p1.score > p2.score ? 'p1' : (p2.score > p1.score ? 'p2' : 'tie');
+  let outcome = score1 > score2 ? 'p1' : (score2 > score1 ? 'p2' : 'tie');
   let damage1 = 0;
   let damage2 = 0;
   let safe1 = false;
@@ -142,8 +188,10 @@ function resolveRoom(room) {
     return {
       type: 'roundResult',
       round: room.round,
-      yourScore: me.score,
-      oppScore: opp.score,
+      yourScore: i === 0 ? score1 : score2,
+      oppScore: i === 0 ? score2 : score1,
+      disabled: (i === 0 ? disabled1 : disabled2).map(x => ({ name: x.name, kind: x.kind })),
+      oppBoard: (i === 0 ? p2.prevBoard : p1.prevBoard) || [],
       outcome: myOutcome,
       damageTaken: i === 0 ? damage1 : damage2,
       damageDealt: i === 0 ? damage2 : damage1,
@@ -160,11 +208,16 @@ function resolveRoom(room) {
   send(p2.ws, makeResult(1));
 
   room.players.forEach(p => {
+    p.prevBoard = p.board || [];
     p.score = 0;
     p.shields = 0;
     p.safe = false;
     p.negate = false;
     p.submitted = false;
+    p.stun = 0;
+    p.freeze = 0;
+    p.parts = [];
+    p.board = [];
   });
 
   if (gameOver) room.ended = true;
@@ -244,6 +297,10 @@ function handleMessage(ws, msg) {
     player.shields = Math.max(0, Math.min(999, Number(msg.shields) || 0));
     player.safe = !!msg.safe;
     player.negate = !!msg.negate;
+    player.stun = Math.max(0, Math.min(20, Math.round(Number(msg.stun) || 0)));
+    player.freeze = Math.max(0, Math.min(20, Math.round(Number(msg.freeze) || 0)));
+    player.parts = cleanParts(msg.parts);
+    player.board = cleanBoard(msg.board);
     player.submitted = true;
     if (!room.players.every(p => p.submitted)) {
       send(ws, { type: 'waiting' });
