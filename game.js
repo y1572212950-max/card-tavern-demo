@@ -1862,7 +1862,7 @@
     showModal(
       '<div class="gallery-title-row"><div><h2>卡牌图鉴</h2>' +
       '<div class="modal-sub">共 ' + allIds.length + ' 张 · 点击卡牌查看详细效果</div></div>' +
-      '<span class="gallery-count">5 阶</span></div>' +
+      '<span class="gallery-count">1~5 阶</span></div>' +
       '<div class="gallery-tabs">' + tabs + '</div>' +
       body +
       closeButton(),

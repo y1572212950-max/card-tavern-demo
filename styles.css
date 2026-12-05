@@ -941,7 +941,7 @@ section.opponent-panel{
 .cd-row b{color:#f2f4ff;}
 
 /* ---------- 图鉴 ---------- */
-.gallery-title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
+.gallery-title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding-right:34px;}
 .gallery-title-row .modal-sub{margin-bottom:8px;}
 .gallery-count{
   font-size:10px;color:#ffe08a;border:1px solid rgba(255,215,106,.4);
