@@ -217,6 +217,20 @@ function handleMessage(ws, msg) {
     return;
   }
 
+  // 帅棋：出售后由客户端申报，服务器直接判定该玩家本局胜利
+  if (msg.type === 'kingWin') {
+    if (room.ended) return;
+    room.ended = true;
+    room.players.forEach((p, i) => {
+      send(p.ws, {
+        type: 'kingWin',
+        winner: i === idx ? 'you' : 'opponent',
+        round: room.round
+      });
+    });
+    return;
+  }
+
   if (msg.type === 'submit') {
     if (player.submitted) return;
     if (Number(msg.round) !== room.round) {

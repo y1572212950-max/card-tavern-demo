@@ -84,9 +84,9 @@
     // ---- 三级卡牌 ----
     fire_arrow: {
       name: '火矢箭', tier: 3, w: 1, h: 1, price: 3, icon: '🔥',
-      dmg: 15, special: 'arrow',
-      stat: '伤害 15 · 需弓/连弩',
-      desc: '远程弹药。造成 15 点伤害，需要场上有弓或相邻的连弩才能发射。'
+      dmg: 15, special: 'arrow', element: 'burn',
+      stat: '伤害 15 · 需弓/连弩 · 燃烧',
+      desc: '远程弹药。造成 15 点燃烧伤害，需要场上有弓或相邻的连弩才能发射。'
     },
     fan: {
       name: '羽扇', tier: 3, w: 2, h: 2, price: 3, icon: '🪶',
@@ -148,9 +148,15 @@
     },
     ice_arrow: {
       name: '寒冰箭', tier: 4, w: 1, h: 1, price: 3, icon: '❄️',
-      dmg: 20, special: 'arrow', iceAura: 10,
-      stat: '伤害 20 · 相邻箭 +10',
-      desc: '远程弹药。造成 20 点伤害；相邻的箭伤害 +10。需要弓或相邻连弩发射。'
+      dmg: 20, special: 'arrow', iceAura: 10, element: 'ice',
+      stat: '伤害 20 · 相邻箭 +10 · 寒冰',
+      desc: '远程弹药。造成 20 点寒冰伤害；相邻的箭伤害 +10。需要弓或相邻连弩发射。'
+    },
+    poison_dagger: {
+      name: '淬毒匕首', tier: 4, w: 1, h: 3, price: 4, icon: '🗡️',
+      dmg: 30, hits: 1, melee: true, element: 'poison', daggerScaling: true,
+      stat: '伤害 30 · 每把匕首 +1 次',
+      desc: '近战武器。造成 30 点毒素伤害；装备栏中每有一张名称带「匕首」的武器，攻击次数 +1（包含自身）。'
     },
     explosive_dice: {
       name: '爆裂骰子', tier: 4, w: 1, h: 1, price: 4, icon: '💥',
@@ -185,8 +191,167 @@
       special: 'firearm', ammo: 5, bulletDmg: 20,
       stat: '5 发 × 20 伤害',
       desc: '火器。初始 5 发备弹，每发 20 点伤害；不受任何增伤效果影响。'
+    },
+
+    // ---- 经济 / 棋类 ----
+    grain: {
+      name: '粮草', tier: 2, w: 1, h: 1, price: 1, icon: '🌾',
+      special: 'grain', sellPendingGold: 2,
+      stat: '出售：下回合 +2 金币',
+      desc: '物资。出售后不会立刻获得额外金币，而是在下回合开始时获得 2 金币。'
+    },
+    moneybag: {
+      name: '钱袋', tier: 3, w: 1, h: 2, price: 3, icon: '💰',
+      special: 'moneybag',
+      stat: '回合开始 +1 金币',
+      desc: '物资。放在组牌栏时，每个回合开始时获得 1 金币；金色钱袋获得 2 金币。'
+    },
+    pawn: {
+      name: '兵棋', tier: 1, w: 1, h: 1, price: 1, icon: '♟️',
+      special: 'chess', chessNext: 'horse',
+      stat: '合成 → 马棋',
+      desc: '棋类。两张兵棋合成金色兵棋时，额外获得一个马棋。'
+    },
+    horse: {
+      name: '马棋', tier: 2, w: 1, h: 1, price: 0, icon: '♞',
+      special: 'chess', chessNext: 'cannon', noShop: true, sellGold: 3,
+      stat: '出售 +3 金币 · 合成 → 炮棋',
+      desc: '棋类。无法从商店购买。出售时获得 3 金币；两张马棋合成时额外获得一个炮棋。'
+    },
+    cannon: {
+      name: '炮棋', tier: 3, w: 1, h: 1, price: 0, icon: '🧨',
+      special: 'chess', chessNext: 'rook', noShop: true, sellHeal: 10,
+      stat: '出售恢复 10 血 · 合成 → 车棋',
+      desc: '棋类。无法从商店购买。出售时恢复 10 点生命值；两张炮棋合成时额外获得一个车棋。'
+    },
+    rook: {
+      name: '车棋', tier: 4, w: 1, h: 1, price: 0, icon: '🏰',
+      special: 'chess', chessNext: 'king', noShop: true, sellHex: true,
+      stat: '出售选一个海克斯 · 合成 → 帅棋',
+      desc: '棋类。无法从商店购买。出售时从三个海克斯中任选一个；两张车棋合成时额外获得一个帅棋。'
+    },
+    king: {
+      name: '帅棋', tier: 5, w: 1, h: 1, price: 0, icon: '👑',
+      special: 'chess', noShop: true, sellWin: true,
+      stat: '出售：本局胜利',
+      desc: '棋类。无法从商店购买。出售时直接获得本局游戏胜利。'
+    },
+
+    // ---- 宝石（不可出售 / 不可合成 / 不可摘除） ----
+    gem_atk1: {
+      name: '锐利宝石', tier: 1, w: 1, h: 1, price: 1, icon: '💎', isGem: true,
+      gemEffect: { type: 'atk', value: 1 },
+      stat: '镶嵌武器攻击 +1',
+      desc: '镶嵌后，被镶嵌的武器每次攻击伤害 +1。宝石不可出售、不可摘除、不可合成。'
+    },
+    gem_loss1: {
+      name: '败者宝石', tier: 1, w: 1, h: 1, price: 1, icon: '💎', isGem: true,
+      gemEffect: { type: 'loseStack', value: 1 },
+      stat: '每次失败后攻击 +1',
+      desc: '镶嵌后，每输掉一场战斗，被镶嵌的武器攻击 +1（永久累计）。宝石不可出售、不可摘除、不可合成。'
+    },
+    gem_win1: {
+      name: '胜者宝石', tier: 1, w: 1, h: 1, price: 1, icon: '💎', isGem: true,
+      gemEffect: { type: 'winStack', value: 1 },
+      stat: '每次胜利后攻击 +1',
+      desc: '镶嵌后，每赢下一场战斗，被镶嵌的武器攻击 +1（永久累计）。宝石不可出售、不可摘除、不可合成。'
+    },
+    gem_copy: {
+      name: '繁衍宝石', tier: 2, w: 1, h: 1, price: 2, icon: '💎', isGem: true,
+      gemEffect: { type: 'mergeCopy', count: 1 },
+      stat: '合成时额外得同名武器',
+      desc: '镶嵌后，合成这把武器时额外获得一张同名普通武器。宝石不可出售、不可摘除、不可合成。'
+    },
+    gem_adjmelee: {
+      name: '战阵宝石', tier: 2, w: 1, h: 1, price: 2, icon: '💎', isGem: true,
+      gemEffect: { type: 'adjMeleeAtk', value: 1 },
+      stat: '相邻近战攻击 +1',
+      desc: '镶嵌后，相邻的近战武器攻击 +1。宝石不可出售、不可摘除、不可合成。'
+    },
+    gem_gemhits: {
+      name: '共鸣宝石', tier: 2, w: 1, h: 1, price: 2, icon: '💎', isGem: true,
+      gemEffect: { type: 'gemCountHits', value: 1 },
+      stat: '每件镶宝武器 +1 次攻击',
+      desc: '镶嵌后，装备栏中每有一件镶嵌了宝石的武器，被镶嵌的武器攻击次数 +1。宝石不可出售、不可摘除、不可合成。'
+    },
+    gem_ice: {
+      name: '霜华宝石', tier: 3, w: 1, h: 1, price: 3, icon: '💎', isGem: true,
+      gemEffect: { type: 'elementAura', element: 'ice', value: 5 },
+      stat: '相邻武器 +5 寒冰伤害',
+      desc: '镶嵌后，相邻武器获得 5 点寒冰伤害（自身不获得）。宝石不可出售、不可摘除、不可合成。'
+    },
+    gem_burn: {
+      name: '烈焰宝石', tier: 3, w: 1, h: 1, price: 3, icon: '💎', isGem: true,
+      gemEffect: { type: 'elementAura', element: 'burn', value: 5 },
+      stat: '相邻武器 +5 燃烧伤害',
+      desc: '镶嵌后，相邻武器获得 5 点燃烧伤害（自身不获得）。宝石不可出售、不可摘除、不可合成。'
+    },
+    gem_poison: {
+      name: '剧毒宝石', tier: 3, w: 1, h: 1, price: 3, icon: '💎', isGem: true,
+      gemEffect: { type: 'elementAura', element: 'poison', value: 5 },
+      stat: '相邻武器 +5 毒素伤害',
+      desc: '镶嵌后，相邻武器获得 5 点毒素伤害（自身不获得）。宝石不可出售、不可摘除、不可合成。'
+    },
+    gem_gold: {
+      name: '金辉宝石', tier: 4, w: 1, h: 1, price: 4, icon: '💎', isGem: true,
+      gemEffect: { type: 'goldPerRound', value: 1 },
+      stat: '每回合 +1 金币',
+      desc: '镶嵌后，每个回合开始时获得 1 金币。宝石不可出售、不可摘除、不可合成。'
+    },
+    gem_atk20: {
+      name: '巨力宝石', tier: 4, w: 1, h: 1, price: 4, icon: '💎', isGem: true,
+      gemEffect: { type: 'atk', value: 20 },
+      stat: '镶嵌武器攻击 +20',
+      desc: '镶嵌后，被镶嵌的武器每次攻击伤害 +20。宝石不可出售、不可摘除、不可合成。'
+    },
+    gem_fire: {
+      name: '火气宝石', tier: 4, w: 1, h: 1, price: 4, icon: '💎', isGem: true,
+      gemEffect: { type: 'elementAura', element: 'fire', value: 5 },
+      stat: '相邻武器 +5 火气伤害',
+      desc: '镶嵌后，相邻武器获得 5 点火气伤害（自身不获得）。宝石不可出售、不可摘除、不可合成。'
+    },
+    gem_copy2: {
+      name: '万象宝石', tier: 5, w: 1, h: 1, price: 5, icon: '💎', isGem: true,
+      gemEffect: { type: 'mergeCopy', count: 1 },
+      stat: '合成时额外得同名武器',
+      desc: '镶嵌后，合成这把武器时额外获得一张同名普通武器。宝石不可出售、不可摘除、不可合成。'
+    },
+    gem_double: {
+      name: '破军宝石', tier: 5, w: 1, h: 1, price: 5, icon: '💎', isGem: true,
+      gemEffect: { type: 'doubleDamage' },
+      stat: '镶嵌武器伤害翻倍',
+      desc: '镶嵌后，被镶嵌的武器最终伤害翻倍。宝石不可出售、不可摘除、不可合成。'
+    },
+    gem_doublehits: {
+      name: '疾风宝石', tier: 5, w: 1, h: 1, price: 5, icon: '💎', isGem: true,
+      gemEffect: { type: 'doubleHits' },
+      stat: '镶嵌武器攻击次数翻倍',
+      desc: '镶嵌后，被镶嵌的武器攻击次数翻倍。宝石不可出售、不可摘除、不可合成。'
     }
   };
+
+  // ------------------------- 宝石 / 元素 -------------------------
+  const ELEMENT_LABEL = { ice: '寒冰', burn: '燃烧', poison: '毒素', fire: '火气' };
+  const ELEMENT_ICON = { ice: '❄', burn: '🔥', poison: '☠', fire: '✹' };
+
+  function isWeaponDef(def) {
+    return !!def && !def.isGem && (
+      def.melee || def.ranged || def.special === 'arrow' ||
+      def.special === 'firearm' || def.special === 'bow' ||
+      def.special === 'crossbow' || def.special === 'blade' || def.special === 'twin'
+    );
+  }
+  function gemDefOf(card) {
+    return card && card.gemId ? CARD_DB[card.gemId] : null;
+  }
+  function gemEffectOf(card) {
+    const g = gemDefOf(card);
+    return g ? g.gemEffect : null;
+  }
+  function elementTagHTML(def) {
+    if (!def || !def.element) return '';
+    return '<span class="elem-tag e-' + def.element + '">' + ELEMENT_LABEL[def.element] + '</span>';
+  }
 
   // ------------------------- 任务 -------------------------
   const TIER1_TASKS = [
@@ -349,6 +514,10 @@
     return false;
   }
   function damageText(def, golden) {
+    if (def.isGem) return '宝石';
+    if (def.special === 'chess') return '无伤害';
+    if (def.special === 'grain') return '出售→下回合+2';
+    if (def.special === 'moneybag') return '回合+1金币';
     if (def.special === 'dice') return '伤害 1~6';
     if (def.special === 'bow') return '无伤害';
     if (def.special === 'crossbow') return '相邻箭';
@@ -363,7 +532,8 @@
     if (def.special === 'magazine') return '备弹+' + ((def.ammoBonus || 0) * (golden ? 2 : 1));
     const dmg = (def.dmg || 0) * (golden ? 2 : 1);
     const hits = def.hits || 1;
-    return '伤害 ' + (hits > 1 ? dmg + '×' + hits : dmg);
+    return '伤害 ' + (hits > 1 ? dmg + '×' + hits : dmg) +
+      (def.element ? ' · ' + ELEMENT_LABEL[def.element] : '');
   }
   function statLine(def) {
     if (def.stat) return def.stat;
@@ -376,6 +546,15 @@
     return '伤害 ' + def.dmg;
   }
   function damageValue(def, golden) {
+    if (def.isGem) return def.stat;
+    if (def.special === 'chess') {
+      if (def.sellWin) return '出售：本局胜利';
+      return (def.sellGold ? '出售 +' + def.sellGold + ' 金币' : '') ||
+        (def.sellHeal ? '出售恢复 ' + def.sellHeal + ' 点生命' : '') ||
+        (def.sellHex ? '出售选择一个海克斯' : '无伤害');
+    }
+    if (def.special === 'grain') return '出售后，下回合 +2 金币';
+    if (def.special === 'moneybag') return '回合开始 +1 金币（金色 +2）';
     if (def.special === 'dice') return '随机 1~6';
     if (def.special === 'bow') return golden ? '发射所有箭（箭矢伤害 ×2）' : '发射场上所有箭';
     if (def.special === 'crossbow') return golden ? '发射相邻所有箭（箭矢伤害 ×2）' : '发射相邻所有箭';
@@ -396,6 +575,9 @@
     return hits > 1 ? dmg + '×' + hits : String(dmg);
   }
   function cardTypeText(def) {
+    if (def.isGem) return '宝石';
+    if (def.special === 'chess') return '棋类';
+    if (def.special === 'grain' || def.special === 'moneybag') return '物资';
     if (def.melee) return '近战武器';
     if (def.special === 'firearm') return '火器';
     if (def.special === 'magazine') return '火器配件';
@@ -444,6 +626,7 @@
       hexNextSafe: false,
       boughtCount: 0,
       roundSpend: 0,
+      pendingGold: 0,
       lastRoundDamage: 0,
       bestDamage: 0,
       mode: 'ai',
@@ -478,6 +661,67 @@
         if (other.cardId === cardId && cardsAdjacent(card, other)) return true;
       }
       return false;
+    }
+
+    const elements = { ice: 0, burn: 0, poison: 0, fire: 0 };
+    let gemWeaponCount = 0;
+    const adjMeleeBonus = {};
+    const elementAura = {};
+    let daggerCount = 0;
+
+    for (const card of cards) {
+      const def = CARD_DB[card.cardId];
+      if (def.name && def.name.indexOf('匕首') >= 0) daggerCount++;
+      if (card.gemId && isWeaponDef(def)) gemWeaponCount++;
+      const eff = gemEffectOf(card);
+      if (!eff) continue;
+      if (eff.type === 'adjMeleeAtk') {
+        for (const other of cards) {
+          const od = CARD_DB[other.cardId];
+          if (other.uid === card.uid || !od.melee || !cardsAdjacent(card, other)) continue;
+          adjMeleeBonus[other.uid] = (adjMeleeBonus[other.uid] || 0) + (eff.value || 1);
+        }
+      } else if (eff.type === 'elementAura') {
+        for (const other of cards) {
+          const od = CARD_DB[other.cardId];
+          if (other.uid === card.uid || !isWeaponDef(od) || !cardsAdjacent(card, other)) continue;
+          if (od.special === 'firearm') continue;
+          if (!elementAura[other.uid]) elementAura[other.uid] = { ice: 0, burn: 0, poison: 0, fire: 0 };
+          elementAura[other.uid][eff.element] += (eff.value || 5);
+        }
+      }
+    }
+
+    function gemAtkFor(card) {
+      const eff = gemEffectOf(card);
+      if (!eff) return 0;
+      if (eff.type === 'atk') return eff.value || 0;
+      if (eff.type === 'winStack') return (card.gemWin || 0) * (eff.value || 1);
+      if (eff.type === 'loseStack') return (card.gemLoss || 0) * (eff.value || 1);
+      return 0;
+    }
+    function gemHitsFor(card) {
+      const eff = gemEffectOf(card);
+      if (!eff) return 0;
+      if (eff.type === 'gemCountHits') return gemWeaponCount * (eff.value || 1);
+      return 0;
+    }
+    function applyGemFinal(card, dmg, hits) {
+      const eff = gemEffectOf(card);
+      let out = dmg;
+      if (eff && eff.type === 'doubleDamage') out *= 2;
+      const aura = elementAura[card.uid];
+      if (aura) {
+        let extra = 0;
+        for (const el in aura) {
+          if (aura[el] > 0) {
+            extra += aura[el] * hits;
+            elements[el] += aura[el] * hits;
+          }
+        }
+        out += extra;
+      }
+      return out;
     }
 
     let luckBonus = 0;
@@ -579,26 +823,38 @@
           unfired++;
           continue;
         }
-        const per = def.dmg * mult + blade + iceBonusFor(card);
-        const hits = 1 + twinHits;
+        const atkBonus = gemAtkFor(card) + (adjMeleeBonus[card.uid] || 0);
+        const per = def.dmg * mult + blade + iceBonusFor(card) + atkBonus;
+        let hits = 1 + twinHits + gemHitsFor(card);
+        const arrowGem = gemEffectOf(card);
+        if (arrowGem && arrowGem.type === 'doubleHits') hits *= 2;
         let dmg = per * hits;
         if (hasBow && goldenBow) dmg *= 2;
         if (goldenCrossbowNear) dmg *= 2;
+        dmg = applyGemFinal(card, dmg, hits);
+        if (def.element) elements[def.element] += def.dmg * mult * hits;
         arrowTotal += dmg;
         continue;
       }
 
       if (def.dmg > 0) {
-        const per = def.dmg * mult + (def.melee && hexMelee ? 1 : 0) + blade;
-        let hits = (def.hits || 1) + twinHits;
+        const atkBonus = gemAtkFor(card) + (adjMeleeBonus[card.uid] || 0);
+        const per = def.dmg * mult + (def.melee && hexMelee ? 1 : 0) + blade + atkBonus;
+        let hits = (def.hits || 1) + twinHits + gemHitsFor(card);
+        if (def.daggerScaling) hits += daggerCount;
         if (def.adjacentExtraHits && adjacentToCard(card, def.adjacentExtraHits.cardId)) {
           hits += def.adjacentExtraHits.hits || 1;
         }
+        const meleeGem = gemEffectOf(card);
+        if (meleeGem && meleeGem.type === 'doubleHits') hits *= 2;
         let flat = 0;
         if (def.adjacentFlatBonus && adjacentToCard(card, def.adjacentFlatBonus.cardId)) {
           flat += (def.adjacentFlatBonus.amount || 0) * mult;
         }
-        meleeTotal += per * hits + flat;
+        let dmg = per * hits + flat;
+        dmg = applyGemFinal(card, dmg, hits);
+        if (def.element) elements[def.element] += def.dmg * mult * hits;
+        meleeTotal += dmg;
       }
     }
 
@@ -612,7 +868,8 @@
       bowCount: hasBow ? 1 : 0,
       crossbowCount: crossbows.length,
       arrowCount: arrowCount,
-      unfired: unfired
+      unfired: unfired,
+      elements: elements
     };
   }
 
@@ -746,7 +1003,40 @@
   }
 
   function cardPoolOfTier(tier) {
-    return Object.keys(CARD_DB).filter(id => CARD_DB[id].tier === tier && !CARD_DB[id].placeholder);
+    return Object.keys(CARD_DB).filter(id => {
+      const d = CARD_DB[id];
+      return d.tier === tier && !d.placeholder && !d.isGem && !d.noShop;
+    });
+  }
+
+  function gemPoolOfTier(tier) {
+    return Object.keys(CARD_DB).filter(id => CARD_DB[id].tier === tier && CARD_DB[id].isGem);
+  }
+
+  function makeGemOffer() {
+    let tier = rollShopTier(state.shopLevel);
+    let pool = gemPoolOfTier(tier);
+    while (!pool.length && tier > 1) {
+      tier--;
+      pool = gemPoolOfTier(tier);
+    }
+    if (!pool.length) pool = gemPoolOfTier(1);
+    return { kind: 'gem', cardId: pick(pool), locked: false };
+  }
+
+  // 每轮商店保证有且只有 1 个宝石商品
+  function ensureGemOffer() {
+    const gemIdxs = state.shop.map((o, i) => o.kind === 'gem' ? i : -1).filter(i => i >= 0);
+    if (gemIdxs.length === 1) return;
+    if (gemIdxs.length > 1) {
+      for (let k = 1; k < gemIdxs.length; k++) {
+        if (!state.shop[gemIdxs[k]].locked) state.shop[gemIdxs[k]] = makeOffer();
+      }
+    }
+    if (state.shop.some(o => o.kind === 'gem')) return;
+    let idx = state.shop.findIndex(o => !o.locked);
+    if (idx < 0) idx = state.shop.length - 1;
+    if (idx >= 0) state.shop[idx] = makeGemOffer();
   }
 
   function makeOffer() {
@@ -775,7 +1065,7 @@
     const offers = locked.slice(0, 5);
     while (offers.length < 5) offers.push(makeOffer());
     if (state.hexTierUp && state.shopLevel < 5) {
-      const idx = offers.findIndex(o => !o.locked);
+      const idx = offers.findIndex(o => !o.locked && o.kind !== 'gem');
       if (idx >= 0) {
         const pool = cardPoolOfTier(state.shopLevel + 1);
         if (pool.length) {
@@ -784,6 +1074,7 @@
       }
     }
     state.shop = offers;
+    ensureGemOffer();
   }
 
   function canPay(cost) {
@@ -832,8 +1123,11 @@
   }
 
   function randomCardOfTier(tier) {
-    const pool = Object.keys(CARD_DB).filter(id => CARD_DB[id].tier === tier);
-    return pick(pool);
+    const pool = Object.keys(CARD_DB).filter(id => {
+      const d = CARD_DB[id];
+      return d.tier === tier && !d.isGem && !d.noShop && !d.placeholder;
+    });
+    return pick(pool.length ? pool : cardPoolOfTier(1));
   }
 
   // ------------------------- 任务 -------------------------
@@ -922,6 +1216,19 @@
 
     const income = Math.min(2 + state.round, 10);
     state.gold += income;
+    let extraCoins = 0;
+    if (state.pendingGold > 0) {
+      extraCoins += state.pendingGold;
+      state.pendingGold = 0;
+    }
+    for (const card of state.board) {
+      const def = CARD_DB[card.cardId];
+      if (def.special === 'moneybag') extraCoins += card.golden ? 2 : 1;
+      const eff = gemEffectOf(card);
+      if (eff && eff.type === 'goldPerRound') extraCoins += (eff.value || 1);
+    }
+    if (extraCoins > 0) state.gold += extraCoins;
+    let coinNote = extraCoins > 0 ? ' · 额外 +' + extraCoins + ' 金币' : '';
     let hexStartNote = '';
     if (state.hexRoundGoldOrHeal) {
       if (state.hp > 50) {
@@ -949,7 +1256,7 @@
 
     rollShop();
     render();
-    toast('第 ' + state.round + ' 回合开始 · 收入 +' + income + ' 金币' + hexStartNote);
+    toast('第 ' + state.round + ' 回合开始 · 收入 +' + income + ' 金币' + coinNote + hexStartNote);
 
     if (state.round === 3 || state.round === 6) {
       state.phase = 'hex';
@@ -1024,6 +1331,14 @@
   }
 
   function artHTML(def, extraClass) {
+    if (def.isGem) {
+      return '<div class="art gem-art gt' + def.tier + (extraClass ? ' ' + extraClass : '') + '">' +
+        '<span class="gem-core">◆</span></div>';
+    }
+    if (def.special === 'chess' || def.special === 'grain' || def.special === 'moneybag') {
+      return '<div class="art icon-art it' + def.tier + (extraClass ? ' ' + extraClass : '') + '">' +
+        '<span class="icon-core">' + def.icon + '</span></div>';
+    }
     const src = CARD_ART[artKeyFor(def)];
     return '<div class="art' + (extraClass ? ' ' + extraClass : '') + '">' +
       '<span class="art-fallback">' + def.icon + '</span>' +
@@ -1038,13 +1353,21 @@
       '</div>';
   }
 
+  function gemSlotHTML(card) {
+    const g = gemDefOf(card);
+    return '<span class="gem-slot ' + (g ? 'filled gt' + g.tier : 'empty') + '" title="' +
+      (g ? g.name : '空宝石槽') + '">' + (g ? '◆' : '◇') + '</span>';
+  }
+
   function cardTileHTML(card, opts) {
     opts = opts || {};
     const def = CARD_DB[card.cardId];
     const dims = cardDims(card);
+    const weapon = isWeaponDef(def);
     const cls = ['bcard', 't' + def.tier, 'sz-' + dims.w + '-' + dims.h];
     if (card.golden) cls.push('golden');
     if (opts.selected) cls.push('selected');
+    if (opts.socketing && weapon && !card.gemId) cls.push('socket-ready');
     if (dims.w >= 3 || dims.h >= 3) cls.push('big');
     const dmgCls = (def.special === 'shield') ? 'def' : ((def.special === 'blade' || def.special === 'bow') ? 'sup' : '');
     return '<div class="' + cls.join(' ') + '" data-uid="' + card.uid + '" ' +
@@ -1053,7 +1376,9 @@
       (dims.w * dims.h > 1 ? '<div class="name">' + def.name + '</div>' : '') +
       '<span class="fp">占格 ' + dims.w + '×' + dims.h + '</span>' +
       (def.melee ? '<span class="melee">近战</span>' : '') +
+      elementTagHTML(def) +
       '<span class="dmg ' + dmgCls + '">' + damageText(def, card.golden) + '</span>' +
+      (weapon ? gemSlotHTML(card) : '') +
       (card.golden ? '<span class="gold-mark">金</span>' : '') +
       '</div>';
   }
@@ -1090,7 +1415,10 @@
       }
     }
     for (const card of cards) {
-      html += cardTileHTML(card, { selected: selected && selected.uid === card.uid });
+      html += cardTileHTML(card, {
+        selected: selected && selected.uid === card.uid,
+        socketing: !!opts.socketing
+      });
     }
     html += '</div>';
     return html;
@@ -1122,10 +1450,13 @@
 
     // 玩家棋盘
     const sel = findCard(state.selectedUid);
-    const invSel = sel && state.inv.indexOf(sel) >= 0 ? sel : null;
+    const selDef = sel ? CARD_DB[sel.cardId] : null;
+    const socketing = !!(selDef && selDef.isGem);
+    const invSel = sel && state.inv.indexOf(sel) >= 0 && !socketing ? sel : null;
     els.boardWrap.innerHTML = gridHTML(state.board, state.unlocked, {
       selectedUid: state.selectedUid,
-      placeableFor: invSel
+      placeableFor: invSel,
+      socketing: socketing
     });
     // 对手棋盘
     if (state.mode === 'online') {
@@ -1153,10 +1484,25 @@
     if (!state.inv.length) {
       els.inventory.innerHTML = '<div class="inv-empty">库存为空 · 从商店购买卡牌</div>';
     } else {
+      const sel = findCard(state.selectedUid);
+      const socketing = !!(sel && CARD_DB[sel.cardId].isGem);
       els.inventory.innerHTML = state.inv.map(card => {
         const def = CARD_DB[card.cardId];
         const dims = cardDims(card);
-        return '<div class="inv-card t' + def.tier + (card.golden ? ' golden' : '') + '" data-uid="' + card.uid + '">' +
+        const cls = ['inv-card', 't' + def.tier];
+        if (card.golden) cls.push('golden');
+        if (def.isGem) cls.push('gem-inv');
+        if (state.selectedUid === card.uid) cls.push('selected');
+        if (socketing && isWeaponDef(def) && !card.gemId) cls.push('socket-ready');
+        if (def.isGem) {
+          return '<div class="' + cls.join(' ') + '" data-uid="' + card.uid + '">' +
+            artHTML(def) +
+            '<span class="name">' + def.name + '</span>' +
+            '<span class="meta">' + def.tier + ' 级宝石</span>' +
+            '<span class="dmg">' + def.stat + '</span>' +
+            '</div>';
+        }
+        return '<div class="' + cls.join(' ') + '" data-uid="' + card.uid + '">' +
           (card.golden ? '<span class="gold-mark">金</span>' : '') +
           artHTML(def) +
           '<span class="name">' + def.name + '</span>' +
@@ -1164,6 +1510,7 @@
           (def.melee ? ' · 近战' : '') +
           (def.special === 'firearm' ? ' · 火器' : '') + '</span>' +
           '<span class="dmg">' + damageText(def, card.golden) + '</span>' +
+          (isWeaponDef(def) ? gemSlotHTML(card) : '') +
           '</div>';
       }).join('');
     }
@@ -1202,6 +1549,16 @@
       }
       const def = CARD_DB[offer.cardId];
       const disabled = !canPay(def.price) || state.inv.length >= INV_LIMIT;
+      if (offer.kind === 'gem') {
+        return '<div class="shop-card gem-shop t' + def.tier + lockedCls + '" data-info="' + idx + '">' + lockHTML +
+          artHTML(def) +
+          '<div class="name">' + def.name + '</div>' +
+          '<div class="tags"><span class="tag gem">宝石</span><span class="tag">不可出售</span></div>' +
+          '<div class="stat-line">' + def.stat + '</div>' +
+          '<div class="desc">' + def.desc + '</div>' +
+          '<button class="buy-btn" data-buy="' + idx + '" ' + (disabled ? 'disabled' : '') + '>🪙' + def.price + '</button>' +
+          '</div>';
+      }
       return '<div class="shop-card t' + def.tier + lockedCls + '" data-info="' + idx + '">' + lockHTML +
         artHTML(def) +
         '<div class="name">' + def.name + '</div>' +
@@ -1221,8 +1578,17 @@
       : '商店已满级';
     const odds = SHOP_ODDS[state.shopLevel] || SHOP_ODDS[1];
     const oddsText = odds.map((p, i) => p > 0 ? (i + 1) + '阶 ' + p + '%' : '').filter(Boolean).join(' · ');
-    els.shopFoot.textContent = nextTier + ' · ' + oddsText + ' · 刷新 ' +
+    els.shopFoot.textContent = nextTier + ' · ' + oddsText + ' · 每轮固定 1 颗宝石 · 刷新 ' +
       (state.refreshCount + 1) + ' 金币起 · 🔒 锁定保留';
+  }
+
+  function sellActionText(def) {
+    if (def.sellWin) return '出售：胜利';
+    if (def.sellGold) return '出售 +' + def.sellGold;
+    if (def.sellHeal) return '出售 +' + def.sellHeal + ' 血';
+    if (def.sellHex) return '出售：海克斯';
+    if (def.sellPendingGold) return '出售：下回合 +' + def.sellPendingGold;
+    return '出售 +1';
   }
 
   function renderActions(sel) {
@@ -1234,24 +1600,37 @@
     const def = CARD_DB[sel.cardId];
     const dims = cardDims(sel);
     const onBoard = state.board.indexOf(sel) >= 0;
-    const pair = findMergePair(sel);
     els.cardActionBar.classList.remove('hidden');
+    if (def.isGem) {
+      els.cardActionBar.innerHTML =
+        '<span class="cab-name">宝石：' + def.name + '</span>' +
+        '<button class="act-btn" data-act="info">详情</button>' +
+        '<button class="act-btn" data-act="cancel">取消</button>';
+      els.selectInfo.innerHTML = '<b>' + def.name + '</b> · 点击一件武器进行镶嵌（不可摘除）';
+      return;
+    }
+    const pair = findMergePair(sel);
     els.cardActionBar.innerHTML =
       '<span class="cab-name">' + (sel.golden ? '金·' : '') + def.name + '</span>' +
       '<button class="act-btn" data-act="info">详情</button>' +
       (def.w !== def.h ? '<button class="act-btn" data-act="rotate">旋转</button>' : '') +
       (pair ? '<button class="act-btn gold" data-act="merge">合成</button>' : '') +
       (onBoard ? '<button class="act-btn" data-act="recall">收回</button>' : '') +
-      '<button class="act-btn danger" data-act="sell">出售 +1</button>' +
+      '<button class="act-btn danger" data-act="sell">' + sellActionText(def) + '</button>' +
       '<button class="act-btn" data-act="cancel">取消</button>';
     els.selectInfo.innerHTML = (sel.golden ? '金·' : '') + '<b>' + def.name + '</b> · 占格 ' +
-      dims.w + '×' + dims.h + ' · ' + (onBoard ? '场上' : '库存');
+      dims.w + '×' + dims.h + ' · ' + (onBoard ? '场上' : '库存') +
+      (def.element ? ' · ' + ELEMENT_LABEL[def.element] : '') +
+      (gemDefOf(sel) ? ' · 已镶 ' + gemDefOf(sel).name : '');
   }
 
   function updateHint(sel, pScore) {
     let hint = '拖动卡牌到格子，或点选卡牌后再点格子';
     const hasArrow = state.board.some(c => CARD_DB[c.cardId].special === 'arrow');
-    if (sel) {
+    const selDef = sel ? CARD_DB[sel.cardId] : null;
+    if (selDef && selDef.isGem) {
+      hint = '点击一件武器镶嵌宝石 · 镶嵌后不可摘除、不可出售';
+    } else if (sel) {
       const onBoard = state.board.indexOf(sel) >= 0;
       const canRotate = CARD_DB[sel.cardId].w !== CARD_DB[sel.cardId].h;
       hint = (onBoard ? '点击空格子移动' : '点击空格子放置') +
@@ -1268,19 +1647,41 @@
 
   function findMergePair(card) {
     if (!card || card.golden) return null;
+    if (CARD_DB[card.cardId].isGem) return null;
     const all = state.board.concat(state.inv);
     return all.find(c => c.uid !== card.uid && c.cardId === card.cardId && !c.golden) || null;
   }
 
   // ------------------------- 操作 -------------------------
+  function socketGem(gemCard, weaponCard) {
+    const gemDef = CARD_DB[gemCard.cardId];
+    const weaponDef = CARD_DB[weaponCard.cardId];
+    if (!gemDef.isGem) return false;
+    if (!isWeaponDef(weaponDef)) { toast('宝石只能镶嵌在武器上'); return false; }
+    if (weaponCard.gemId) { toast('这件武器已经有宝石了'); return false; }
+    if (state.inv.indexOf(gemCard) < 0) { toast('宝石不在库存中'); return false; }
+    state.inv.splice(state.inv.indexOf(gemCard), 1);
+    weaponCard.gemId = gemCard.cardId;
+    state.selectedUid = weaponCard.uid;
+    toast('镶嵌成功：' + gemDef.name + ' → ' + weaponDef.name);
+    render();
+    return true;
+  }
+
   function selectCard(uid) {
     const card = findCard(uid);
     if (!card) return;
+    const def = CARD_DB[card.cardId];
     const current = findCard(state.selectedUid);
-    if (current && current.uid !== card.uid && !current.golden && !card.golden &&
-      current.cardId === card.cardId) {
-      mergeCards(current, card);
-      return;
+    if (current && current.uid !== card.uid) {
+      const curDef = CARD_DB[current.cardId];
+      if (curDef.isGem && !def.isGem) { socketGem(current, card); return; }
+      if (def.isGem && !curDef.isGem) { socketGem(card, current); return; }
+      if (!curDef.isGem && !def.isGem && !current.golden && !card.golden &&
+        current.cardId === card.cardId) {
+        mergeCards(current, card);
+        return;
+      }
     }
     state.selectedUid = (state.selectedUid === uid) ? null : uid;
     render();
@@ -1290,6 +1691,7 @@
     if (!state || state.phase !== 'prep') return;
     const sel = findCard(state.selectedUid);
     if (!sel) return;
+    if (CARD_DB[sel.cardId].isGem) { toast('宝石不能放到组牌栏，请点击武器镶嵌'); return; }
     const parts = cellKey.split(',');
     const r = Number(parts[0]);
     const c = Number(parts[1]);
@@ -1373,6 +1775,7 @@
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const card = findCard(uid);
     if (!card) return;
+    if (CARD_DB[card.cardId].isGem) return;
     dragState = {
       uid: uid,
       card: card,
@@ -1430,14 +1833,60 @@
     const sel = findCard(state.selectedUid);
     if (!sel) return;
     const def = CARD_DB[sel.cardId];
+    if (def.isGem) { toast('宝石不能出售，只能镶嵌在武器上'); return; }
+    const mult = sel.golden ? 2 : 1;
     const bi = state.board.indexOf(sel);
     if (bi >= 0) state.board.splice(bi, 1);
     const ii = state.inv.indexOf(sel);
     if (ii >= 0) state.inv.splice(ii, 1);
-    state.gold += 1;
+
+    const gold = (def.sellGold != null ? def.sellGold : 1) * (def.sellGold != null ? mult : 1);
+    state.gold += gold;
+    let note = '';
+    if (def.sellPendingGold) {
+      state.pendingGold += def.sellPendingGold * mult;
+      note = ' · 下回合 +' + (def.sellPendingGold * mult) + ' 金币';
+    }
+    if (def.sellHeal) {
+      const heal = def.sellHeal * mult;
+      state.hp = Math.min(MAX_HP, state.hp + heal);
+      if (state.mode === 'online') syncOnlineHp();
+      note = ' · 恢复 ' + heal + ' 点血量';
+    }
     state.selectedUid = null;
-    toast('已出售「' + def.name + '」· 金币 +1');
+    toast('已出售「' + (sel.golden ? '金·' : '') + def.name + '」· 金币 +' + gold + note);
     checkTasks();
+
+    if (def.sellHex) {
+      openRookHex();
+    } else if (def.sellWin) {
+      handleKingSale();
+    }
+  }
+
+  function openRookHex() {
+    showHexChoice({
+      title: '车棋 · 选择海克斯',
+      subtitle: '出售车棋，从三个海克斯中任选一个',
+      allowReroll: false,
+      keepShop: true
+    });
+  }
+
+  function handleKingSale() {
+    if (state.mode === 'online') {
+      if (sendOnline({ type: 'kingWin' })) {
+        state.phase = 'waiting';
+        showModal(
+          '<h2>帅棋</h2><div class="modal-sub">帅棋已出售，正在等待服务器判定本局胜利...</div>',
+          { dismissible: false }
+        );
+      } else {
+        toast('联机已断开，无法结算帅棋');
+      }
+    } else {
+      showGameOver(true);
+    }
   }
 
   function recallSelected() {
@@ -1487,13 +1936,37 @@
     const guest = host === a ? b : a;
     const pos = { x: host.x, y: host.y };
     const hostOnBoard = state.board.indexOf(host) >= 0;
+    const gemSource = host.gemId ? host : (guest.gemId ? guest : null);
     removeCardEverywhere(host);
     removeCardEverywhere(guest);
     const golden = { uid: uidSeq++, cardId: host.cardId, golden: true, x: pos.x, y: pos.y, rot: host.rot || 0 };
+    if (gemSource) {
+      golden.gemId = gemSource.gemId;
+      golden.gemWin = gemSource.gemWin || 0;
+      golden.gemLoss = gemSource.gemLoss || 0;
+    }
     if (hostOnBoard) state.board.push(golden);
     else state.inv.push(golden);
     state.selectedUid = golden.uid;
-    toast('合成成功：' + CARD_DB[golden.cardId].name + '（效果翻倍）');
+
+    const def = CARD_DB[golden.cardId];
+    toast('合成成功：' + def.name + '（效果翻倍）');
+    if (def.chessNext) {
+      const nextDef = CARD_DB[def.chessNext];
+      if (addCardToInv(def.chessNext)) toast('棋类合成：获得「' + nextDef.name + '」');
+      else toast('库存已满，「' + nextDef.name + '」未能获得');
+    }
+    if (golden.gemId) {
+      const eff = CARD_DB[golden.gemId].gemEffect;
+      if (eff && eff.type === 'mergeCopy') {
+        let got = 0;
+        for (let i = 0; i < (eff.count || 1); i++) {
+          if (addCardToInv(golden.cardId)) got++;
+        }
+        if (got) toast('宝石效果：额外获得 ' + got + ' 张「' + def.name + '」');
+        else toast('库存已满，宝石的复制效果未能生效');
+      }
+    }
     checkTasks();
   }
 
@@ -1521,6 +1994,8 @@
     addCardToInv(offer.cardId);
     state.boughtCount++;
     state.shop.splice(idx, 1);
+    // 商店始终保留 1 个宝石位：买走宝石后立即补一颗新品
+    if (offer.kind === 'gem') state.shop.splice(idx, 0, makeGemOffer());
     toast('购买「' + def.name + '」已放入库存');
     state.selectedUid = null;
     checkTasks();
@@ -1552,12 +2027,21 @@
     if (!canPay(cost)) { toast('金币不足，无法升级'); return; }
     pay(cost);
     state.shopLevel++;
-    rollShop();
-    toast('商店升级至 Lv.' + state.shopLevel + ' · 已免费刷新');
+    toast('商店升级至 Lv.' + state.shopLevel + ' · 商品保持不变');
     checkTasks();
   }
 
   // ------------------------- 战斗 -------------------------
+  function applyGemOutcome(won) {
+    if (!state) return;
+    for (const card of state.board) {
+      const eff = gemEffectOf(card);
+      if (!eff) continue;
+      if (won && eff.type === 'winStack') card.gemWin = (card.gemWin || 0) + 1;
+      if (!won && eff.type === 'loseStack') card.gemLoss = (card.gemLoss || 0) + 1;
+    }
+  }
+
   function endTurn() {
     if (!state || state.phase !== 'prep') return;
     if (state.mode === 'online') {
@@ -1613,6 +2097,9 @@
       result.safe = protectedThisFight;
     }
 
+    if (result.type === 'win') applyGemOutcome(true);
+    else if (result.type === 'lose') applyGemOutcome(false);
+
     checkTasks();
     showCombatModal(p, a, result, function () {
       if (state.hp <= 0) {
@@ -1644,9 +2131,12 @@
     return '<button class="btn btn-ghost modal-close" data-close>关闭</button>';
   }
 
-  function showHexChoice() {
+  function showHexChoice(opts) {
+    opts = opts || {};
     let picks = [];
     let rerolled = false;
+    const allowReroll = opts.allowReroll !== false;
+    const keepShop = !!opts.keepShop;
 
     function draw(excludeIds) {
       const avail = HEX_DB.filter(h => !state.hexes.includes(h.id) && !excludeIds.includes(h.id));
@@ -1663,8 +2153,8 @@
 
     function renderChoices() {
       showModal(
-        '<h2>海克斯科技</h2>' +
-        '<div class="modal-sub">第 ' + state.round + ' 回合 · 三选一，可刷新一次</div>' +
+        '<h2>' + (opts.title || '海克斯科技') + '</h2>' +
+        '<div class="modal-sub">' + (opts.subtitle || ('第 ' + state.round + ' 回合 · 三选一，可刷新一次')) + '</div>' +
         '<div class="hex-grid">' +
         picks.map(h =>
           '<button class="hex-card" data-hex="' + h.id + '">' +
@@ -1674,7 +2164,7 @@
           '</button>'
         ).join('') +
         '</div>' +
-        (rerolled ? '' : '<button class="btn btn-ghost hex-reroll" data-hex-reroll>刷新海克斯（仅一次）</button>'),
+        (!allowReroll || rerolled ? '' : '<button class="btn btn-ghost hex-reroll" data-hex-reroll>刷新海克斯（仅一次）</button>'),
         { dismissible: false }
       );
       els.modalBox.querySelectorAll('[data-hex]').forEach(btn => {
@@ -1686,9 +2176,10 @@
           if (state.mode === 'online') syncOnlineHp();
           closeModal();
           state.phase = 'prep';
-          rollShop();
+          if (!keepShop) rollShop();
           render();
           toast('海克斯：' + hex.name);
+          if (opts.onChosen) opts.onChosen(hex);
           checkTasks();
         });
       });
@@ -1764,12 +2255,16 @@
       '<h3>组牌与库存</h3>' +
       '<p>初始 3×3 组牌栏，可在商店购买组牌栏无限扩建；每次扩建增加的是单个 1×1 格子（+2 格则增加两个小格），棋盘变长后可上下滑动查看，格子尺寸不会缩小。购买的卡牌先进入库存（上限 10 张），可直接拖到组牌栏，也可以点选卡牌后再点格子；点击卡牌覆盖范围内的任意格子即可放下。非正方形卡牌支持旋转 90° 摆放。任意卡牌出售都只获得 1 金币。两张相同卡牌可合成金色卡，占格不变、效果翻倍。</p>' +
       '<p class="rule-line">卡牌上的「占格」表示占用空间，「伤害」表示战斗得分。</p>' +
+      '<h3>宝石 · 元素 · 棋类</h3>' +
+      '<p>所有武器都有 1 格宝石槽。商店每轮固定有且只有 1 颗宝石；宝石不能出售、不能合成、镶嵌后不能摘除，武器出售时宝石随之消失且不计价值。宝石按等级提供效果，元素宝石会给相邻武器附加 5 点对应元素伤害（自身不获得）。</p>' +
+      '<p>元素词条：寒冰（寒冰箭）、燃烧（火矢箭）、毒素（淬毒匕首）、火气。元素伤害独立计入总分，目前不做额外控制效果。淬毒匕首每有一张名称带「匕首」的武器就 +1 次攻击。</p>' +
+      '<p>棋类：兵棋 → 马棋 → 炮棋 → 车棋 → 帅棋。两张同名棋合成时获得下一枚棋子；马棋出售 +3 金币，炮棋出售恢复 10 血，车棋出售三选一海克斯，帅棋出售直接获胜。</p>' +
       '<h3>经济</h3>' +
       '<p>每个回合开始自动获得金币：第 1 回合 3 金币，之后每回合 +1，最多 10 金币。金币只能用于商店。</p>' +
       '<h3>商店</h3>' +
       '<p>商店等级 1~5，升级花费：1→2 为 5，2→3 为 7，3→4 为 8，4→5 为 10。每次刷新按商店等级的概率抽取各阶卡牌，高阶牌概率更低：</p>' +
       '<p class="rule-line">1级 1阶100%；2级 1阶75% / 2阶25%；3级 55% / 30% / 15%；4级 40% / 32% / 22% / 6%；5级 30% / 30% / 25% / 10% / 5%。</p>' +
-      '<p>每回合首次刷新 1 金币，本回合第 N 次刷新花费 N 金币。点击商品左上角的 🔒 可以锁定，锁定后本回合刷新与下回合都不会被刷掉。</p>' +
+      '<p>每回合首次刷新 1 金币，本回合第 N 次刷新花费 N 金币。点击商品左上角的 🔒 可以锁定，锁定后本回合刷新与下回合都不会被刷掉。升级商店不会自动刷新商品。</p>' +
       '<h3>任务</h3>' +
       '<p>第 2、3、4 回合各解锁一个一阶任务，完成一阶任务后解锁一个二阶任务，奖励自动发放。</p>' +
       '<h3>海克斯</h3>' +
@@ -1782,35 +2277,56 @@
   }
 
   function showCardInfo(source) {
-    let cardId, golden, rot;
+    let cardId, golden, rot, gemId = null;
     if (typeof source === 'string') { cardId = source; golden = false; rot = 0; }
-    else { cardId = source.cardId; golden = !!source.golden; rot = source.rot || 0; }
+    else {
+      cardId = source.cardId;
+      golden = !!source.golden;
+      rot = source.rot || 0;
+      gemId = source.gemId || null;
+    }
     const def = CARD_DB[cardId];
     if (!def) return;
     const w = rot ? def.h : def.w;
     const h = rot ? def.w : def.h;
-    const rows = [
-      ['占格', w + ' × ' + h],
-      ['类型', cardTypeText(def)],
-      [def.special === 'magazine' || def.special === 'shield' ? '效果' : '伤害', damageValue(def, golden)],
-      ['可旋转', def.w !== def.h ? '是（点「旋转」）' : '否'],
-      ['商店售价', def.price + ' 金币'],
-      ['出售价格', '1 金币']
-    ];
+    const rows = [];
+    if (def.isGem) {
+      rows.push(['等级', def.tier + ' 级']);
+      rows.push(['售价', def.price + ' 金币']);
+      rows.push(['镶嵌', '只能镶嵌在武器上']);
+      rows.push(['出售', '不可出售']);
+      rows.push(['合成', '不可合成']);
+    } else {
+      rows.push(['占格', w + ' × ' + h]);
+      rows.push(['类型', cardTypeText(def)]);
+      rows.push([def.special === 'magazine' || def.special === 'shield' ? '效果' : '伤害', damageValue(def, golden)]);
+      if (def.element) rows.push(['元素', ELEMENT_LABEL[def.element]]);
+      if (isWeaponDef(def)) {
+        const g = gemId ? CARD_DB[gemId] : null;
+        rows.push(['宝石槽', g ? g.name : '空（可镶嵌 1 颗）']);
+      }
+      rows.push(['可旋转', def.w !== def.h ? '是（点「旋转」）' : '否']);
+      rows.push(['商店售价', def.noShop ? '不可购买' : def.price + ' 金币']);
+      rows.push(['出售价格', (def.sellGold != null ? def.sellGold * (golden ? 2 : 1) : 1) + ' 金币']);
+    }
     showModal(
       '<div class="card-detail">' +
       artHTML(def, 'cd-art') +
       '<div class="cd-main">' +
       '<h2>' + (golden ? '金·' : '') + def.name + '</h2>' +
       '<div class="cd-tags">' +
-      '<span class="cd-tag">占格 ' + w + '×' + h + '</span>' +
+      (def.isGem ? '<span class="cd-tag">宝石</span>' :
+        '<span class="cd-tag">占格 ' + w + '×' + h + '</span>') +
       '<span class="cd-tag">' + def.tier + ' 级</span>' +
       (def.melee ? '<span class="cd-tag melee">近战</span>' : '') +
-      (def.w !== def.h ? '<span class="cd-tag">可旋转</span>' : '') +
+      (def.element ? '<span class="cd-tag elem">' + ELEMENT_LABEL[def.element] + '</span>' : '') +
+      (def.special === 'chess' ? '<span class="cd-tag">棋类</span>' : '') +
+      (def.noShop ? '<span class="cd-tag">不可购买</span>' : '') +
+      (def.w !== def.h && !def.isGem ? '<span class="cd-tag">可旋转</span>' : '') +
       (golden ? '<span class="cd-tag gold">效果翻倍</span>' : '') +
       (def.placeholder ? '<span class="cd-tag">占位卡</span>' : '') +
       '</div>' +
-      '<div class="cd-desc">' + def.desc + (def.w !== def.h ? ' 可旋转 90° 摆放。' : '') + '</div>' +
+      '<div class="cd-desc">' + def.desc + (def.w !== def.h && !def.isGem ? ' 可旋转 90° 摆放。' : '') + '</div>' +
       '</div></div>' +
       '<div style="margin-top:12px">' +
       rows.map(r => '<div class="cd-row"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') +
@@ -1823,13 +2339,18 @@
   function galleryCardHTML(id) {
     const def = CARD_DB[id];
     const dims = { w: def.w, h: def.h };
-    const tags = (def.melee ? '<i>近战</i>' : '') +
+    const tags = (def.isGem ? '<i>宝石</i>' : '') +
+      (def.melee ? '<i>近战</i>' : '') +
       (def.special === 'firearm' ? '<i>火器</i>' : '') +
-      (def.special === 'magazine' ? '<i>配件</i>' : '');
+      (def.special === 'magazine' ? '<i>配件</i>' : '') +
+      (def.special === 'chess' ? '<i>棋类</i>' : '') +
+      (def.element ? '<i>' + ELEMENT_LABEL[def.element] + '</i>' : '') +
+      (def.noShop ? '<i>不可购买</i>' : '');
     return '<button class="gal-card t' + def.tier + '" data-gal-card="' + id + '">' +
       artHTML(def, 'gal-art') +
       '<span class="gal-name">' + def.name + '</span>' +
-      '<span class="gal-meta">占格 ' + dims.w + '×' + dims.h + ' · ' + def.tier + ' 阶</span>' +
+      '<span class="gal-meta">' + (def.isGem ? '宝石 · ' : '占格 ' + dims.w + '×' + dims.h + ' · ') +
+      def.tier + ' 阶</span>' +
       '<span class="gal-stat">' + statLine(def) + '</span>' +
       (tags ? '<span class="gal-tags">' + tags + '</span>' : '') +
       '</button>';
@@ -1881,6 +2402,15 @@
     });
   }
 
+  function elementBreakHTML(score) {
+    if (!score || !score.elements) return '';
+    const parts = [];
+    for (const el in score.elements) {
+      if (score.elements[el] > 0) parts.push(ELEMENT_LABEL[el] + ' ' + Math.round(score.elements[el]));
+    }
+    return parts.length ? '<br>元素 ' + parts.join(' · ') : '';
+  }
+
   function showCombatModal(p, a, result, after) {
     let resultHTML = '';
     if (result.type === 'win') {
@@ -1908,6 +2438,7 @@
       '<div class="cs-break">近战 ' + p.melee + ' · 箭矢 ' + p.arrows +
       (p.firearms ? ' · 火器 ' + p.firearms : '') +
       (p.dice ? ' · 骰子 ' + p.dice : '') +
+      elementBreakHTML(p) +
       '<br>护盾 ' + p.shields + '</div></div>' +
       '<div class="vs">VS</div>' +
       '<div class="combat-side ' + (result.type === 'lose' ? 'win' : (result.type === 'win' ? 'lose' : '')) + '">' +
@@ -1915,6 +2446,7 @@
       '<div class="cs-break">近战 ' + a.melee + ' · 箭矢 ' + a.arrows +
       (a.firearms ? ' · 火器 ' + a.firearms : '') +
       (a.dice ? ' · 骰子 ' + a.dice : '') +
+      elementBreakHTML(a) +
       '<br>护盾 ' + a.shields + '</div></div>' +
       '</div>' +
       resultHTML +
@@ -2115,6 +2647,8 @@
       onlineStatus('已提交，等待对手...');
     } else if (msg.type === 'roundResult') {
       applyOnlineResult(msg);
+    } else if (msg.type === 'kingWin') {
+      showKingWinResult(msg);
     } else if (msg.type === 'opponentLeft') {
       showOnlineOpponentLeft();
     } else if (msg.type === 'error') {
@@ -2206,6 +2740,8 @@
         extraText = '<br>败者补贴：+2 金币';
       }
     }
+    if (msg.outcome === 'win') applyGemOutcome(true);
+    else if (msg.outcome === 'lose') applyGemOutcome(false);
     render();
     const won = msg.outcome === 'win';
     const lost = msg.outcome === 'lose';
@@ -2259,6 +2795,24 @@
       { dismissible: false }
     );
     els.modalBox.querySelector('[data-online-exit]').addEventListener('click', function () {
+      closeOnline();
+      closeModal();
+      location.reload();
+    });
+  }
+
+  function showKingWinResult(msg) {
+    const win = msg.winner === 'you';
+    closeModal();
+    showModal(
+      '<div class="gameover-title ' + (win ? 'win' : 'lose') + '">' + (win ? '帅棋胜利' : '败北') + '</div>' +
+      '<div class="gameover-sub">' + (win ? '帅棋生效，你直接获得本局胜利' : '对手出售帅棋，直接终结了本局') + '</div>' +
+      '<div class="stats-list"><div class="stat-cell"><b>' + (msg.round || state.round) + '</b><span>存活回合</span></div></div>' +
+      '<button class="btn btn-primary big-btn" data-online-exit>返回首页</button>',
+      { dismissible: false }
+    );
+    const btn = els.modalBox.querySelector('[data-online-exit]');
+    if (btn) btn.addEventListener('click', function () {
       closeOnline();
       closeModal();
       location.reload();
@@ -2372,7 +2926,7 @@
       const info = e.target.closest('[data-info]');
       if (info) {
         const offer = state.shop[Number(info.getAttribute('data-info'))];
-        if (offer && offer.kind === 'card') showCardInfo(offer.cardId);
+        if (offer && (offer.kind === 'card' || offer.kind === 'gem')) showCardInfo(offer.cardId);
       }
     });
 
