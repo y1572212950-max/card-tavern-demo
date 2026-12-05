@@ -169,8 +169,8 @@
     magazine: {
       name: '弹匣', tier: 4, w: 1, h: 2, price: 5, icon: '📦',
       special: 'magazine', ammoBonus: 5,
-      stat: '相邻火器 +5 备弹',
-      desc: '火器配件。为相邻的一个火器增加 5 发备弹；若有多个相邻火器，优先补给阅读顺序靠前的火器。本身不造成伤害。'
+      stat: '备弹 +5（相邻火器）',
+      desc: '火器配件。为相邻的一个火器增加 5 发备弹（每发伤害不变）；若有多个相邻火器，优先补给阅读顺序靠前的火器。本身不造成伤害。'
     },
 
     // ---- 五级火器 ----
@@ -360,7 +360,7 @@
     if (def.special === 'firearm') {
       return '伤害 ' + def.bulletDmg + '×' + ((def.ammo || 0) * (golden ? 2 : 1));
     }
-    if (def.special === 'magazine') return '火器+' + ((def.ammoBonus || 0) * (golden ? 2 : 1));
+    if (def.special === 'magazine') return '备弹+' + ((def.ammoBonus || 0) * (golden ? 2 : 1));
     const dmg = (def.dmg || 0) * (golden ? 2 : 1);
     const hits = def.hits || 1;
     return '伤害 ' + (hits > 1 ? dmg + '×' + hits : dmg);
@@ -387,7 +387,7 @@
       return (def.ammo || 0) * (golden ? 2 : 1) + ' 发 × ' + def.bulletDmg + ' 伤害';
     }
     if (def.special === 'magazine') {
-      return '相邻火器 +' + ((def.ammoBonus || 0) * (golden ? 2 : 1)) + ' 备弹';
+      return '备弹 +' + ((def.ammoBonus || 0) * (golden ? 2 : 1)) + '（相邻火器）';
     }
     if (def.special === 'shield') return '受伤 −' + (def.shield || 1) * (golden ? 2 : 1);
     if (def.special === 'arrow') return String((def.dmg || 0) * (golden ? 2 : 1));
@@ -1001,6 +1001,43 @@
     els.taskDot = $('#taskDot');
   }
 
+  const CARD_ART = {
+    sword: 'assets/art_sword.webp',
+    bow: 'assets/art_bow.webp',
+    gun: 'assets/art_gun.webp',
+    shield: 'assets/art_shield.webp',
+    dice: 'assets/art_dice.webp',
+    support: 'assets/art_support.webp',
+    siege: 'assets/art_siege.webp',
+    slot: 'assets/art_slot.webp'
+  };
+
+  function artKeyFor(def) {
+    if (def.special === 'firearm' || def.special === 'magazine') return 'gun';
+    if (def.special === 'bow' || def.special === 'crossbow' || def.special === 'arrow') return 'bow';
+    if (def.special === 'shield') return 'shield';
+    if (def.special === 'dice' || def.special === 'luck' || def.special === 'boomdice') return 'dice';
+    if (def.special === 'twin' || def.special === 'blade') return 'support';
+    if (def.name && def.name.indexOf('投石') >= 0) return 'siege';
+    if (def.melee) return 'sword';
+    return 'support';
+  }
+
+  function artHTML(def, extraClass) {
+    const src = CARD_ART[artKeyFor(def)];
+    return '<div class="art' + (extraClass ? ' ' + extraClass : '') + '">' +
+      '<span class="art-fallback">' + def.icon + '</span>' +
+      '<img src="' + src + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' +
+      '</div>';
+  }
+
+  function slotArtHTML(extraClass) {
+    return '<div class="art slot-art' + (extraClass ? ' ' + extraClass : '') + '">' +
+      '<span class="art-fallback">🧩</span>' +
+      '<img src="' + CARD_ART.slot + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' +
+      '</div>';
+  }
+
   function cardTileHTML(card, opts) {
     opts = opts || {};
     const def = CARD_DB[card.cardId];
@@ -1012,7 +1049,7 @@
     const dmgCls = (def.special === 'shield') ? 'def' : ((def.special === 'blade' || def.special === 'bow') ? 'sup' : '');
     return '<div class="' + cls.join(' ') + '" data-uid="' + card.uid + '" ' +
       'style="grid-area:' + (card.y + 1) + '/' + (card.x + 1) + '/span ' + dims.h + '/span ' + dims.w + '">' +
-      '<div class="art">' + def.icon + '</div>' +
+      artHTML(def) +
       (dims.w * dims.h > 1 ? '<div class="name">' + def.name + '</div>' : '') +
       '<span class="fp">占格 ' + dims.w + '×' + dims.h + '</span>' +
       (def.melee ? '<span class="melee">近战</span>' : '') +
@@ -1121,7 +1158,7 @@
         const dims = cardDims(card);
         return '<div class="inv-card t' + def.tier + (card.golden ? ' golden' : '') + '" data-uid="' + card.uid + '">' +
           (card.golden ? '<span class="gold-mark">金</span>' : '') +
-          '<span class="art">' + def.icon + '</span>' +
+          artHTML(def) +
           '<span class="name">' + def.name + '</span>' +
           '<span class="meta">占格 ' + dims.w + '×' + dims.h +
           (def.melee ? ' · 近战' : '') +
@@ -1155,7 +1192,7 @@
       const lockedCls = offer.locked ? ' locked' : '';
       if (offer.kind === 'slot') {
         return '<div class="shop-card slot' + lockedCls + '" data-info="' + idx + '">' + lockHTML +
-          '<div class="art">🧩</div>' +
+          slotArtHTML() +
           '<div class="name">组牌栏</div>' +
           '<div class="tags"><span class="tag">+ ' + offer.slots + ' 格</span><span class="tag">永久</span></div>' +
           '<div class="stat-line">组牌栏 +' + offer.slots + ' 格</div>' +
@@ -1166,7 +1203,7 @@
       const def = CARD_DB[offer.cardId];
       const disabled = !canPay(def.price) || state.inv.length >= INV_LIMIT;
       return '<div class="shop-card t' + def.tier + lockedCls + '" data-info="' + idx + '">' + lockHTML +
-        '<div class="art">' + def.icon + '</div>' +
+        artHTML(def) +
         '<div class="name">' + def.name + '</div>' +
         '<div class="tags"><span class="tag">占格 ' + def.w + '×' + def.h + '</span>' +
         (def.melee ? '<span class="tag melee">近战</span>' : '') +
@@ -1212,7 +1249,7 @@
   }
 
   function updateHint(sel, pScore) {
-    let hint = '点击库存卡牌，再点格子放置';
+    let hint = '拖动卡牌到格子，或点选卡牌后再点格子';
     const hasArrow = state.board.some(c => CARD_DB[c.cardId].special === 'arrow');
     if (sel) {
       const onBoard = state.board.indexOf(sel) >= 0;
@@ -1279,6 +1316,113 @@
         cellEl.classList.add('invalid');
         setTimeout(() => cellEl.classList.remove('invalid'), 320);
       }
+    }
+  }
+
+  let dragState = null;
+  let suppressClickUntil = 0;
+
+  function highlightPlaceableInPlace(card) {
+    const dims = cardDims(card);
+    const anchors = validSpots(state.board, state.unlocked, card.cardId, card.uid, card.rot);
+    const cells = new Set();
+    for (const a of anchors) {
+      for (let dy = 0; dy < dims.h; dy++) {
+        for (let dx = 0; dx < dims.w; dx++) cells.add(keyOf(a.r + dy, a.c + dx));
+      }
+    }
+    els.boardWrap.querySelectorAll('.cell').forEach(function (el) {
+      el.classList.toggle('placeable', cells.has(el.getAttribute('data-cell')));
+    });
+  }
+
+  function createDragGhost(card, e) {
+    const def = CARD_DB[card.cardId];
+    const dims = cardDims(card);
+    const ghost = document.createElement('div');
+    ghost.className = 'drag-ghost t' + def.tier + (card.golden ? ' golden' : '');
+    ghost.innerHTML = artHTML(def, 'dg-art') +
+      '<span class="dg-name">' + (card.golden ? '金·' : '') + def.name + '</span>' +
+      '<span class="dg-meta">占格 ' + dims.w + '×' + dims.h + '</span>';
+    ghost.style.left = e.clientX + 'px';
+    ghost.style.top = e.clientY + 'px';
+    document.body.appendChild(ghost);
+    return ghost;
+  }
+
+  function updateDropHover(e) {
+    els.boardWrap.querySelectorAll('.cell.drop-hover').forEach(function (el) {
+      el.classList.remove('drop-hover');
+    });
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const cell = under && under.closest('.cell');
+    if (cell && els.boardWrap.contains(cell)) cell.classList.add('drop-hover');
+  }
+
+  function clearDragVisuals() {
+    document.body.classList.remove('dragging');
+    if (dragState && dragState.ghost) dragState.ghost.remove();
+    if (dragState && dragState.srcEl) dragState.srcEl.classList.remove('selected', 'dragging-source');
+    els.boardWrap.querySelectorAll('.cell.drop-hover').forEach(function (el) {
+      el.classList.remove('drop-hover');
+    });
+  }
+
+  function beginCardDrag(uid, e) {
+    if (!state || state.phase !== 'prep') return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const card = findCard(uid);
+    if (!card) return;
+    dragState = {
+      uid: uid,
+      card: card,
+      startX: e.clientX,
+      startY: e.clientY,
+      moved: false,
+      ghost: null,
+      srcEl: e.target.closest('.bcard, .inv-card')
+    };
+  }
+
+  function onDragMove(e) {
+    if (!dragState) return;
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+    if (!dragState.moved && Math.sqrt(dx * dx + dy * dy) < 8) return;
+
+    if (!dragState.moved) {
+      dragState.moved = true;
+      suppressClickUntil = Date.now() + 450;
+      state.selectedUid = dragState.uid;
+      if (dragState.srcEl) dragState.srcEl.classList.add('selected', 'dragging-source');
+      highlightPlaceableInPlace(dragState.card);
+      dragState.ghost = createDragGhost(dragState.card, e);
+      document.body.classList.add('dragging');
+    }
+
+    dragState.ghost.style.left = e.clientX + 'px';
+    dragState.ghost.style.top = e.clientY + 'px';
+    updateDropHover(e);
+    if (e.cancelable) e.preventDefault();
+  }
+
+  function onDragEnd(e) {
+    if (!dragState) return;
+    const wasMoved = dragState.moved;
+    const card = dragState.card;
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const cell = under && under.closest('.cell');
+    const canDrop = cell && els.boardWrap.contains(cell);
+
+    clearDragVisuals();
+    dragState = null;
+
+    if (!wasMoved) return;
+    if (canDrop) {
+      handleCellClick(cell.getAttribute('data-cell'));
+    } else {
+      state.selectedUid = null;
+      render();
     }
   }
 
@@ -1618,7 +1762,7 @@
       '<h3>战斗得分</h3>' +
       '<p>每张武器牌按「伤害 × 攻击次数」计入总分；骰子战斗时随机 1~6；弓发射场上所有箭，连弩只发射相邻的箭；「刀 / 羽扇」使相邻武器伤害 +1 / +2（箭也吃加成）；「双股剑」使相邻武器攻击次数 +1；幸运骰子让所有骰子点数 +1，爆裂骰子让所有骰子多投一次；火器按「备弹 × 每发伤害」计分，弹匣为相邻火器补充备弹，但火器和子弹都不吃任何增伤；圆盾在受到伤害时抵消 1 点。金色卡牌自身效果翻倍。</p>' +
       '<h3>组牌与库存</h3>' +
-      '<p>初始 3×3 组牌栏，可在商店购买组牌栏无限扩建；每次扩建增加的是单个 1×1 格子（+2 格则增加两个小格），棋盘变长后可上下滑动查看，格子尺寸不会缩小。购买的卡牌先进入库存（上限 10 张），再点选放置到组牌栏，点击卡牌覆盖范围内的任意格子即可放下。非正方形卡牌支持旋转 90° 摆放。任意卡牌出售都只获得 1 金币。两张相同卡牌可合成金色卡，占格不变、效果翻倍。</p>' +
+      '<p>初始 3×3 组牌栏，可在商店购买组牌栏无限扩建；每次扩建增加的是单个 1×1 格子（+2 格则增加两个小格），棋盘变长后可上下滑动查看，格子尺寸不会缩小。购买的卡牌先进入库存（上限 10 张），可直接拖到组牌栏，也可以点选卡牌后再点格子；点击卡牌覆盖范围内的任意格子即可放下。非正方形卡牌支持旋转 90° 摆放。任意卡牌出售都只获得 1 金币。两张相同卡牌可合成金色卡，占格不变、效果翻倍。</p>' +
       '<p class="rule-line">卡牌上的「占格」表示占用空间，「伤害」表示战斗得分。</p>' +
       '<h3>经济</h3>' +
       '<p>每个回合开始自动获得金币：第 1 回合 3 金币，之后每回合 +1，最多 10 金币。金币只能用于商店。</p>' +
@@ -1648,14 +1792,14 @@
     const rows = [
       ['占格', w + ' × ' + h],
       ['类型', cardTypeText(def)],
-      ['伤害', damageValue(def, golden)],
+      [def.special === 'magazine' || def.special === 'shield' ? '效果' : '伤害', damageValue(def, golden)],
       ['可旋转', def.w !== def.h ? '是（点「旋转」）' : '否'],
       ['商店售价', def.price + ' 金币'],
       ['出售价格', '1 金币']
     ];
     showModal(
       '<div class="card-detail">' +
-      '<div class="cd-art">' + def.icon + '</div>' +
+      artHTML(def, 'cd-art') +
       '<div class="cd-main">' +
       '<h2>' + (golden ? '金·' : '') + def.name + '</h2>' +
       '<div class="cd-tags">' +
@@ -1674,6 +1818,67 @@
       closeButton(),
       { dismissible: true }
     );
+  }
+
+  function galleryCardHTML(id) {
+    const def = CARD_DB[id];
+    const dims = { w: def.w, h: def.h };
+    const tags = (def.melee ? '<i>近战</i>' : '') +
+      (def.special === 'firearm' ? '<i>火器</i>' : '') +
+      (def.special === 'magazine' ? '<i>配件</i>' : '');
+    return '<button class="gal-card t' + def.tier + '" data-gal-card="' + id + '">' +
+      artHTML(def, 'gal-art') +
+      '<span class="gal-name">' + def.name + '</span>' +
+      '<span class="gal-meta">占格 ' + dims.w + '×' + dims.h + ' · ' + def.tier + ' 阶</span>' +
+      '<span class="gal-stat">' + statLine(def) + '</span>' +
+      (tags ? '<span class="gal-tags">' + tags + '</span>' : '') +
+      '</button>';
+  }
+
+  function showGallery(tierFilter) {
+    const filter = tierFilter || 'all';
+    const allIds = Object.keys(CARD_DB).sort(function (a, b) {
+      return CARD_DB[a].tier - CARD_DB[b].tier || CARD_DB[a].name.localeCompare(CARD_DB[b].name, 'zh');
+    });
+    const tabs = ['all', 1, 2, 3, 4, 5].map(function (t) {
+      const on = String(filter) === String(t) ? ' on' : '';
+      return '<button class="gallery-tab' + on + '" data-gal-tier="' + t + '">' +
+        (t === 'all' ? '全部' : t + ' 阶') + '</button>';
+    }).join('');
+
+    let body = '';
+    if (filter === 'all') {
+      for (let tier = 1; tier <= 5; tier++) {
+        const group = allIds.filter(function (id) { return CARD_DB[id].tier === tier; });
+        if (!group.length) continue;
+        body += '<div class="gal-group"><div class="gal-group-title">' + tier + ' 阶卡牌</div>' +
+          '<div class="gallery-grid">' + group.map(galleryCardHTML).join('') + '</div></div>';
+      }
+    } else {
+      const group = allIds.filter(function (id) { return CARD_DB[id].tier === Number(filter); });
+      body = '<div class="gallery-grid">' + group.map(galleryCardHTML).join('') + '</div>';
+    }
+
+    showModal(
+      '<div class="gallery-title-row"><div><h2>卡牌图鉴</h2>' +
+      '<div class="modal-sub">共 ' + allIds.length + ' 张 · 点击卡牌查看详细效果</div></div>' +
+      '<span class="gallery-count">5 阶</span></div>' +
+      '<div class="gallery-tabs">' + tabs + '</div>' +
+      body +
+      closeButton(),
+      { dismissible: true }
+    );
+
+    els.modalBox.querySelectorAll('[data-gal-tier]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        showGallery(btn.getAttribute('data-gal-tier'));
+      });
+    });
+    els.modalBox.querySelectorAll('[data-gal-card]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        showCardInfo(btn.getAttribute('data-gal-card'));
+      });
+    });
   }
 
   function showCombatModal(p, a, result, after) {
@@ -2086,10 +2291,22 @@
   }
 
   function bindEvents() {
+    document.addEventListener('click', function (e) {
+      if (Date.now() < suppressClickUntil) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    }, true);
+    document.addEventListener('pointermove', onDragMove, { passive: false });
+    document.addEventListener('pointerup', onDragEnd);
+    document.addEventListener('pointercancel', onDragEnd);
+
     $('#startBtn').addEventListener('click', function () { startGame('ai'); });
     $('#onlineBtn').addEventListener('click', showOnlineLobby);
     $('#startRulesBtn').addEventListener('click', showRules);
     $('#rulesBtn').addEventListener('click', showRules);
+    $('#startGalleryBtn').addEventListener('click', function () { showGallery('all'); });
+    $('#galleryBtn').addEventListener('click', function () { showGallery('all'); });
     els.tasksBtn.addEventListener('click', function () { if (state) showTasks(); });
     els.hexesBtn.addEventListener('click', function () { if (state) showHexes(); });
 
@@ -2098,6 +2315,10 @@
     els.levelBtn.addEventListener('click', levelUpShop);
 
     // 玩家棋盘
+    els.boardWrap.addEventListener('pointerdown', function (e) {
+      const cardEl = e.target.closest('.bcard');
+      if (cardEl) beginCardDrag(Number(cardEl.getAttribute('data-uid')), e);
+    });
     els.boardWrap.addEventListener('click', function (e) {
       if (!state || state.phase !== 'prep') return;
       const cardEl = e.target.closest('.bcard');
@@ -2125,6 +2346,10 @@
     });
 
     // 库存
+    els.inventory.addEventListener('pointerdown', function (e) {
+      const cardEl = e.target.closest('.inv-card');
+      if (cardEl) beginCardDrag(Number(cardEl.getAttribute('data-uid')), e);
+    });
     els.inventory.addEventListener('click', function (e) {
       if (!state || state.phase !== 'prep') return;
       const cardEl = e.target.closest('.inv-card');

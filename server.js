@@ -12,6 +12,8 @@ const MIME = {
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.apk': 'application/vnd.android.package-archive',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon'
 };
