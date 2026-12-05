@@ -330,6 +330,8 @@
     }
   };
 
+  Object.keys(CARD_DB).forEach(function (id) { CARD_DB[id].id = id; });
+
   // ------------------------- 宝石 / 元素 -------------------------
   const ELEMENT_LABEL = { ice: '寒冰', burn: '燃烧', poison: '毒素', fire: '火气' };
   const ELEMENT_ICON = { ice: '❄', burn: '🔥', poison: '☠', fire: '✹' };
@@ -1309,17 +1311,45 @@
   }
 
   const CARD_ART = {
-    sword: 'assets/art_sword.webp',
-    bow: 'assets/art_bow.webp',
-    gun: 'assets/art_gun.webp',
-    shield: 'assets/art_shield.webp',
-    dice: 'assets/art_dice.webp',
-    support: 'assets/art_support.webp',
-    siege: 'assets/art_siege.webp',
-    slot: 'assets/art_slot.webp'
+    // 每张武器独立立绘
+    short_sword: 'assets/cards/short_sword.jpg',
+    long_sword: 'assets/cards/long_sword.jpg',
+    spear: 'assets/cards/spear.jpg',
+    bow: 'assets/cards/bow.jpg',
+    arrow: 'assets/cards/arrow.jpg',
+    axe: 'assets/cards/axe.jpg',
+    dagger: 'assets/cards/dagger.jpg',
+    club: 'assets/cards/club.jpg',
+    blade: 'assets/cards/blade.jpg',
+    shield: 'assets/cards/shield.jpg',
+    fire_arrow: 'assets/cards/fire_arrow.jpg',
+    fan: 'assets/cards/fan.jpg',
+    crossbow: 'assets/cards/crossbow.jpg',
+    guandao: 'assets/cards/guandao.jpg',
+    shadow_dagger: 'assets/cards/shadow_dagger.jpg',
+    catapult: 'assets/cards/catapult.jpg',
+    serpent_spear: 'assets/cards/serpent_spear.jpg',
+    twin_swords: 'assets/cards/twin_swords.jpg',
+    halberd: 'assets/cards/halberd.jpg',
+    ice_arrow: 'assets/cards/ice_arrow.jpg',
+    revolver: 'assets/cards/revolver.jpg',
+    magazine: 'assets/cards/magazine.jpg',
+    poison_dagger: 'assets/cards/poison_dagger.jpg',
+    gatling: 'assets/cards/gatling.jpg',
+    sniper: 'assets/cards/sniper.jpg',
+    dice: 'assets/cards/dice.jpg',
+    lucky_dice: 'assets/cards/lucky_dice.jpg',
+    explosive_dice: 'assets/cards/explosive_dice.jpg',
+    // 兜底分类图
+    sword: 'assets/art_sword.jpg',
+    gun: 'assets/art_gun.jpg',
+    support: 'assets/art_support.jpg',
+    siege: 'assets/art_siege.jpg',
+    slot: 'assets/art_slot.jpg'
   };
 
   function artKeyFor(def) {
+    if (def.id && CARD_ART[def.id]) return def.id;
     if (def.special === 'firearm' || def.special === 'magazine') return 'gun';
     if (def.special === 'bow' || def.special === 'crossbow' || def.special === 'arrow') return 'bow';
     if (def.special === 'shield') return 'shield';
@@ -1342,14 +1372,14 @@
     const src = CARD_ART[artKeyFor(def)];
     return '<div class="art' + (extraClass ? ' ' + extraClass : '') + '">' +
       '<span class="art-fallback">' + def.icon + '</span>' +
-      '<img src="' + src + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' +
+      '<img src="' + src + '" alt="" onload="this.previousElementSibling.style.display=\'none\'" onerror="this.style.display=\'none\'">' +
       '</div>';
   }
 
   function slotArtHTML(extraClass) {
     return '<div class="art slot-art' + (extraClass ? ' ' + extraClass : '') + '">' +
       '<span class="art-fallback">🧩</span>' +
-      '<img src="' + CARD_ART.slot + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' +
+      '<img src="' + CARD_ART.slot + '" alt="" onload="this.previousElementSibling.style.display=\'none\'" onerror="this.style.display=\'none\'">' +
       '</div>';
   }
 

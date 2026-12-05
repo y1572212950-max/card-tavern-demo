@@ -16,15 +16,15 @@
 <section id="startScreen" class="screen start-screen">
   <div class="start-glow"></div>
   <div class="start-inner">
-    <div class="start-hero"><img src="assets/anime_hero.webp" alt=""></div>
+    <div class="start-hero"><img src="assets/anime_hero.jpg" alt="" onerror="this.style.display='none'"></div>
     <div class="start-tag">1V1 · 回合制 · 组牌对决</div>
     <h1 class="game-title">格斗酒馆</h1>
     <p class="game-sub">在组牌栏里拼出你的杀招</p>
 
     <div class="start-cards">
-      <div class="fcard f1"><img src="assets/art_sword.webp" alt=""><i>长剑</i><b>占格 2×1</b></div>
-      <div class="fcard f2"><img src="assets/art_bow.webp" alt=""><i>弓</i><b>发射箭矢</b></div>
-      <div class="fcard f3"><img src="assets/art_siege.webp" alt=""><i>投石车</i><b>伤害 50</b></div>
+      <div class="fcard f1"><img src="assets/cards/long_sword.jpg" alt="" onerror="this.style.display='none'"><i>长剑</i><b>占格 2×1</b></div>
+      <div class="fcard f2"><img src="assets/cards/bow.jpg" alt="" onerror="this.style.display='none'"><i>弓</i><b>发射箭矢</b></div>
+      <div class="fcard f3"><img src="assets/cards/catapult.jpg" alt="" onerror="this.style.display='none'"><i>投石车</i><b>伤害 50</b></div>
     </div>
 
     <div class="mode-row">
@@ -35,7 +35,7 @@
       <button id="startRulesBtn" class="btn btn-ghost">规则说明</button>
       <button id="startGalleryBtn" class="btn btn-ghost">卡牌图鉴</button>
     </div>
-    <div class="start-foot">DEMO v0.6 · 宝石 · 元素 · 棋类</div>
+    <div class="start-foot">DEMO v0.7 · 独立武器立绘</div>
   </div>
 </section>
 
@@ -61,7 +61,7 @@
     <!-- 对手区 -->
     <section class="opponent-panel">
       <div class="opp-head">
-        <div class="avatar"><img src="assets/anime_rival.webp" alt=""></div>
+        <div class="avatar"><img src="assets/anime_rival.jpg" alt="" onerror="this.style.display='none'"></div>
         <div class="opp-meta">
           <div class="opp-name"><span id="oppName">暗影酒客</span> <span class="lv-tag" id="oppTag">训练 AI</span></div>
           <div class="hp-bar"><i id="aiHpBar" style="width:100%"></i><em id="aiHpText">100</em></div>
@@ -75,7 +75,7 @@
     <!-- 玩家区 -->
     <section class="player-panel">
       <div class="panel-head">
-        <div class="panel-title"><img class="mini-avatar" src="assets/anime_hero.webp" alt="">我的组牌栏 <span class="muted" id="slotCount">9 格</span></div>
+        <div class="panel-title"><img class="mini-avatar" src="assets/anime_hero.jpg" alt="" onerror="this.style.display='none'">我的组牌栏 <span class="muted" id="slotCount">9 格</span></div>
         <div class="score-preview">预计得分 <b id="scorePreview">0</b></div>
       </div>
       <div class="board-wrap" id="boardWrap"></div>
