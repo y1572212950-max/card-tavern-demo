@@ -1,0 +1,2205 @@
+/* ==========================================================
+   格斗酒馆 · 组牌对决 DEMO
+   单机可玩原型：组牌 / 商店 / 经济 / 任务 / 海克斯 / 自动战斗
+   ========================================================== */
+(function () {
+  'use strict';
+
+  // ------------------------- 常量 -------------------------
+  const INV_LIMIT = 10;
+  const MAX_HP = 100;
+  const REFRESH_BASE = 1;
+  const LEVEL_COSTS = { 1: 5, 2: 7, 3: 8, 4: 10 };
+  // 每级商店的各阶卡牌出现概率（百分比，1~5 阶）
+  const SHOP_ODDS = {
+    1: [100, 0, 0, 0, 0],
+    2: [75, 25, 0, 0, 0],
+    3: [55, 30, 15, 0, 0],
+    4: [40, 32, 22, 6, 0],
+    5: [30, 30, 25, 10, 5]
+  };
+  const AI_TARGET = [6, 10, 17, 27, 42, 60, 82, 108, 138, 172, 210, 252];
+
+  // ------------------------- 卡牌库 -------------------------
+  // 尺寸：w = 宽（列），h = 高（行）
+  const CARD_DB = {
+    short_sword: {
+      name: '短剑', tier: 1, w: 1, h: 1, price: 1, icon: '🗡️',
+      dmg: 2, hits: 1, melee: true,
+      desc: '近战武器。造成 2 点伤害。'
+    },
+    long_sword: {
+      name: '长剑', tier: 1, w: 2, h: 1, price: 2, icon: '⚔️',
+      dmg: 5, hits: 1, melee: true,
+      desc: '近战武器。造成 5 点伤害。'
+    },
+    spear: {
+      name: '矛', tier: 1, w: 3, h: 1, price: 2, icon: '🔱',
+      dmg: 2, hits: 2, melee: true,
+      desc: '近战武器。造成 2×2 点伤害（攻击 2 次）。'
+    },
+    bow: {
+      name: '弓', tier: 1, w: 2, h: 2, price: 2, icon: '🏹',
+      dmg: 0, special: 'bow',
+      desc: '远程武器。本身无伤害；场上有弓时，装备栏里所有箭都能发射。金色弓使箭矢伤害翻倍。'
+    },
+    arrow: {
+      name: '木箭', tier: 1, w: 1, h: 1, price: 1, icon: '➶',
+      dmg: 10, special: 'arrow',
+      desc: '远程弹药。造成 10 点伤害，需要场上有弓或相邻的连弩才能发射。'
+    },
+    axe: {
+      name: '斧子', tier: 1, w: 3, h: 1, price: 2, icon: '🪓',
+      dmg: 6, hits: 1, melee: true,
+      desc: '近战武器。造成 6 点伤害。'
+    },
+
+    dagger: {
+      name: '匕首', tier: 2, w: 2, h: 2, price: 2, icon: '🔪',
+      dmg: 3, hits: 3, melee: true,
+      desc: '近战武器。造成 3×3 点伤害（攻击 3 次）。'
+    },
+    dice: {
+      name: '骰子', tier: 2, w: 1, h: 1, price: 1, icon: '🎲',
+      dmg: 0, special: 'dice',
+      desc: '投掷物。战斗时造成 1~6 点随机伤害。'
+    },
+    club: {
+      name: '棍棒', tier: 2, w: 3, h: 1, price: 1, icon: '🏏',
+      dmg: 6, hits: 1, melee: true,
+      desc: '近战武器。造成 6 点伤害。'
+    },
+    blade: {
+      name: '刀', tier: 2, w: 2, h: 1, price: 3, icon: '🗡️',
+      dmg: 0, special: 'blade', bonus: 1,
+      desc: '辅助武器。相邻武器伤害 +1（木箭也吃加成，弓本身无伤害不生效）。'
+    },
+    shield: {
+      name: '圆盾', tier: 2, w: 2, h: 2, price: 3, icon: '🛡️',
+      dmg: 0, special: 'shield', shield: 1,
+      desc: '防御装备。你受到伤害时，抵消 1 点伤害。'
+    },
+
+    // ---- 三级卡牌 ----
+    fire_arrow: {
+      name: '火矢箭', tier: 3, w: 1, h: 1, price: 3, icon: '🔥',
+      dmg: 15, special: 'arrow',
+      stat: '伤害 15 · 需弓/连弩',
+      desc: '远程弹药。造成 15 点伤害，需要场上有弓或相邻的连弩才能发射。'
+    },
+    fan: {
+      name: '羽扇', tier: 3, w: 2, h: 2, price: 3, icon: '🪶',
+      dmg: 0, special: 'blade', bonus: 2,
+      stat: '相邻武器 +2',
+      desc: '辅助武器。相邻武器伤害 +2（木箭也吃加成，弓本身无伤害不生效）。'
+    },
+    lucky_dice: {
+      name: '幸运骰子', tier: 3, w: 1, h: 1, price: 1, icon: '🍀',
+      dmg: 0, special: 'luck',
+      stat: '骰子点数 +1',
+      desc: '辅助投掷物。所有骰子的点数 +1；多个幸运骰子可叠加。'
+    },
+    crossbow: {
+      name: '连弩', tier: 3, w: 1, h: 2, price: 3, icon: '🎯',
+      dmg: 0, special: 'crossbow',
+      stat: '发射相邻所有箭',
+      desc: '远程武器。本身无伤害，发射所有相邻的箭。'
+    },
+    guandao: {
+      name: '关刀', tier: 3, w: 1, h: 3, price: 3, icon: '⚔️',
+      dmg: 20, hits: 1, melee: true,
+      adjacentExtraHits: { cardId: 'serpent_spear', hits: 1 },
+      stat: '伤害 20 · 邻蛇矛额外一击',
+      desc: '近战武器。造成 20 点伤害；若与蛇矛相邻，额外触发一次伤害（最多一次）。'
+    },
+    shadow_dagger: {
+      name: '暗影匕首', tier: 3, w: 1, h: 2, price: 4, icon: '🗡️',
+      dmg: 1, hits: 10, melee: true,
+      stat: '伤害 1×10',
+      desc: '近战武器。造成 1×10 点伤害（攻击 10 次）。'
+    },
+    catapult: {
+      name: '投石车', tier: 3, w: 2, h: 3, price: 3, icon: '🪨',
+      dmg: 50, hits: 1, ranged: true,
+      stat: '伤害 50',
+      desc: '远程武器。造成 50 点伤害。'
+    },
+
+    // ---- 四级卡牌 ----
+    serpent_spear: {
+      name: '蛇矛', tier: 4, w: 1, h: 3, price: 4, icon: '🐍',
+      dmg: 25, hits: 2, melee: true,
+      adjacentFlatBonus: { cardId: 'twin_swords', amount: 15 },
+      stat: '伤害 25×2 · 邻双股剑 +15',
+      desc: '近战武器。造成 25×2 点伤害；若与双股剑相邻，额外造成 15 点伤害。'
+    },
+    twin_swords: {
+      name: '双股剑', tier: 4, w: 2, h: 2, price: 4, icon: '⚔️',
+      dmg: 0, special: 'twin', bonus: 1,
+      stat: '相邻武器攻击次数 +1',
+      desc: '辅助武器。相邻武器的攻击次数 +1；多个双股剑可叠加。'
+    },
+    halberd: {
+      name: '方天画戟', tier: 4, w: 1, h: 3, price: 4, icon: '🔱',
+      dmg: 15, hits: 3, melee: true,
+      stat: '伤害 15×3',
+      desc: '近战武器。造成 15×3 点伤害。'
+    },
+    ice_arrow: {
+      name: '寒冰箭', tier: 4, w: 1, h: 1, price: 3, icon: '❄️',
+      dmg: 20, special: 'arrow', iceAura: 10,
+      stat: '伤害 20 · 相邻箭 +10',
+      desc: '远程弹药。造成 20 点伤害；相邻的箭伤害 +10。需要弓或相邻连弩发射。'
+    },
+    explosive_dice: {
+      name: '爆裂骰子', tier: 4, w: 1, h: 1, price: 4, icon: '💥',
+      dmg: 0, special: 'boomdice',
+      stat: '所有骰子额外投掷一次',
+      desc: '辅助投掷物。所有骰子额外投掷一次；多个爆裂骰子可叠加。'
+    },
+
+    // ---- 四级火器 ----
+    revolver: {
+      name: '左轮', tier: 4, w: 2, h: 2, price: 5, icon: '🔫',
+      special: 'firearm', ammo: 6, bulletDmg: 6,
+      stat: '6 发 × 6 伤害',
+      desc: '火器。初始 6 发备弹，每发 6 点伤害；不受任何增伤效果影响。'
+    },
+    magazine: {
+      name: '弹匣', tier: 4, w: 1, h: 2, price: 5, icon: '📦',
+      special: 'magazine', ammoBonus: 5,
+      stat: '相邻火器 +5 备弹',
+      desc: '火器配件。为相邻的一个火器增加 5 发备弹；若有多个相邻火器，优先补给阅读顺序靠前的火器。本身不造成伤害。'
+    },
+
+    // ---- 五级火器 ----
+    gatling: {
+      name: '加特林', tier: 5, w: 4, h: 5, price: 10, icon: '⚙️',
+      special: 'firearm', ammo: 100, bulletDmg: 2,
+      stat: '100 发 × 2 伤害',
+      desc: '火器。初始 100 发备弹，每发 2 点伤害；所有子弹和火器都不受增伤影响。'
+    },
+    sniper: {
+      name: '狙击枪', tier: 5, w: 3, h: 4, price: 8, icon: '🔭',
+      special: 'firearm', ammo: 5, bulletDmg: 20,
+      stat: '5 发 × 20 伤害',
+      desc: '火器。初始 5 发备弹，每发 20 点伤害；不受任何增伤效果影响。'
+    }
+  };
+
+  // ------------------------- 任务 -------------------------
+  const TIER1_TASKS = [
+    { id: 'hp20', text: '当前血量低于 20 点', check: s => s.hp < 20 },
+    { id: 'dmg100', text: '单个回合造成 100 点伤害', check: s => s.lastRoundDamage >= 100 },
+    { id: 'gold20', text: '金币数量大于 20', check: s => s.gold > 20 },
+    { id: 'slots12', text: '拥有 12 个以上组牌栏', check: s => s.unlocked.size >= 12 },
+    { id: 'tasks3', text: '本局游戏完成 3 个以上任务', check: s => s.completedTasks >= 3 },
+    { id: 'shop3', text: '当前商店等级在 3 级以上', check: s => s.shopLevel >= 3 }
+  ];
+  const TIER2_TASKS = [
+    { id: 'hp10', text: '当前血量低于 10 点', check: s => s.hp < 10 },
+    { id: 'dmg150', text: '单个回合造成 150 点伤害', check: s => s.lastRoundDamage >= 150 },
+    {
+      id: 'spend20', text: '单个回合内花费 20 金币',
+      progress: s => Math.min(s.roundSpend, 20) + '/20',
+      check: s => s.roundSpend >= 20
+    },
+    {
+      id: 'buy10', text: '本局游戏购买 10 个物品',
+      progress: s => Math.min(s.boughtCount, 10) + '/10',
+      check: s => s.boughtCount >= 10
+    }
+  ];
+
+  // ------------------------- 海克斯 -------------------------
+  const HEX_DB = [
+    {
+      id: 'credit', name: '赊账额度', icon: '💳',
+      desc: '本局游戏金币可以花费到 -10，不会因金币不足而无法消费。',
+      apply: s => { s.hexNegGold = true; }
+    },
+    {
+      id: 'hunter', name: '猎手直觉', icon: '🏹',
+      desc: '立即获得一张「弓」；本局商店出现「木箭」的概率提高。',
+      apply: s => {
+        s.hexArrowBias = true;
+        if (!addCardToInv('bow')) { toast('库存已满，弓未能加入'); }
+      }
+    },
+    {
+      id: 'whetstone', name: '磨刀石', icon: '⚔️',
+      desc: '所有近战类武器伤害 +1。',
+      apply: s => { s.hexMelee = true; }
+    },
+    {
+      id: 'amulet', name: '护身符', icon: '✨',
+      desc: '抵消下一次受到的伤害（一次性）。',
+      apply: s => { s.hexNegate = true; }
+    },
+    {
+      id: 'fortune', name: '财富翻倍', icon: '💰',
+      desc: '立即获得等同于当前金币数量的金币。',
+      apply: s => { s.gold += s.gold; }
+    },
+    {
+      id: 'bounty', name: '连胜赏金', icon: '🔥',
+      desc: '每次获胜获得金币，连胜时翻倍：1 / 2 / 4 / 8。',
+      apply: s => { s.hexWinGold = true; }
+    },
+    {
+      id: 'desperate', name: '背水一战', icon: '💀',
+      desc: '将血量强制降低到 1 点，立即获得 20 金币。',
+      apply: s => { s.hp = 1; s.gold += 20; }
+    },
+    {
+      id: 'losegold', name: '败者补贴', icon: '🪙',
+      desc: '战斗失败时，获得 2 点金币。',
+      apply: s => { s.hexLoseGold = true; }
+    },
+    {
+      id: 'balance', name: '开源节流', icon: '⚖️',
+      desc: '回合开始时，若血量大于 50，获得 1 金币；否则恢复 1 点血量。',
+      apply: s => { s.hexRoundGoldOrHeal = true; }
+    },
+    {
+      id: 'upshelf', name: '高阶货架', icon: '🛒',
+      desc: '每次刷新商店时，额外刷新出一张当前商店高一级的卡牌。',
+      apply: s => { s.hexTierUp = true; }
+    },
+    {
+      id: 'safefight', name: '免战牌', icon: '🛡️',
+      desc: '下一回合战斗必定不会失败（分数再低也至少是平局）。',
+      apply: s => { s.hexNextSafe = true; }
+    },
+    {
+      id: 'mirror', name: '镜像复制', icon: '🪞',
+      desc: '随机复制你组牌栏中的两张牌到库存。',
+      apply: s => { copyBoardCardsToInv(s, 2); }
+    }
+  ];
+
+  // ------------------------- 工具 -------------------------
+  const $ = sel => document.querySelector(sel);
+  let uidSeq = 1;
+  let state = null;
+
+  function rnd(n) { return Math.floor(Math.random() * n); }
+  function pick(arr) { return arr[rnd(arr.length)]; }
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = rnd(i + 1);
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+  function keyOf(r, c) { return r + ',' + c; }
+  function baseCells() {
+    const s = new Set();
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) s.add(keyOf(r, c));
+    return s;
+  }
+  // 扩建只加单个 1×1 格子：先把 3×3 向右补到 5 列，再向下逐行增加
+  function extraCellAt(i) {
+    if (i < 6) return { r: i % 3, c: 3 + Math.floor(i / 3) };
+    const j = i - 6;
+    return { r: 3 + Math.floor(j / 5), c: j % 5 };
+  }
+  function makeUnlocked(extra) {
+    const s = baseCells();
+    for (let i = 0; i < extra; i++) {
+      const p = extraCellAt(i);
+      s.add(keyOf(p.r, p.c));
+    }
+    return s;
+  }
+  function boardBounds(unlocked) {
+    let rows = 1;
+    let cols = 1;
+    for (const k of unlocked) {
+      const parts = k.split(',');
+      rows = Math.max(rows, Number(parts[0]) + 1);
+      cols = Math.max(cols, Number(parts[1]) + 1);
+    }
+    return { rows: rows, cols: cols };
+  }
+  // 卡牌可以旋转：rot=1 时宽高互换
+  function cardDims(card, rot) {
+    const def = typeof card === 'string' ? CARD_DB[card] : CARD_DB[card.cardId];
+    const r = rot != null ? rot : ((card && card.rot) || 0);
+    return r ? { w: def.h, h: def.w } : { w: def.w, h: def.h };
+  }
+  function footprintText(def, rot) {
+    return (rot ? def.h : def.w) + '×' + (rot ? def.w : def.h);
+  }
+  function cardCells(card) {
+    const dims = cardDims(card);
+    const out = [];
+    for (let dy = 0; dy < dims.h; dy++) {
+      for (let dx = 0; dx < dims.w; dx++) out.push({ r: card.y + dy, c: card.x + dx });
+    }
+    return out;
+  }
+  function cardsAdjacent(a, b) {
+    const setB = new Set(cardCells(b).map(cell => keyOf(cell.r, cell.c)));
+    for (const cell of cardCells(a)) {
+      if (setB.has(keyOf(cell.r + 1, cell.c)) || setB.has(keyOf(cell.r - 1, cell.c)) ||
+          setB.has(keyOf(cell.r, cell.c + 1)) || setB.has(keyOf(cell.r, cell.c - 1))) return true;
+    }
+    return false;
+  }
+  function damageText(def, golden) {
+    if (def.special === 'dice') return '伤害 1~6';
+    if (def.special === 'bow') return '无伤害';
+    if (def.special === 'crossbow') return '相邻箭';
+    if (def.special === 'blade') return '武器+' + ((def.bonus || 1) * (golden ? 2 : 1));
+    if (def.special === 'twin') return '攻击+' + ((def.bonus || 1) * (golden ? 2 : 1));
+    if (def.special === 'luck') return '骰子+' + (golden ? 2 : 1);
+    if (def.special === 'boomdice') return '额外骰';
+    if (def.special === 'shield') return '护盾';
+    if (def.special === 'firearm') {
+      return '伤害 ' + def.bulletDmg + '×' + ((def.ammo || 0) * (golden ? 2 : 1));
+    }
+    if (def.special === 'magazine') return '火器+' + ((def.ammoBonus || 0) * (golden ? 2 : 1));
+    const dmg = (def.dmg || 0) * (golden ? 2 : 1);
+    const hits = def.hits || 1;
+    return '伤害 ' + (hits > 1 ? dmg + '×' + hits : dmg);
+  }
+  function statLine(def) {
+    if (def.stat) return def.stat;
+    if (def.special === 'bow') return '发射场上所有箭';
+    if (def.special === 'blade') return '相邻武器 +' + (def.bonus || 1);
+    if (def.special === 'shield') return '受伤 -' + (def.shield || 1);
+    if (def.special === 'dice') return '随机伤害 1~6';
+    if (def.special === 'arrow') return '伤害 ' + (def.dmg || 0) + ' · 需要弓/连弩';
+    if ((def.hits || 1) > 1) return '伤害 ' + def.dmg + '×' + def.hits;
+    return '伤害 ' + def.dmg;
+  }
+  function damageValue(def, golden) {
+    if (def.special === 'dice') return '随机 1~6';
+    if (def.special === 'bow') return golden ? '发射所有箭（箭矢伤害 ×2）' : '发射场上所有箭';
+    if (def.special === 'crossbow') return golden ? '发射相邻所有箭（箭矢伤害 ×2）' : '发射相邻所有箭';
+    if (def.special === 'blade') return '相邻武器伤害 +' + ((def.bonus || 1) * (golden ? 2 : 1));
+    if (def.special === 'twin') return '相邻武器攻击次数 +' + ((def.bonus || 1) * (golden ? 2 : 1));
+    if (def.special === 'luck') return '所有骰子点数 +' + (golden ? 2 : 1);
+    if (def.special === 'boomdice') return '所有骰子额外投掷 ' + (golden ? 2 : 1) + ' 次';
+    if (def.special === 'firearm') {
+      return (def.ammo || 0) * (golden ? 2 : 1) + ' 发 × ' + def.bulletDmg + ' 伤害';
+    }
+    if (def.special === 'magazine') {
+      return '相邻火器 +' + ((def.ammoBonus || 0) * (golden ? 2 : 1)) + ' 备弹';
+    }
+    if (def.special === 'shield') return '受伤 −' + (def.shield || 1) * (golden ? 2 : 1);
+    if (def.special === 'arrow') return String((def.dmg || 0) * (golden ? 2 : 1));
+    const dmg = (def.dmg || 0) * (golden ? 2 : 1);
+    const hits = def.hits || 1;
+    return hits > 1 ? dmg + '×' + hits : String(dmg);
+  }
+  function cardTypeText(def) {
+    if (def.melee) return '近战武器';
+    if (def.special === 'firearm') return '火器';
+    if (def.special === 'magazine') return '火器配件';
+    if (def.ranged) return '远程武器';
+    if (def.special === 'arrow') return '远程弹药';
+    if (def.special === 'bow' || def.special === 'crossbow') return '远程武器';
+    if (def.special === 'shield') return '防御装备';
+    if (def.special === 'blade' || def.special === 'twin') return '辅助武器';
+    if (def.special === 'dice' || def.special === 'luck' || def.special === 'boomdice') return '投掷物';
+    return '物品';
+  }
+  function findCard(uid) {
+    if (!state || uid == null) return null;
+    return state.board.find(c => c.uid === uid) || state.inv.find(c => c.uid === uid) || null;
+  }
+  function cardTierClass(id) { return 't' + (CARD_DB[id].tier || 1); }
+
+  // ------------------------- 状态 -------------------------
+  function newState() {
+    return {
+      round: 0,
+      phase: 'prep',
+      hp: MAX_HP,
+      gold: 0,
+      streak: 0,
+      shopLevel: 1,
+      refreshCount: 0,
+      shop: [],
+      unlocked: baseCells(),
+      board: [],
+      inv: [],
+      selectedUid: null,
+      tasks: [],
+      completedTasks: 0,
+      tier1Used: [],
+      tier2Used: [],
+      hexes: [],
+      hexNegGold: false,
+      hexArrowBias: false,
+      hexMelee: false,
+      hexNegate: false,
+      hexWinGold: false,
+      hexLoseGold: false,
+      hexRoundGoldOrHeal: false,
+      hexTierUp: false,
+      hexNextSafe: false,
+      boughtCount: 0,
+      roundSpend: 0,
+      lastRoundDamage: 0,
+      bestDamage: 0,
+      mode: 'ai',
+      code: null,
+      you: null,
+      oppHp: MAX_HP,
+      ai: { hp: MAX_HP, cards: [], unlocked: baseCells() }
+    };
+  }
+
+  // ------------------------- 计分 -------------------------
+  function computeBoardScore(cards, unlocked, opts) {
+    opts = opts || {};
+    const hexMelee = !!opts.hexMelee;
+    const preview = !!opts.preview;
+
+    function isWeapon(def) {
+      return !!def && (def.melee || def.special === 'arrow' || (def.dmg > 0 && !def.special));
+    }
+    function adjacentSum(card, pred, value) {
+      let sum = 0;
+      for (const other of cards) {
+        if (other.uid === card.uid) continue;
+        const od = CARD_DB[other.cardId];
+        if (pred(od) && cardsAdjacent(card, other)) sum += value(od, other);
+      }
+      return sum;
+    }
+    function adjacentToCard(card, cardId) {
+      for (const other of cards) {
+        if (other.uid === card.uid) continue;
+        if (other.cardId === cardId && cardsAdjacent(card, other)) return true;
+      }
+      return false;
+    }
+
+    let luckBonus = 0;
+    let extraRolls = 0;
+    let hasBow = false;
+    let goldenBow = false;
+    const crossbows = [];
+    for (const card of cards) {
+      const def = CARD_DB[card.cardId];
+      if (def.special === 'luck') luckBonus += (card.golden ? 2 : 1);
+      if (def.special === 'boomdice') extraRolls += (card.golden ? 2 : 1);
+      if (def.special === 'bow') {
+        hasBow = true;
+        if (card.golden) goldenBow = true;
+      }
+      if (def.special === 'crossbow') crossbows.push(card);
+    }
+
+    function bladeBonusFor(card) {
+      const def = CARD_DB[card.cardId];
+      if (!isWeapon(def)) return 0;
+      return adjacentSum(card, d => d.special === 'blade',
+        (d, other) => (d.bonus || 1) * (other.golden ? 2 : 1));
+    }
+    function twinHitsFor(card) {
+      const def = CARD_DB[card.cardId];
+      if (!isWeapon(def)) return 0;
+      return adjacentSum(card, d => d.special === 'twin',
+        (d, other) => (d.bonus || 1) * (other.golden ? 2 : 1));
+    }
+    function iceBonusFor(card) {
+      const def = CARD_DB[card.cardId];
+      if (def.special !== 'arrow') return 0;
+      return adjacentSum(card, d => d.special === 'arrow' && d.iceAura > 0,
+        (d, other) => (d.iceAura || 0) * (other.golden ? 2 : 1));
+    }
+    // 每个弹匣只服务阅读顺序上的第一个相邻火器
+    function magBonusFor(firearm) {
+      let bonus = 0;
+      for (const other of cards) {
+        if (other.uid === firearm.uid) continue;
+        const od = CARD_DB[other.cardId];
+        if (od.special !== 'magazine' || !cardsAdjacent(firearm, other)) continue;
+        const targets = cards
+          .filter(c => CARD_DB[c.cardId].special === 'firearm' && cardsAdjacent(other, c))
+          .sort((a, b) => a.y - b.y || a.x - b.x || a.uid - b.uid);
+        if (targets.length && targets[0].uid === firearm.uid) {
+          bonus += (od.ammoBonus || 0) * (other.golden ? 2 : 1);
+        }
+      }
+      return bonus;
+    }
+
+    let meleeTotal = 0;
+    let diceTotal = 0;
+    let shields = 0;
+    let arrowTotal = 0;
+    let arrowCount = 0;
+    let unfired = 0;
+    let firearmTotal = 0;
+
+    for (const card of cards) {
+      const def = CARD_DB[card.cardId];
+      const mult = card.golden ? 2 : 1;
+
+      if (def.special === 'blade' || def.special === 'twin' ||
+          def.special === 'luck' || def.special === 'boomdice' ||
+          def.special === 'magazine') continue;
+      if (def.special === 'shield') {
+        shields += (def.shield || 1) * mult;
+        continue;
+      }
+      if (def.special === 'bow' || def.special === 'crossbow') continue;
+
+      if (def.special === 'firearm') {
+        const ammo = (def.ammo || 0) * mult + magBonusFor(card);
+        firearmTotal += ammo * (def.bulletDmg || 0);
+        continue;
+      }
+
+      if (def.special === 'dice') {
+        const rolls = 1 + extraRolls;
+        let sum = 0;
+        for (let i = 0; i < rolls; i++) {
+          sum += (preview ? 3.5 : (1 + rnd(6))) * mult + luckBonus;
+        }
+        diceTotal += sum;
+        continue;
+      }
+
+      const blade = bladeBonusFor(card);
+      const twinHits = twinHitsFor(card);
+
+      if (def.special === 'arrow') {
+        arrowCount++;
+        const crossbowNear = crossbows.some(x => cardsAdjacent(card, x));
+        const goldenCrossbowNear = crossbows.some(x => x.golden && cardsAdjacent(card, x));
+        if (!hasBow && !crossbowNear) {
+          unfired++;
+          continue;
+        }
+        const per = def.dmg * mult + blade + iceBonusFor(card);
+        const hits = 1 + twinHits;
+        let dmg = per * hits;
+        if (hasBow && goldenBow) dmg *= 2;
+        if (goldenCrossbowNear) dmg *= 2;
+        arrowTotal += dmg;
+        continue;
+      }
+
+      if (def.dmg > 0) {
+        const per = def.dmg * mult + (def.melee && hexMelee ? 1 : 0) + blade;
+        let hits = (def.hits || 1) + twinHits;
+        if (def.adjacentExtraHits && adjacentToCard(card, def.adjacentExtraHits.cardId)) {
+          hits += def.adjacentExtraHits.hits || 1;
+        }
+        let flat = 0;
+        if (def.adjacentFlatBonus && adjacentToCard(card, def.adjacentFlatBonus.cardId)) {
+          flat += (def.adjacentFlatBonus.amount || 0) * mult;
+        }
+        meleeTotal += per * hits + flat;
+      }
+    }
+
+    return {
+      score: Math.round(meleeTotal + diceTotal + arrowTotal + firearmTotal),
+      melee: Math.round(meleeTotal),
+      dice: Math.round(diceTotal),
+      arrows: Math.round(arrowTotal),
+      firearms: Math.round(firearmTotal),
+      shields: shields,
+      bowCount: hasBow ? 1 : 0,
+      crossbowCount: crossbows.length,
+      arrowCount: arrowCount,
+      unfired: unfired
+    };
+  }
+
+  // ------------------------- 放置 -------------------------
+  function canPlaceAt(cards, unlocked, cardId, x, y, excludeUid, rot) {
+    const dims = cardDims(cardId, rot);
+    const occ = new Set();
+    for (const card of cards) {
+      if (excludeUid != null && card.uid === excludeUid) continue;
+      for (const cell of cardCells(card)) occ.add(keyOf(cell.r, cell.c));
+    }
+    for (let dy = 0; dy < dims.h; dy++) {
+      for (let dx = 0; dx < dims.w; dx++) {
+        const r = y + dy;
+        const c = x + dx;
+        const k = keyOf(r, c);
+        if (!unlocked.has(k)) return false;
+        if (occ.has(k)) return false;
+      }
+    }
+    return true;
+  }
+
+  function validSpots(cards, unlocked, cardId, excludeUid, rot) {
+    const spots = [];
+    for (const k of unlocked) {
+      const parts = k.split(',');
+      const r = Number(parts[0]);
+      const c = Number(parts[1]);
+      if (canPlaceAt(cards, unlocked, cardId, c, r, excludeUid, rot)) spots.push({ r, c });
+    }
+    return spots;
+  }
+
+  function placeRandom(cards, unlocked, cardId, golden, rot) {
+    const spots = validSpots(cards, unlocked, cardId, null, rot || 0);
+    if (!spots.length) return null;
+    const spot = pick(spots);
+    const card = { uid: uidSeq++, cardId, golden: !!golden, x: spot.c, y: spot.r, rot: rot ? 1 : 0 };
+    cards.push(card);
+    return card;
+  }
+
+  // 点击某个格子时，找到能覆盖这个格子的合法摆放位置
+  function placementForTap(cards, unlocked, card, tapR, tapC) {
+    const dims = cardDims(card);
+    const anchors = validSpots(cards, unlocked, card.cardId, card.uid, card.rot);
+    let best = null;
+    let bestDist = Infinity;
+    for (const a of anchors) {
+      if (tapR < a.r || tapR >= a.r + dims.h || tapC < a.c || tapC >= a.c + dims.w) continue;
+      const centerR = a.r + (dims.h - 1) / 2;
+      const centerC = a.c + (dims.w - 1) / 2;
+      const dist = (centerR - tapR) * (centerR - tapR) + (centerC - tapC) * (centerC - tapC);
+      if (dist < bestDist) { bestDist = dist; best = a; }
+    }
+    return best;
+  }
+
+  // ------------------------- AI 对手 -------------------------
+  function buildAIBoard(round) {
+    const extra = round >= 6 ? 7 : (round >= 3 ? 3 : 0);
+    const unlocked = makeUnlocked(extra);
+    const cards = [];
+    const baseTarget = AI_TARGET[Math.min(round, AI_TARGET.length) - 1] || 300;
+    const target = baseTarget * (0.88 + Math.random() * 0.26);
+    const maxTier = Math.min(5, Math.max(1, Math.ceil(round / 2)));
+
+    // 先放一部分武器
+    for (let i = 0; i < 26 && computeBoardScore(cards, unlocked, { preview: true }).score < target * 0.55; i++) {
+      const tier = 1 + rnd(maxTier);
+      const pool = Object.keys(CARD_DB).filter(id => {
+        const d = CARD_DB[id];
+        return d.tier === tier && !d.special && d.dmg > 0;
+      });
+      if (!pool.length) continue;
+      placeRandom(cards, unlocked, pick(pool));
+    }
+
+    // 刀的相邻增益
+    if (round >= 3 && Math.random() < 0.6) {
+      const spots = validSpots(cards, unlocked, 'blade', null);
+      const good = spots.filter(p => {
+        const test = { uid: -1, cardId: 'blade', golden: false, x: p.c, y: p.r };
+        return cards.some(c => CARD_DB[c.cardId].melee && cardsAdjacent(test, c));
+      });
+      const spot = pick(good.length ? good : spots);
+      if (spot) cards.push({ uid: uidSeq++, cardId: 'blade', golden: false, x: spot.c, y: spot.r });
+    }
+
+    // 弓 + 箭
+    if (round >= 4 && Math.random() < 0.42) {
+      if (placeRandom(cards, unlocked, 'bow')) {
+        for (let i = 0; i < 3; i++) placeRandom(cards, unlocked, 'arrow');
+      }
+    }
+
+    // 盾
+    if (round >= 4 && Math.random() < 0.4) {
+      placeRandom(cards, unlocked, 'shield');
+    }
+
+    // 补足输出
+    for (let i = 0; i < 90; i++) {
+      if (computeBoardScore(cards, unlocked, { preview: true }).score >= target) break;
+      const tier = 1 + rnd(maxTier);
+      const pool = Object.keys(CARD_DB).filter(id => {
+        const d = CARD_DB[id];
+        return d.tier === tier && !d.special && d.dmg > 0;
+      });
+      if (!pool.length) continue;
+      placeRandom(cards, unlocked, pick(pool));
+    }
+
+    if (!cards.length) {
+      cards.push({ uid: uidSeq++, cardId: 'short_sword', golden: false, x: 0, y: 0 });
+    }
+
+    return { cards, unlocked };
+  }
+
+  // ------------------------- 商店 -------------------------
+  function rollShopTier(level) {
+    const odds = SHOP_ODDS[level] || SHOP_ODDS[1];
+    let roll = Math.random() * 100;
+    for (let i = 0; i < odds.length; i++) {
+      roll -= odds[i];
+      if (roll < 0) return i + 1;
+    }
+    return 1;
+  }
+
+  function cardPoolOfTier(tier) {
+    return Object.keys(CARD_DB).filter(id => CARD_DB[id].tier === tier && !CARD_DB[id].placeholder);
+  }
+
+  function makeOffer() {
+    if (Math.random() < 0.13) {
+      const big = Math.random() < 0.35;
+      return { kind: 'slot', slots: big ? 2 : 1, price: big ? 5 : 3, locked: false };
+    }
+    let cardId = null;
+    if (state.hexArrowBias && Math.random() < 0.38) {
+      cardId = 'arrow';
+    } else {
+      let tier = rollShopTier(state.shopLevel);
+      let pool = cardPoolOfTier(tier);
+      while (!pool.length && tier > 1) {
+        tier--;
+        pool = cardPoolOfTier(tier);
+      }
+      if (!pool.length) pool = cardPoolOfTier(1);
+      cardId = pick(pool);
+    }
+    return { kind: 'card', cardId: cardId, locked: false };
+  }
+
+  function rollShop() {
+    const locked = (state.shop || []).filter(o => o.locked);
+    const offers = locked.slice(0, 5);
+    while (offers.length < 5) offers.push(makeOffer());
+    if (state.hexTierUp && state.shopLevel < 5) {
+      const idx = offers.findIndex(o => !o.locked);
+      if (idx >= 0) {
+        const pool = cardPoolOfTier(state.shopLevel + 1);
+        if (pool.length) {
+          offers[idx] = { kind: 'card', cardId: pick(pool), locked: false, boosted: true };
+        }
+      }
+    }
+    state.shop = offers;
+  }
+
+  function canPay(cost) {
+    if (state.gold >= cost) return true;
+    return state.hexNegGold && state.gold - cost >= -10;
+  }
+
+  function pay(cost) {
+    state.gold -= cost;
+    state.roundSpend += cost;
+  }
+
+  function expandBoard(extra) {
+    const before = Math.max(0, state.unlocked.size - 9);
+    let added = 0;
+    for (let i = 0; i < extra; i++) {
+      const p = extraCellAt(before + i);
+      const k = keyOf(p.r, p.c);
+      if (!state.unlocked.has(k)) {
+        state.unlocked.add(k);
+        added++;
+      }
+    }
+    return added;
+  }
+
+  function addCardToInv(cardId, golden) {
+    if (state.inv.length >= INV_LIMIT) return false;
+    state.inv.push({ uid: uidSeq++, cardId: cardId, golden: !!golden, x: 0, y: 0, rot: 0 });
+    return true;
+  }
+
+  function copyBoardCardsToInv(s, n) {
+    const pool = s.board.slice();
+    shuffle(pool);
+    let copied = 0;
+    for (const card of pool) {
+      if (copied >= n || s.inv.length >= INV_LIMIT) break;
+      s.inv.push({
+        uid: uidSeq++, cardId: card.cardId, golden: !!card.golden,
+        x: 0, y: 0, rot: card.rot || 0
+      });
+      copied++;
+    }
+    return copied;
+  }
+
+  function randomCardOfTier(tier) {
+    const pool = Object.keys(CARD_DB).filter(id => CARD_DB[id].tier === tier);
+    return pick(pool);
+  }
+
+  // ------------------------- 任务 -------------------------
+  function unlockTier1Task() {
+    const avail = TIER1_TASKS.filter(t => !state.tier1Used.includes(t.id));
+    if (!avail.length) return;
+    const def = pick(avail);
+    state.tier1Used.push(def.id);
+    state.tasks.push({ id: def.id, tier: 1, text: def.text, check: def.check, progress: def.progress, completed: false });
+    toast('接到一阶任务：' + def.text);
+  }
+
+  function unlockTier2Task() {
+    const avail = TIER2_TASKS.filter(t => !state.tier2Used.includes(t.id));
+    if (!avail.length) return;
+    const def = pick(avail);
+    state.tier2Used.push(def.id);
+    state.tasks.push({ id: def.id, tier: 2, text: def.text, check: def.check, progress: def.progress, completed: false });
+    toast('解锁二阶任务：' + def.text);
+  }
+
+  function grantTier1Reward() {
+    const roll = rnd(3);
+    if (roll === 0) {
+      state.gold += 1;
+      toast('一阶奖励：金币 +1');
+    } else if (roll === 1) {
+      const id = randomCardOfTier(1);
+      if (addCardToInv(id)) toast('一阶奖励：获得「' + CARD_DB[id].name + '」');
+      else { state.gold += 1; toast('库存已满，奖励转为金币 +1'); }
+    } else {
+      expandBoard(1);
+      toast('一阶奖励：组牌栏 +1 格');
+    }
+  }
+
+  function grantTier2Reward() {
+    const roll = rnd(3);
+    if (roll === 0) {
+      state.gold += 3;
+      toast('二阶奖励：金币 +3');
+    } else if (roll === 1) {
+      const id = randomCardOfTier(state.shopLevel);
+      if (addCardToInv(id)) toast('二阶奖励：获得「' + CARD_DB[id].name + '」');
+      else { state.gold += 3; toast('库存已满，奖励转为金币 +3'); }
+    } else {
+      expandBoard(2);
+      toast('二阶奖励：组牌栏 +2 格');
+    }
+  }
+
+  function checkTasks() {
+    if (!state) return;
+    let changed = true;
+    let guard = 0;
+    while (changed && guard < 10) {
+      changed = false;
+      guard++;
+      for (const task of state.tasks) {
+        if (task.completed) continue;
+        let ok = false;
+        try { ok = !!task.check(state); } catch (e) { ok = false; }
+        if (!ok) continue;
+        task.completed = true;
+        state.completedTasks++;
+        toast('任务完成：' + task.text);
+        if (task.tier === 1) {
+          grantTier1Reward();
+          unlockTier2Task();
+        } else {
+          grantTier2Reward();
+        }
+        changed = true;
+      }
+    }
+    render();
+  }
+
+  // ------------------------- 开始回合 -------------------------
+  function startRound() {
+    state.round += 1;
+    state.phase = 'prep';
+    state.refreshCount = 0;
+    state.roundSpend = 0;
+    state.selectedUid = null;
+
+    const income = Math.min(2 + state.round, 10);
+    state.gold += income;
+    let hexStartNote = '';
+    if (state.hexRoundGoldOrHeal) {
+      if (state.hp > 50) {
+        state.gold += 1;
+        hexStartNote = ' · 海克斯 +1 金币';
+      } else {
+        state.hp = Math.min(MAX_HP, state.hp + 1);
+        hexStartNote = ' · 海克斯 +1 血量';
+        if (state.mode === 'online') syncOnlineHp();
+      }
+    }
+
+    if (state.round >= 2 && state.round <= 4) unlockTier1Task();
+
+    const ai = buildAIBoard(state.round);
+    if (state.mode === 'online') {
+      // 联机模式由服务器同步对手血量，不生成 AI 卡组
+      state.oppHp = state.oppHp || MAX_HP;
+      state.ai.cards = [];
+      state.ai.unlocked = baseCells();
+    } else {
+      state.ai.cards = ai.cards;
+      state.ai.unlocked = ai.unlocked;
+    }
+
+    rollShop();
+    render();
+    toast('第 ' + state.round + ' 回合开始 · 收入 +' + income + ' 金币' + hexStartNote);
+
+    if (state.round === 3 || state.round === 6) {
+      state.phase = 'hex';
+      showHexChoice();
+    } else {
+      checkTasks();
+    }
+  }
+
+  // ------------------------- 渲染 -------------------------
+  const els = {};
+
+  function cacheEls() {
+    els.startScreen = $('#startScreen');
+    els.gameScreen = $('#gameScreen');
+    els.roundNum = $('#roundNum');
+    els.playerHp = $('#playerHp');
+    els.goldNum = $('#goldNum');
+    els.aiHpBar = $('#aiHpBar');
+    els.aiHpText = $('#aiHpText');
+    els.streakBadge = $('#streakBadge');
+    els.oppName = $('#oppName');
+    els.oppTag = $('#oppTag');
+    els.oppFoot = $('#oppFoot');
+    els.boardWrap = $('#boardWrap');
+    els.aiBoardWrap = $('#aiBoardWrap');
+    els.scorePreview = $('#scorePreview');
+    els.slotCount = $('#slotCount');
+    els.invCount = $('#invCount');
+    els.inventory = $('#inventory');
+    els.hintText = $('#hintText');
+    els.shopLv = $('#shopLv');
+    els.refreshBtn = $('#refreshBtn');
+    els.refreshCost = $('#refreshCost');
+    els.levelBtn = $('#levelBtn');
+    els.levelCost = $('#levelCost');
+    els.shopRow = $('#shopRow');
+    els.shopFoot = $('#shopFoot');
+    els.endTurnBtn = $('#endTurnBtn');
+    els.selectInfo = $('#selectInfo');
+    els.cardActionBar = $('#cardActionBar');
+    els.tasksBtn = $('#tasksBtn');
+    els.taskDot = $('#taskDot');
+    els.hexesBtn = $('#hexesBtn');
+    els.rulesBtn = $('#rulesBtn');
+    els.modalLayer = $('#modalLayer');
+    els.modalBox = $('#modalBox');
+    els.toastLayer = $('#toastLayer');
+    els.taskDot = $('#taskDot');
+  }
+
+  function cardTileHTML(card, opts) {
+    opts = opts || {};
+    const def = CARD_DB[card.cardId];
+    const dims = cardDims(card);
+    const cls = ['bcard', 't' + def.tier, 'sz-' + dims.w + '-' + dims.h];
+    if (card.golden) cls.push('golden');
+    if (opts.selected) cls.push('selected');
+    if (dims.w >= 3 || dims.h >= 3) cls.push('big');
+    const dmgCls = (def.special === 'shield') ? 'def' : ((def.special === 'blade' || def.special === 'bow') ? 'sup' : '');
+    return '<div class="' + cls.join(' ') + '" data-uid="' + card.uid + '" ' +
+      'style="grid-area:' + (card.y + 1) + '/' + (card.x + 1) + '/span ' + dims.h + '/span ' + dims.w + '">' +
+      '<div class="art">' + def.icon + '</div>' +
+      (dims.w * dims.h > 1 ? '<div class="name">' + def.name + '</div>' : '') +
+      '<span class="fp">占格 ' + dims.w + '×' + dims.h + '</span>' +
+      (def.melee ? '<span class="melee">近战</span>' : '') +
+      '<span class="dmg ' + dmgCls + '">' + damageText(def, card.golden) + '</span>' +
+      (card.golden ? '<span class="gold-mark">金</span>' : '') +
+      '</div>';
+  }
+
+  function gridHTML(cards, unlocked, opts) {
+    opts = opts || {};
+    const selected = opts.selectedUid != null ? cards.find(c => c.uid === opts.selectedUid) : null;
+    const srcCells = new Set();
+    if (selected) for (const cell of cardCells(selected)) srcCells.add(keyOf(cell.r, cell.c));
+    const bounds = boardBounds(unlocked);
+
+    // 高亮所有“点击后可以放下”的格子（多格卡牌会高亮整片可覆盖区域）
+    const placeableCells = new Set();
+    if (opts.placeableFor) {
+      const dims = cardDims(opts.placeableFor);
+      const anchors = validSpots(cards, unlocked, opts.placeableFor.cardId, opts.placeableFor.uid, opts.placeableFor.rot);
+      for (const a of anchors) {
+        for (let dy = 0; dy < dims.h; dy++) {
+          for (let dx = 0; dx < dims.w; dx++) placeableCells.add(keyOf(a.r + dy, a.c + dx));
+        }
+      }
+    }
+
+    let html = '<div class="grid" style="--rows:' + bounds.rows + ';--cols:' + bounds.cols + '">';
+    for (let r = 0; r < bounds.rows; r++) {
+      for (let c = 0; c < bounds.cols; c++) {
+        const k = keyOf(r, c);
+        if (!unlocked.has(k)) continue;
+        let cls = 'cell';
+        if (placeableCells.has(k)) cls += ' placeable';
+        if (srcCells.has(k)) cls += ' src';
+        html += '<div class="' + cls + '" style="grid-row:' + (r + 1) + ';grid-column:' + (c + 1) +
+          '" data-cell="' + k + '"></div>';
+      }
+    }
+    for (const card of cards) {
+      html += cardTileHTML(card, { selected: selected && selected.uid === card.uid });
+    }
+    html += '</div>';
+    return html;
+  }
+
+  function render() {
+    if (!state) return;
+    const pScore = computeBoardScore(state.board, state.unlocked, { hexMelee: state.hexMelee, preview: true });
+
+    els.roundNum.textContent = state.round;
+    els.playerHp.textContent = state.hp;
+    els.goldNum.textContent = state.gold;
+    const oppHp = state.mode === 'online' ? (state.oppHp || 0) : state.ai.hp;
+    els.aiHpText.textContent = oppHp + ' / ' + MAX_HP;
+    els.aiHpBar.style.width = Math.max(0, (oppHp / MAX_HP) * 100) + '%';
+    if (state.mode === 'online') {
+      els.oppName.textContent = '联机对手';
+      els.oppTag.textContent = state.code ? ('房间 ' + state.code) : '在线';
+      els.oppFoot.textContent = '对手布阵已隐藏';
+    } else {
+      els.oppName.textContent = '暗影酒客';
+      els.oppTag.textContent = '训练 AI';
+      els.oppFoot.textContent = '对手布阵（训练模式可见）';
+    }
+    els.streakBadge.textContent = '连胜 ' + state.streak;
+    els.streakBadge.classList.toggle('hot', state.streak >= 2);
+    els.scorePreview.textContent = pScore.score;
+    els.slotCount.textContent = state.unlocked.size + ' 格';
+
+    // 玩家棋盘
+    const sel = findCard(state.selectedUid);
+    const invSel = sel && state.inv.indexOf(sel) >= 0 ? sel : null;
+    els.boardWrap.innerHTML = gridHTML(state.board, state.unlocked, {
+      selectedUid: state.selectedUid,
+      placeableFor: invSel
+    });
+    // 对手棋盘
+    if (state.mode === 'online') {
+      els.aiBoardWrap.style.display = 'none';
+      els.aiBoardWrap.innerHTML = '';
+    } else {
+      els.aiBoardWrap.style.display = '';
+      els.aiBoardWrap.innerHTML = gridHTML(state.ai.cards, state.ai.unlocked, {});
+    }
+    // 库存
+    renderInventory();
+    // 商店
+    renderShop();
+    // 选中操作条
+    renderActions(sel);
+    // 提示
+    updateHint(sel, pScore);
+
+    const activeTasks = state.tasks.filter(t => !t.completed).length;
+    els.taskDot.classList.toggle('hidden', activeTasks === 0);
+    els.endTurnBtn.disabled = state.phase !== 'prep';
+  }
+
+  function renderInventory() {
+    if (!state.inv.length) {
+      els.inventory.innerHTML = '<div class="inv-empty">库存为空 · 从商店购买卡牌</div>';
+    } else {
+      els.inventory.innerHTML = state.inv.map(card => {
+        const def = CARD_DB[card.cardId];
+        const dims = cardDims(card);
+        return '<div class="inv-card t' + def.tier + (card.golden ? ' golden' : '') + '" data-uid="' + card.uid + '">' +
+          (card.golden ? '<span class="gold-mark">金</span>' : '') +
+          '<span class="art">' + def.icon + '</span>' +
+          '<span class="name">' + def.name + '</span>' +
+          '<span class="meta">占格 ' + dims.w + '×' + dims.h +
+          (def.melee ? ' · 近战' : '') +
+          (def.special === 'firearm' ? ' · 火器' : '') + '</span>' +
+          '<span class="dmg">' + damageText(def, card.golden) + '</span>' +
+          '</div>';
+      }).join('');
+    }
+    els.invCount.textContent = state.inv.length;
+  }
+
+  function renderShop() {
+    els.shopLv.textContent = state.shopLevel;
+    const refreshCost = state.refreshCount + REFRESH_BASE;
+    els.refreshCost.textContent = refreshCost;
+    els.refreshBtn.disabled = !canPay(refreshCost);
+
+    if (state.shopLevel >= 5) {
+      els.levelBtn.textContent = '商店已满级';
+      els.levelBtn.disabled = true;
+    } else {
+      const cost = LEVEL_COSTS[state.shopLevel];
+      els.levelBtn.innerHTML = '升级 🪙<span id="levelCost">' + cost + '</span>';
+      els.levelCost = $('#levelCost');
+      els.levelBtn.disabled = !canPay(cost);
+    }
+
+    els.shopRow.innerHTML = state.shop.map((offer, idx) => {
+      const lockHTML = '<button class="lock-btn' + (offer.locked ? ' on' : '') + '" data-lock="' + idx + '" title="锁定后刷新保留">' +
+        (offer.locked ? '🔒' : '🔓') + '</button>';
+      const lockedCls = offer.locked ? ' locked' : '';
+      if (offer.kind === 'slot') {
+        return '<div class="shop-card slot' + lockedCls + '" data-info="' + idx + '">' + lockHTML +
+          '<div class="art">🧩</div>' +
+          '<div class="name">组牌栏</div>' +
+          '<div class="tags"><span class="tag">+ ' + offer.slots + ' 格</span><span class="tag">永久</span></div>' +
+          '<div class="stat-line">组牌栏 +' + offer.slots + ' 格</div>' +
+          '<div class="desc">可无限扩建，放更多卡牌</div>' +
+          '<button class="buy-btn" data-buy="' + idx + '" ' + (!canPay(offer.price) ? 'disabled' : '') + '>🪙' + offer.price + '</button>' +
+          '</div>';
+      }
+      const def = CARD_DB[offer.cardId];
+      const disabled = !canPay(def.price) || state.inv.length >= INV_LIMIT;
+      return '<div class="shop-card t' + def.tier + lockedCls + '" data-info="' + idx + '">' + lockHTML +
+        '<div class="art">' + def.icon + '</div>' +
+        '<div class="name">' + def.name + '</div>' +
+        '<div class="tags"><span class="tag">占格 ' + def.w + '×' + def.h + '</span>' +
+        (def.melee ? '<span class="tag melee">近战</span>' : '') +
+        (def.special === 'firearm' ? '<span class="tag firearm">火器</span>' : '') +
+        (offer.boosted ? '<span class="tag boost">高阶</span>' : '') +
+        (def.placeholder ? '<span class="ph">占位</span>' : '') + '</div>' +
+        '<div class="stat-line">' + statLine(def) + '</div>' +
+        '<div class="desc">' + def.desc + '</div>' +
+        '<button class="buy-btn" data-buy="' + idx + '" ' + (disabled ? 'disabled' : '') + '>🪙' + def.price + '</button>' +
+        '</div>';
+    }).join('');
+
+    const nextTier = state.shopLevel < 5
+      ? '下一级解锁 ' + (state.shopLevel + 1) + ' 阶卡池 · 升级花费 ' + LEVEL_COSTS[state.shopLevel] + ' 金币'
+      : '商店已满级';
+    const odds = SHOP_ODDS[state.shopLevel] || SHOP_ODDS[1];
+    const oddsText = odds.map((p, i) => p > 0 ? (i + 1) + '阶 ' + p + '%' : '').filter(Boolean).join(' · ');
+    els.shopFoot.textContent = nextTier + ' · ' + oddsText + ' · 刷新 ' +
+      (state.refreshCount + 1) + ' 金币起 · 🔒 锁定保留';
+  }
+
+  function renderActions(sel) {
+    if (!sel) {
+      els.cardActionBar.classList.add('hidden');
+      els.selectInfo.textContent = '未选中卡牌';
+      return;
+    }
+    const def = CARD_DB[sel.cardId];
+    const dims = cardDims(sel);
+    const onBoard = state.board.indexOf(sel) >= 0;
+    const pair = findMergePair(sel);
+    els.cardActionBar.classList.remove('hidden');
+    els.cardActionBar.innerHTML =
+      '<span class="cab-name">' + (sel.golden ? '金·' : '') + def.name + '</span>' +
+      '<button class="act-btn" data-act="info">详情</button>' +
+      (def.w !== def.h ? '<button class="act-btn" data-act="rotate">旋转</button>' : '') +
+      (pair ? '<button class="act-btn gold" data-act="merge">合成</button>' : '') +
+      (onBoard ? '<button class="act-btn" data-act="recall">收回</button>' : '') +
+      '<button class="act-btn danger" data-act="sell">出售 +1</button>' +
+      '<button class="act-btn" data-act="cancel">取消</button>';
+    els.selectInfo.innerHTML = (sel.golden ? '金·' : '') + '<b>' + def.name + '</b> · 占格 ' +
+      dims.w + '×' + dims.h + ' · ' + (onBoard ? '场上' : '库存');
+  }
+
+  function updateHint(sel, pScore) {
+    let hint = '点击库存卡牌，再点格子放置';
+    const hasArrow = state.board.some(c => CARD_DB[c.cardId].special === 'arrow');
+    if (sel) {
+      const onBoard = state.board.indexOf(sel) >= 0;
+      const canRotate = CARD_DB[sel.cardId].w !== CARD_DB[sel.cardId].h;
+      hint = (onBoard ? '点击空格子移动' : '点击空格子放置') +
+        (canRotate ? ' · 可点「旋转」调整方向' : '') + ' · 点击相同卡牌可合成';
+    } else if (hasArrow && pScore && pScore.unfired > 0) {
+      hint = '⚠️ 有 ' + pScore.unfired + ' 支箭没有弓或相邻连弩';
+    } else {
+      const bounds = boardBounds(state.unlocked);
+      if (bounds.rows > 3 || bounds.cols > 3) hint = '组牌栏已扩建，可左右/上下滑动查看';
+    }
+    els.hintText.textContent = hint;
+    els.hintText.classList.toggle('warn', !!(hasArrow && pScore && pScore.unfired > 0));
+  }
+
+  function findMergePair(card) {
+    if (!card || card.golden) return null;
+    const all = state.board.concat(state.inv);
+    return all.find(c => c.uid !== card.uid && c.cardId === card.cardId && !c.golden) || null;
+  }
+
+  // ------------------------- 操作 -------------------------
+  function selectCard(uid) {
+    const card = findCard(uid);
+    if (!card) return;
+    const current = findCard(state.selectedUid);
+    if (current && current.uid !== card.uid && !current.golden && !card.golden &&
+      current.cardId === card.cardId) {
+      mergeCards(current, card);
+      return;
+    }
+    state.selectedUid = (state.selectedUid === uid) ? null : uid;
+    render();
+  }
+
+  function handleCellClick(cellKey) {
+    if (!state || state.phase !== 'prep') return;
+    const sel = findCard(state.selectedUid);
+    if (!sel) return;
+    const parts = cellKey.split(',');
+    const r = Number(parts[0]);
+    const c = Number(parts[1]);
+    if (!state.unlocked.has(cellKey)) {
+      toast('该格子未解锁，可在商店购买组牌栏');
+      return;
+    }
+    const pos = placementForTap(state.board, state.unlocked, sel, r, c);
+    if (pos) {
+      const wasInv = state.inv.indexOf(sel) >= 0;
+      if (wasInv) {
+        state.inv.splice(state.inv.indexOf(sel), 1);
+        state.board.push(sel);
+      }
+      sel.x = pos.c;
+      sel.y = pos.r;
+      state.selectedUid = null;
+      toast((wasInv ? '放置：' : '移动：') + CARD_DB[sel.cardId].name);
+      checkTasks();
+    } else {
+      toast('这个位置放不下');
+      const cellEl = els.boardWrap.querySelector('[data-cell="' + cellKey + '"]');
+      if (cellEl) {
+        cellEl.classList.add('invalid');
+        setTimeout(() => cellEl.classList.remove('invalid'), 320);
+      }
+    }
+  }
+
+  function sellSelected() {
+    const sel = findCard(state.selectedUid);
+    if (!sel) return;
+    const def = CARD_DB[sel.cardId];
+    const bi = state.board.indexOf(sel);
+    if (bi >= 0) state.board.splice(bi, 1);
+    const ii = state.inv.indexOf(sel);
+    if (ii >= 0) state.inv.splice(ii, 1);
+    state.gold += 1;
+    state.selectedUid = null;
+    toast('已出售「' + def.name + '」· 金币 +1');
+    checkTasks();
+  }
+
+  function recallSelected() {
+    const sel = findCard(state.selectedUid);
+    if (!sel) return;
+    if (state.board.indexOf(sel) < 0) return;
+    if (state.inv.length >= INV_LIMIT) {
+      toast('库存已满（10 张），无法收回');
+      return;
+    }
+    state.board.splice(state.board.indexOf(sel), 1);
+    state.inv.push(sel);
+    state.selectedUid = sel.uid;
+    toast('已收回库存');
+    checkTasks();
+  }
+
+  function rotateSelected() {
+    const sel = findCard(state.selectedUid);
+    if (!sel) return;
+    const def = CARD_DB[sel.cardId];
+    if (def.w === def.h) { toast('该卡牌无需旋转'); return; }
+    const newRot = sel.rot ? 0 : 1;
+    if (state.board.indexOf(sel) >= 0) {
+      if (!canPlaceAt(state.board, state.unlocked, sel.cardId, sel.x, sel.y, sel.uid, newRot)) {
+        toast('旋转后放不下，请先移到空位');
+        return;
+      }
+    }
+    sel.rot = newRot;
+    toast(sel.rot ? '已旋转 90°' : '已恢复方向');
+    render();
+  }
+
+  function removeCardEverywhere(card) {    let i = state.board.indexOf(card);
+    if (i >= 0) state.board.splice(i, 1);
+    i = state.inv.indexOf(card);
+    if (i >= 0) state.inv.splice(i, 1);
+  }
+
+  function mergeCards(a, b) {
+    if (!a || !b || a.uid === b.uid) return;
+    if (a.golden || b.golden || a.cardId !== b.cardId) return;
+    const aOnBoard = state.board.indexOf(a) >= 0;
+    const bOnBoard = state.board.indexOf(b) >= 0;
+    const host = aOnBoard ? a : (bOnBoard ? b : a);
+    const guest = host === a ? b : a;
+    const pos = { x: host.x, y: host.y };
+    const hostOnBoard = state.board.indexOf(host) >= 0;
+    removeCardEverywhere(host);
+    removeCardEverywhere(guest);
+    const golden = { uid: uidSeq++, cardId: host.cardId, golden: true, x: pos.x, y: pos.y, rot: host.rot || 0 };
+    if (hostOnBoard) state.board.push(golden);
+    else state.inv.push(golden);
+    state.selectedUid = golden.uid;
+    toast('合成成功：' + CARD_DB[golden.cardId].name + '（效果翻倍）');
+    checkTasks();
+  }
+
+  function buyOffer(idx) {
+    if (!state || state.phase !== 'prep') return;
+    const offer = state.shop[idx];
+    if (!offer) return;
+
+    if (offer.kind === 'slot') {
+      if (!canPay(offer.price)) { toast('金币不足'); return; }
+      pay(offer.price);
+      const added = expandBoard(offer.slots);
+      state.boughtCount++;
+      state.shop.splice(idx, 1);
+      toast('购买组牌栏 · 增加 ' + added + ' 格');
+      state.selectedUid = null;
+      checkTasks();
+      return;
+    }
+
+    const def = CARD_DB[offer.cardId];
+    if (state.inv.length >= INV_LIMIT) { toast('库存已满（10 张）'); return; }
+    if (!canPay(def.price)) { toast('金币不足'); return; }
+    pay(def.price);
+    addCardToInv(offer.cardId);
+    state.boughtCount++;
+    state.shop.splice(idx, 1);
+    toast('购买「' + def.name + '」已放入库存');
+    state.selectedUid = null;
+    checkTasks();
+  }
+
+  function toggleShopLock(idx) {
+    const offer = state.shop[idx];
+    if (!offer) return;
+    offer.locked = !offer.locked;
+    toast(offer.locked ? '已锁定：刷新和下回合都会保留' : '已解锁');
+    render();
+  }
+
+  function refreshShop() {
+    if (!state || state.phase !== 'prep') return;
+    const cost = state.refreshCount + REFRESH_BASE;
+    if (!canPay(cost)) { toast('金币不足，无法刷新'); return; }
+    pay(cost);
+    state.refreshCount++;
+    rollShop();
+    toast('刷新商店 · 花费 ' + cost + ' 金币');
+    checkTasks();
+  }
+
+  function levelUpShop() {
+    if (!state || state.phase !== 'prep') return;
+    if (state.shopLevel >= 5) return;
+    const cost = LEVEL_COSTS[state.shopLevel];
+    if (!canPay(cost)) { toast('金币不足，无法升级'); return; }
+    pay(cost);
+    state.shopLevel++;
+    rollShop();
+    toast('商店升级至 Lv.' + state.shopLevel + ' · 已免费刷新');
+    checkTasks();
+  }
+
+  // ------------------------- 战斗 -------------------------
+  function endTurn() {
+    if (!state || state.phase !== 'prep') return;
+    if (state.mode === 'online') {
+      submitOnlineTurn();
+      return;
+    }
+    state.selectedUid = null;
+    state.phase = 'combat';
+
+    const protectedThisFight = !!state.hexNextSafe;
+    if (protectedThisFight) state.hexNextSafe = false;
+
+    const p = computeBoardScore(state.board, state.unlocked, { hexMelee: state.hexMelee });
+    const a = computeBoardScore(state.ai.cards, state.ai.unlocked, {});
+    const baseDmg = state.round <= 3 ? 5 : (state.round <= 6 ? 10 : 15);
+
+    state.lastRoundDamage = p.score;
+    state.bestDamage = Math.max(state.bestDamage, p.score);
+
+    let result = { type: 'tie', dmg: 0, base: baseDmg, blocked: 0, bonusGold: 0, negated: false };
+
+    if (p.score > a.score) {
+      const blocked = Math.min(baseDmg, a.shields);
+      const dmg = Math.max(0, baseDmg - blocked);
+      state.ai.hp = Math.max(0, state.ai.hp - dmg);
+      state.streak += 1;
+      let bonusGold = 0;
+      if (state.hexWinGold) {
+        bonusGold = Math.min(8, Math.pow(2, state.streak - 1));
+        state.gold += bonusGold;
+      }
+      result = { type: 'win', dmg: dmg, base: baseDmg, blocked: blocked, bonusGold: bonusGold, negated: false };
+    } else if (p.score < a.score && !protectedThisFight) {
+      let dmg = baseDmg;
+      const blocked = Math.min(baseDmg, p.shields);
+      dmg -= blocked;
+      let negated = false;
+      if (state.hexNegate && dmg > 0) {
+        dmg = 0;
+        negated = true;
+        state.hexNegate = false;
+      }
+      state.hp = Math.max(0, state.hp - dmg);
+      state.streak = 0;
+      let loseGold = 0;
+      if (state.hexLoseGold) {
+        loseGold = 2;
+        state.gold += loseGold;
+      }
+      result = { type: 'lose', dmg: dmg, base: baseDmg, blocked: blocked, bonusGold: 0, negated: negated, loseGold: loseGold };
+    } else {
+      state.streak = 0;
+      result.safe = protectedThisFight;
+    }
+
+    checkTasks();
+    showCombatModal(p, a, result, function () {
+      if (state.hp <= 0) {
+        showGameOver(false);
+      } else if (state.ai.hp <= 0) {
+        showGameOver(true);
+      } else {
+        startRound();
+      }
+    });
+  }
+
+  // ------------------------- 弹窗 -------------------------
+  function showModal(html, opts) {
+    opts = opts || {};
+    els.modalLayer.classList.remove('hidden');
+    els.modalLayer.dataset.dismissible = opts.dismissible ? 'yes' : 'no';
+    els.modalBox.innerHTML =
+      (opts.dismissible ? '<button class="modal-x" data-close aria-label="关闭">×</button>' : '') + html;
+  }
+
+  function closeModal() {
+    els.modalLayer.classList.add('hidden');
+    els.modalBox.innerHTML = '';
+    els.modalLayer.dataset.dismissible = 'no';
+  }
+
+  function closeButton() {
+    return '<button class="btn btn-ghost modal-close" data-close>关闭</button>';
+  }
+
+  function showHexChoice() {
+    let picks = [];
+    let rerolled = false;
+
+    function draw(excludeIds) {
+      const avail = HEX_DB.filter(h => !state.hexes.includes(h.id) && !excludeIds.includes(h.id));
+      shuffle(avail);
+      return avail.slice(0, 3);
+    }
+
+    picks = draw([]);
+    if (!picks.length) {
+      state.phase = 'prep';
+      checkTasks();
+      return;
+    }
+
+    function renderChoices() {
+      showModal(
+        '<h2>海克斯科技</h2>' +
+        '<div class="modal-sub">第 ' + state.round + ' 回合 · 三选一，可刷新一次</div>' +
+        '<div class="hex-grid">' +
+        picks.map(h =>
+          '<button class="hex-card" data-hex="' + h.id + '">' +
+          '<span class="hex-icon">' + h.icon + '</span>' +
+          '<span class="hex-body"><span class="hex-name">' + h.name + '</span>' +
+          '<span class="hex-desc">' + h.desc + '</span></span>' +
+          '</button>'
+        ).join('') +
+        '</div>' +
+        (rerolled ? '' : '<button class="btn btn-ghost hex-reroll" data-hex-reroll>刷新海克斯（仅一次）</button>'),
+        { dismissible: false }
+      );
+      els.modalBox.querySelectorAll('[data-hex]').forEach(btn => {
+        btn.addEventListener('click', function () {
+          const hex = HEX_DB.find(h => h.id === btn.getAttribute('data-hex'));
+          if (!hex) return;
+          state.hexes.push(hex.id);
+          hex.apply(state);
+          if (state.mode === 'online') syncOnlineHp();
+          closeModal();
+          state.phase = 'prep';
+          rollShop();
+          render();
+          toast('海克斯：' + hex.name);
+          checkTasks();
+        });
+      });
+      const rerollBtn = els.modalBox.querySelector('[data-hex-reroll]');
+      if (rerollBtn) {
+        rerollBtn.addEventListener('click', function () {
+          if (rerolled) return;
+          rerolled = true;
+          picks = draw(picks.map(h => h.id));
+          if (!picks.length) picks = draw([]);
+          renderChoices();
+        });
+      }
+    }
+
+    renderChoices();
+  }
+
+  function showHexes() {
+    const owned = state.hexes.map(id => HEX_DB.find(h => h.id === id)).filter(Boolean);
+    let body = '';
+    if (!owned.length) {
+      body = '<div class="empty-note">本局尚未获得海克斯<br>第 3、第 6 回合开启三选一（可刷新一次）</div>';
+    } else {
+      body = '<div class="hex-grid">' + owned.map(h =>
+        '<div class="hex-card" style="cursor:default">' +
+        '<span class="hex-icon">' + h.icon + '</span>' +
+        '<span class="hex-body"><span class="hex-name">' + h.name + '</span>' +
+        '<span class="hex-desc">' + h.desc + '</span></span></div>'
+      ).join('') + '</div>';
+    }
+    showModal('<h2>本局海克斯</h2><div class="modal-sub">已获得 ' + owned.length + ' 个</div>' + body + closeButton(), { dismissible: true });
+  }
+
+  function showTasks() {
+    const active = state.tasks.filter(t => !t.completed);
+    const done = state.tasks.filter(t => t.completed);
+    function itemHTML(t) {
+      const prog = t.progress ? t.progress(state) : '';
+      return '<div class="task-item ' + (t.completed ? 'done' : '') + '">' +
+        '<span class="tick">' + (t.completed ? '✓' : '·') + '</span>' +
+        '<span class="t-body"><span class="t-text">' + t.text +
+        '<span class="t-tier">' + (t.tier === 1 ? '一阶' : '二阶') + '</span></span>' +
+        (prog ? '<span class="t-prog">进度 ' + prog + '</span>' : '') +
+        '</span></div>';
+    }
+    showModal(
+      '<h2>任务</h2>' +
+      '<div class="modal-sub">第 2、3、4 回合各解锁一个一阶任务；完成一阶任务会同步解锁二阶任务。奖励自动发放。</div>' +
+      '<div class="task-section"><h3>进行中 · ' + active.length + '</h3>' +
+      (active.length ? active.map(itemHTML).join('') : '<div class="empty-note">暂无可完成任务</div>') +
+      '</div>' +
+      '<div class="task-section"><h3>已完成 · ' + done.length + '</h3>' +
+      (done.length ? done.map(itemHTML).join('') : '<div class="empty-note">还没有完成任务</div>') +
+      '</div>' +
+      '<div class="modal-sub" style="margin-top:12px">一阶随机奖励：1 金币 / 1 级卡牌 / 1×1 组牌栏<br>二阶高级奖励：3 金币 / 当前商店等级卡牌 / 2×1 组牌栏</div>' +
+      closeButton(),
+      { dismissible: true }
+    );
+  }
+
+  function showRules() {
+    showModal(
+      '<div class="rules">' +
+      '<h2>规则说明 · DEMO</h2>' +
+      '<div class="modal-sub">1V1 回合制组牌对决 · 当前为本地 AI 训练模式</div>' +
+      '<h3>基础目标</h3>' +
+      '<p>双方各 100 点血量。每回合准备阶段结束后自动结算战斗，得分高的一方获胜，败方按回合扣血：</p>' +
+      '<p class="rule-line">第 1~3 回合：<b>5 点</b>　第 4~6 回合：<b>10 点</b>　第 7 回合起：<b>15 点</b></p>' +
+      '<p>血量归零即失败；任意一方血量归零时对局结束。</p>' +
+      '<h3>战斗得分</h3>' +
+      '<p>每张武器牌按「伤害 × 攻击次数」计入总分；骰子战斗时随机 1~6；弓发射场上所有箭，连弩只发射相邻的箭；「刀 / 羽扇」使相邻武器伤害 +1 / +2（箭也吃加成）；「双股剑」使相邻武器攻击次数 +1；幸运骰子让所有骰子点数 +1，爆裂骰子让所有骰子多投一次；火器按「备弹 × 每发伤害」计分，弹匣为相邻火器补充备弹，但火器和子弹都不吃任何增伤；圆盾在受到伤害时抵消 1 点。金色卡牌自身效果翻倍。</p>' +
+      '<h3>组牌与库存</h3>' +
+      '<p>初始 3×3 组牌栏，可在商店购买组牌栏无限扩建；每次扩建增加的是单个 1×1 格子（+2 格则增加两个小格），棋盘变长后可上下滑动查看，格子尺寸不会缩小。购买的卡牌先进入库存（上限 10 张），再点选放置到组牌栏，点击卡牌覆盖范围内的任意格子即可放下。非正方形卡牌支持旋转 90° 摆放。任意卡牌出售都只获得 1 金币。两张相同卡牌可合成金色卡，占格不变、效果翻倍。</p>' +
+      '<p class="rule-line">卡牌上的「占格」表示占用空间，「伤害」表示战斗得分。</p>' +
+      '<h3>经济</h3>' +
+      '<p>每个回合开始自动获得金币：第 1 回合 3 金币，之后每回合 +1，最多 10 金币。金币只能用于商店。</p>' +
+      '<h3>商店</h3>' +
+      '<p>商店等级 1~5，升级花费：1→2 为 5，2→3 为 7，3→4 为 8，4→5 为 10。每次刷新按商店等级的概率抽取各阶卡牌，高阶牌概率更低：</p>' +
+      '<p class="rule-line">1级 1阶100%；2级 1阶75% / 2阶25%；3级 55% / 30% / 15%；4级 40% / 32% / 22% / 6%；5级 30% / 30% / 25% / 10% / 5%。</p>' +
+      '<p>每回合首次刷新 1 金币，本回合第 N 次刷新花费 N 金币。点击商品左上角的 🔒 可以锁定，锁定后本回合刷新与下回合都不会被刷掉。</p>' +
+      '<h3>任务</h3>' +
+      '<p>第 2、3、4 回合各解锁一个一阶任务，完成一阶任务后解锁一个二阶任务，奖励自动发放。</p>' +
+      '<h3>海克斯</h3>' +
+      '<p>第 3、第 6 回合各开启一次三选一，可刷新一次，效果本局永久生效。</p>' +
+      '<div class="note">DEMO 说明：人机模式可直接离线游玩；联机模式需要先启动或部署 server.js。组牌栏商品价格（3 / 5 金币）为演示暂定值。伤害相同时视为平局，双方都不掉血。</div>' +
+      '</div>' +
+      closeButton(),
+      { dismissible: true }
+    );
+  }
+
+  function showCardInfo(source) {
+    let cardId, golden, rot;
+    if (typeof source === 'string') { cardId = source; golden = false; rot = 0; }
+    else { cardId = source.cardId; golden = !!source.golden; rot = source.rot || 0; }
+    const def = CARD_DB[cardId];
+    if (!def) return;
+    const w = rot ? def.h : def.w;
+    const h = rot ? def.w : def.h;
+    const rows = [
+      ['占格', w + ' × ' + h],
+      ['类型', cardTypeText(def)],
+      ['伤害', damageValue(def, golden)],
+      ['可旋转', def.w !== def.h ? '是（点「旋转」）' : '否'],
+      ['商店售价', def.price + ' 金币'],
+      ['出售价格', '1 金币']
+    ];
+    showModal(
+      '<div class="card-detail">' +
+      '<div class="cd-art">' + def.icon + '</div>' +
+      '<div class="cd-main">' +
+      '<h2>' + (golden ? '金·' : '') + def.name + '</h2>' +
+      '<div class="cd-tags">' +
+      '<span class="cd-tag">占格 ' + w + '×' + h + '</span>' +
+      '<span class="cd-tag">' + def.tier + ' 级</span>' +
+      (def.melee ? '<span class="cd-tag melee">近战</span>' : '') +
+      (def.w !== def.h ? '<span class="cd-tag">可旋转</span>' : '') +
+      (golden ? '<span class="cd-tag gold">效果翻倍</span>' : '') +
+      (def.placeholder ? '<span class="cd-tag">占位卡</span>' : '') +
+      '</div>' +
+      '<div class="cd-desc">' + def.desc + (def.w !== def.h ? ' 可旋转 90° 摆放。' : '') + '</div>' +
+      '</div></div>' +
+      '<div style="margin-top:12px">' +
+      rows.map(r => '<div class="cd-row"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') +
+      '</div>' +
+      closeButton(),
+      { dismissible: true }
+    );
+  }
+
+  function showCombatModal(p, a, result, after) {
+    let resultHTML = '';
+    if (result.type === 'win') {
+      resultHTML = '<div class="combat-result win">你获胜！对手损失 <b>' + result.dmg + '</b> 点血量' +
+        (result.blocked ? '<br>对手护盾抵消 ' + result.blocked + ' 点' : '') +
+        (result.bonusGold ? '<br>连胜赏金：+' + result.bonusGold + ' 金币' : '') +
+        '</div>';
+    } else if (result.type === 'lose') {
+      resultHTML = '<div class="combat-result lose">你落败，损失 <b>' + result.dmg + '</b> 点血量' +
+        (result.blocked ? '<br>你的圆盾抵消 ' + result.blocked + ' 点' : '') +
+        (result.negated ? '<br>护身符抵消了本次伤害' : '') +
+        (result.loseGold ? '<br>败者补贴：+' + result.loseGold + ' 金币' : '') +
+        '</div>';
+    } else {
+      resultHTML = '<div class="combat-result tie">' +
+        (result.safe ? '免战牌生效：本次至少平局，不掉血' : '双方得分相同 · 平局，不掉血') +
+        '</div>';
+    }
+
+    showModal(
+      '<div class="combat-head"><div class="combat-round">第 ' + state.round + ' 回合 · 战斗结算</div></div>' +
+      '<div class="combat-scores">' +
+      '<div class="combat-side ' + (result.type === 'win' ? 'win' : (result.type === 'lose' ? 'lose' : '')) + '">' +
+      '<div class="cs-name">你</div><div class="cs-score">' + p.score + '</div>' +
+      '<div class="cs-break">近战 ' + p.melee + ' · 箭矢 ' + p.arrows +
+      (p.firearms ? ' · 火器 ' + p.firearms : '') +
+      (p.dice ? ' · 骰子 ' + p.dice : '') +
+      '<br>护盾 ' + p.shields + '</div></div>' +
+      '<div class="vs">VS</div>' +
+      '<div class="combat-side ' + (result.type === 'lose' ? 'win' : (result.type === 'win' ? 'lose' : '')) + '">' +
+      '<div class="cs-name">暗影酒客</div><div class="cs-score">' + a.score + '</div>' +
+      '<div class="cs-break">近战 ' + a.melee + ' · 箭矢 ' + a.arrows +
+      (a.firearms ? ' · 火器 ' + a.firearms : '') +
+      (a.dice ? ' · 骰子 ' + a.dice : '') +
+      '<br>护盾 ' + a.shields + '</div></div>' +
+      '</div>' +
+      resultHTML +
+      '<button class="btn btn-primary big-btn" data-continue style="margin-top:12px">继续</button>',
+      { dismissible: false }
+    );
+    els.modalBox.querySelector('[data-continue]').addEventListener('click', function () {
+      closeModal();
+      after();
+    });
+  }
+
+  function showGameOver(win) {
+    const activeTasks = state.tasks.filter(t => t.completed).length;
+    showModal(
+      '<div class="gameover-title ' + (win ? 'win' : 'lose') + '">' + (win ? '胜利' : '败北') + '</div>' +
+      '<div class="gameover-sub">' + (win ? '你击倒了暗影酒客' : '你的血量归零了') + '</div>' +
+      '<div class="stats-list">' +
+      '<div class="stat-cell"><b>' + state.round + '</b><span>存活回合</span></div>' +
+      '<div class="stat-cell"><b>' + state.hp + '</b><span>剩余血量</span></div>' +
+      '<div class="stat-cell"><b>' + activeTasks + '</b><span>完成任务</span></div>' +
+      '<div class="stat-cell"><b>' + state.bestDamage + '</b><span>单回合最高伤害</span></div>' +
+      '</div>' +
+      '<div class="modal-actions">' +
+      '<button class="btn btn-primary" data-restart>再来一局</button>' +
+      '<button class="btn btn-ghost" data-home>返回标题</button>' +
+      '</div>',
+      { dismissible: false }
+    );
+    els.modalBox.querySelector('[data-restart]').addEventListener('click', function () {
+      closeModal();
+      state = newState();
+      startRound();
+    });
+    els.modalBox.querySelector('[data-home]').addEventListener('click', function () {
+      closeModal();
+      state = null;
+      els.gameScreen.classList.add('hidden');
+      els.startScreen.classList.remove('hidden');
+    });
+  }
+
+  // ------------------------- Toast -------------------------
+  function toast(msg) {
+    if (!els.toastLayer) return;
+    const div = document.createElement('div');
+    div.className = 'toast';
+    div.textContent = msg;
+    els.toastLayer.appendChild(div);
+    while (els.toastLayer.children.length > 2) {
+      els.toastLayer.removeChild(els.toastLayer.firstChild);
+    }
+    setTimeout(function () {
+      div.classList.add('out');
+      setTimeout(function () { if (div.parentNode) div.parentNode.removeChild(div); }, 320);
+    }, 2000);
+  }
+
+  // ------------------------- 启动与事件 -------------------------
+  function startGame(mode) {
+    state = newState();
+    state.mode = mode || 'ai';
+    els.startScreen.classList.add('hidden');
+    els.gameScreen.classList.remove('hidden');
+    els.content && (els.content.scrollTop = 0);
+    startRound();
+  }
+
+  // ------------------------- 联机 -------------------------
+  let onlineWs = null;
+  const online = { connected: false, code: null, url: '' };
+
+  function defaultOnlineUrl() {
+    let saved = '';
+    try { saved = localStorage.getItem('tavern_ws_url') || ''; } catch (e) {}
+    if (saved) return saved;
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+      const host = location.hostname;
+      const isLocal = host === 'localhost' || host === '127.0.0.1' ||
+        /^10\./.test(host) || /^192\.168\./.test(host) || /^172\.(1[6-9]|2\d|3[01])\./.test(host);
+      if (isLocal && location.port !== '3000') return proto + host + ':3000/ws';
+      return proto + location.host + '/ws';
+    }
+    if (location.protocol === 'file:') return '';
+    return 'ws://127.0.0.1:3000/ws';
+  }
+
+  function escapeAttr(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function onlineStatus(text, isErr) {
+    const el = document.querySelector('#onlineStatus');
+    if (el) {
+      el.textContent = text;
+      el.classList.toggle('err', !!isErr);
+    }
+  }
+
+  function showOnlineLobby() {
+    showModal(
+      '<h2>联机对战</h2>' +
+      '<div class="modal-sub">房间号 1V1 · 服务端回合结算</div>' +
+      '<div class="online-form">' +
+      '<label class="online-label">服务器地址</label>' +
+      '<input class="online-input" id="onlineUrl" value="' + escapeAttr(defaultOnlineUrl()) +
+      '" placeholder="ws://127.0.0.1:3000/ws 或 wss://你的域名/ws">' +
+      '<button class="btn btn-primary" id="createRoomBtn">创建房间</button>' +
+      '<label class="online-label">或者输入 4 位房间号</label>' +
+      '<div class="online-actions">' +
+      '<input class="online-input" id="joinCode" maxlength="4" inputmode="numeric" placeholder="房间号">' +
+      '<button class="btn btn-online" id="joinRoomBtn">加入房间</button>' +
+      '</div>' +
+      '<div class="online-status" id="onlineStatus">未连接</div>' +
+      '<div class="online-note">先创建房间，把房间号发给对手；对手加入后双方同时开始第 1 回合。</div>' +
+      '<button class="btn btn-ghost" id="onlineCancelBtn">取消</button>' +
+      '</div>',
+      { dismissible: false }
+    );
+    const urlInput = $('#onlineUrl');
+    const joinCode = $('#joinCode');
+    $('#createRoomBtn').addEventListener('click', function () {
+      startOnlineConnect(urlInput.value.trim(), 'create');
+    });
+    $('#joinRoomBtn').addEventListener('click', function () {
+      const code = joinCode.value.trim();
+      if (!/^\d{4}$/.test(code)) { onlineStatus('请输入 4 位房间号', true); return; }
+      startOnlineConnect(urlInput.value.trim(), 'join', code);
+    });
+    joinCode.addEventListener('input', function () {
+      joinCode.value = joinCode.value.replace(/\D/g, '').slice(0, 4);
+    });
+    $('#onlineCancelBtn').addEventListener('click', function () { closeOnline(); closeModal(); });
+  }
+
+  function startOnlineConnect(url, action, code) {
+    if (!url) { onlineStatus('请填写服务器地址', true); return; }
+    try { localStorage.setItem('tavern_ws_url', url); } catch (e) {}
+    closeOnline();
+    let socket;
+    try { socket = new WebSocket(url); } catch (e) {
+      onlineStatus('服务器地址无效', true);
+      return;
+    }
+    onlineWs = socket;
+    online.url = url;
+    onlineStatus('连接中...');
+    socket.onopen = function () {
+      online.connected = true;
+      onlineStatus('已连接，正在进入房间...');
+      if (action === 'create') socket.send(JSON.stringify({ type: 'create' }));
+      else socket.send(JSON.stringify({ type: 'join', code: code }));
+    };
+    socket.onmessage = function (ev) {
+      let msg;
+      try { msg = JSON.parse(ev.data); } catch (e) { return; }
+      handleOnlineMessage(msg);
+    };
+    socket.onerror = function () {
+      onlineStatus('连接失败，请检查地址和服务器状态', true);
+    };
+    socket.onclose = function () {
+      online.connected = false;
+      if (socket.__intentional) return;
+      if (state && state.mode === 'online' && state.round > 0) {
+        showOnlineDisconnect();
+      } else {
+        onlineStatus('连接已断开', true);
+      }
+    };
+  }
+
+  function closeOnline() {
+    if (onlineWs) {
+      onlineWs.__intentional = true;
+      try { onlineWs.close(); } catch (e) {}
+      onlineWs = null;
+    }
+    online.connected = false;
+    online.code = null;
+  }
+
+  function sendOnline(obj) {
+    if (!onlineWs || onlineWs.readyState !== 1) return false;
+    onlineWs.send(JSON.stringify(obj));
+    return true;
+  }
+
+  function handleOnlineMessage(msg) {
+    if (msg.type === 'created') {
+      online.code = msg.code;
+      showOnlineWaiting(msg.code);
+    } else if (msg.type === 'start') {
+      startOnlineGame(msg);
+    } else if (msg.type === 'waiting') {
+      onlineStatus('已提交，等待对手...');
+    } else if (msg.type === 'roundResult') {
+      applyOnlineResult(msg);
+    } else if (msg.type === 'opponentLeft') {
+      showOnlineOpponentLeft();
+    } else if (msg.type === 'error') {
+      const text = msg.message || '联机错误';
+      if (document.querySelector('#onlineStatus')) onlineStatus(text, true);
+      else toast(text);
+    }
+  }
+
+  function showOnlineWaiting(code) {
+    online.code = code;
+    showModal(
+      '<h2>房间已创建</h2>' +
+      '<div class="modal-sub">把房间号发给对手，等待加入</div>' +
+      '<div class="room-code">' + code + '</div>' +
+      '<div class="online-status">等待对手加入...</div>' +
+      '<button class="btn btn-ghost" id="onlineCancelBtn2">取消房间</button>',
+      { dismissible: false }
+    );
+    const cancel = $('#onlineCancelBtn2');
+    if (cancel) cancel.addEventListener('click', function () { closeOnline(); closeModal(); });
+  }
+
+  function startOnlineGame(msg) {
+    closeModal();
+    state = newState();
+    state.mode = 'online';
+    state.code = msg.code;
+    state.you = msg.you;
+    state.hp = msg.hp || MAX_HP;
+    state.oppHp = msg.hp || MAX_HP;
+    state.round = 0;
+    els.startScreen.classList.add('hidden');
+    els.gameScreen.classList.remove('hidden');
+    els.content && (els.content.scrollTop = 0);
+    startRound();
+    toast('房间 ' + msg.code + ' · 对局开始');
+  }
+
+  function syncOnlineHp() {
+    if (state && state.mode === 'online') sendOnline({ type: 'syncHp', hp: state.hp });
+  }
+
+  function submitOnlineTurn() {
+    if (!online.connected) { toast('联机已断开，无法提交'); return; }
+    const p = computeBoardScore(state.board, state.unlocked, { hexMelee: state.hexMelee });
+    if (!sendOnline({
+      type: 'submit',
+      round: state.round,
+      score: p.score,
+      shields: p.shields,
+      safe: !!state.hexNextSafe,
+      negate: !!state.hexNegate
+    })) {
+      toast('提交失败，连接已断开');
+      return;
+    }
+    state.phase = 'waiting';
+    state.selectedUid = null;
+    showModal(
+      '<div class="online-wait-icon">⏳</div>' +
+      '<h2>等待对手</h2>' +
+      '<div class="modal-sub">第 ' + state.round + ' 回合 · 你已提交 ' + p.score + ' 分</div>' +
+      '<div class="online-status">对手完成准备后自动结算</div>',
+      { dismissible: false }
+    );
+  }
+
+  function applyOnlineResult(msg) {
+    closeModal();
+    state.round = msg.round;
+    state.hp = msg.yourHp;
+    state.oppHp = msg.oppHp;
+    state.phase = 'prep';
+    if (state.hexNextSafe) state.hexNextSafe = false;
+    if (msg.negatedByYou) state.hexNegate = false;
+    let extraText = '';
+    if (msg.outcome === 'win') {
+      state.streak += 1;
+      if (state.hexWinGold) {
+        const bonus = Math.min(8, Math.pow(2, state.streak - 1));
+        state.gold += bonus;
+        extraText = '<br>连胜赏金：+' + bonus + ' 金币';
+      }
+    } else {
+      state.streak = 0;
+      if (msg.outcome === 'lose' && state.hexLoseGold) {
+        state.gold += 2;
+        extraText = '<br>败者补贴：+2 金币';
+      }
+    }
+    render();
+    const won = msg.outcome === 'win';
+    const lost = msg.outcome === 'lose';
+    let resultText;
+    if (won) {
+      resultText = '你获胜！对手损失 <b>' + msg.damageDealt + '</b> 点血量';
+    } else if (lost) {
+      resultText = '你落败，损失 <b>' + msg.damageTaken + '</b> 点血量' +
+        (msg.negatedByYou ? '<br>护身符抵消了本次伤害' : '');
+    } else {
+      resultText = msg.safeUsed ? '免战牌生效：本次至少平局，不掉血' : '双方得分相同 · 平局，不掉血';
+    }
+    showModal(
+      '<div class="combat-head"><div class="combat-round">第 ' + msg.round + ' 回合 · 联机结算</div></div>' +
+      '<div class="combat-scores">' +
+      '<div class="combat-side ' + (won ? 'win' : (lost ? 'lose' : '')) + '">' +
+      '<div class="cs-name">你</div><div class="cs-score">' + msg.yourScore + '</div>' +
+      '<div class="cs-break">剩余血量 ' + msg.yourHp + '</div></div>' +
+      '<div class="vs">VS</div>' +
+      '<div class="combat-side ' + (lost ? 'win' : (won ? 'lose' : '')) + '">' +
+      '<div class="cs-name">对手</div><div class="cs-score">' + msg.oppScore + '</div>' +
+      '<div class="cs-break">剩余血量 ' + msg.oppHp + '</div></div>' +
+      '</div>' +
+      '<div class="combat-result ' + (won ? 'win' : (lost ? 'lose' : 'tie')) + '">' +
+      resultText + extraText + '</div>' +
+      '<button class="btn btn-primary big-btn" data-online-continue style="margin-top:12px">' +
+      (msg.gameOver ? '查看结果' : '继续') + '</button>',
+      { dismissible: false }
+    );
+    els.modalBox.querySelector('[data-online-continue]').addEventListener('click', function () {
+      closeModal();
+      if (msg.gameOver) showOnlineGameOver(msg);
+      else startRound();
+    });
+  }
+
+  function showOnlineGameOver(msg) {
+    const win = msg.winner === 'you';
+    const draw = msg.winner === 'draw';
+    showModal(
+      '<div class="gameover-title ' + (win ? 'win' : (draw ? 'tie' : 'lose')) + '">' +
+      (win ? '胜利' : (draw ? '平局' : '败北')) + '</div>' +
+      '<div class="gameover-sub">' +
+      (win ? '你击败了联机对手' : (draw ? '双方血量同时归零' : '你的血量归零了')) + '</div>' +
+      '<div class="stats-list">' +
+      '<div class="stat-cell"><b>' + msg.round + '</b><span>存活回合</span></div>' +
+      '<div class="stat-cell"><b>' + msg.yourHp + '</b><span>你的血量</span></div>' +
+      '<div class="stat-cell"><b>' + msg.oppScore + '</b><span>对手得分</span></div>' +
+      '</div>' +
+      '<button class="btn btn-primary big-btn" data-online-exit>返回首页</button>',
+      { dismissible: false }
+    );
+    els.modalBox.querySelector('[data-online-exit]').addEventListener('click', function () {
+      closeOnline();
+      closeModal();
+      location.reload();
+    });
+  }
+
+  function showOnlineDisconnect() {
+    showModal(
+      '<h2>连接已断开</h2>' +
+      '<div class="modal-sub">与服务器的连接中断，本局联机结束</div>' +
+      '<button class="btn btn-primary big-btn" data-online-exit>返回首页</button>',
+      { dismissible: false }
+    );
+    const btn = els.modalBox.querySelector('[data-online-exit]');
+    if (btn) btn.addEventListener('click', function () { closeOnline(); closeModal(); location.reload(); });
+  }
+
+  function showOnlineOpponentLeft() {
+    closeOnline();
+    showModal(
+      '<h2>对手已离开</h2>' +
+      '<div class="modal-sub">房间已结束</div>' +
+      '<button class="btn btn-primary big-btn" data-online-exit>返回首页</button>',
+      { dismissible: false }
+    );
+    els.modalBox.querySelector('[data-online-exit]').addEventListener('click', function () {
+      closeModal();
+      location.reload();
+    });
+  }
+
+  function bindEvents() {
+    $('#startBtn').addEventListener('click', function () { startGame('ai'); });
+    $('#onlineBtn').addEventListener('click', showOnlineLobby);
+    $('#startRulesBtn').addEventListener('click', showRules);
+    $('#rulesBtn').addEventListener('click', showRules);
+    els.tasksBtn.addEventListener('click', function () { if (state) showTasks(); });
+    els.hexesBtn.addEventListener('click', function () { if (state) showHexes(); });
+
+    els.endTurnBtn.addEventListener('click', endTurn);
+    els.refreshBtn.addEventListener('click', refreshShop);
+    els.levelBtn.addEventListener('click', levelUpShop);
+
+    // 玩家棋盘
+    els.boardWrap.addEventListener('click', function (e) {
+      if (!state || state.phase !== 'prep') return;
+      const cardEl = e.target.closest('.bcard');
+      if (cardEl) {
+        selectCard(Number(cardEl.getAttribute('data-uid')));
+        return;
+      }
+      const cellEl = e.target.closest('.cell');
+      if (cellEl) {
+        if (cellEl.classList.contains('locked')) {
+          toast('该格子未解锁，可在商店购买组牌栏');
+          return;
+        }
+        handleCellClick(cellEl.getAttribute('data-cell'));
+      }
+    });
+
+    // 对手棋盘（查看卡牌）
+    els.aiBoardWrap.addEventListener('click', function (e) {
+      const cardEl = e.target.closest('.bcard');
+      if (!cardEl || !state) return;
+      const uid = Number(cardEl.getAttribute('data-uid'));
+      const card = state.ai.cards.find(c => c.uid === uid);
+      if (card) showCardInfo(card);
+    });
+
+    // 库存
+    els.inventory.addEventListener('click', function (e) {
+      if (!state || state.phase !== 'prep') return;
+      const cardEl = e.target.closest('.inv-card');
+      if (!cardEl) return;
+      selectCard(Number(cardEl.getAttribute('data-uid')));
+    });
+
+    // 商店
+    els.shopRow.addEventListener('click', function (e) {
+      const lockBtn = e.target.closest('[data-lock]');
+      if (lockBtn) {
+        toggleShopLock(Number(lockBtn.getAttribute('data-lock')));
+        return;
+      }
+      const buyBtn = e.target.closest('[data-buy]');
+      if (buyBtn) {
+        buyOffer(Number(buyBtn.getAttribute('data-buy')));
+        return;
+      }
+      const info = e.target.closest('[data-info]');
+      if (info) {
+        const offer = state.shop[Number(info.getAttribute('data-info'))];
+        if (offer && offer.kind === 'card') showCardInfo(offer.cardId);
+      }
+    });
+
+    // 卡牌操作条
+    els.cardActionBar.addEventListener('click', function (e) {
+      const btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      const act = btn.getAttribute('data-act');
+      const sel = findCard(state.selectedUid);
+      if (act === 'info' && sel) showCardInfo(sel);
+      else if (act === 'rotate') rotateSelected();
+      else if (act === 'merge' && sel) {
+        const pair = findMergePair(sel);
+        if (pair) mergeCards(sel, pair);
+      }
+      else if (act === 'sell') sellSelected();
+      else if (act === 'recall') recallSelected();
+      else if (act === 'cancel') { state.selectedUid = null; render(); }
+    });
+
+    // 弹窗
+    els.modalLayer.addEventListener('click', function (e) {
+      if (e.target.closest('[data-close]')) {
+        closeModal();
+        return;
+      }
+      if (e.target === els.modalLayer && els.modalLayer.dataset.dismissible === 'yes') {
+        closeModal();
+      }
+    });
+  }
+
+  // ------------------------- 初始化 -------------------------
+  document.addEventListener('DOMContentLoaded', function () {
+    cacheEls();
+    els.content = $('#content');
+    bindEvents();
+    // 开始界面默认展示
+    els.gameScreen.classList.add('hidden');
+  });
+
+  // 暴露给调试（不影响游戏）
+  window.__CARD_GAME__ = {
+    get state() { return state; },
+    startGame: startGame,
+    render: render,
+    checkTasks: checkTasks,
+    computeBoardScore: computeBoardScore,
+    expandBoard: expandBoard,
+    cardCells: cardCells,
+    canPlaceAt: canPlaceAt,
+    boardBounds: boardBounds,
+    showGameOver: showGameOver,
+    CARD_DB: CARD_DB
+  };
+})();

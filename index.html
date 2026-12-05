@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:,">
+<title>格斗酒馆 · 组牌对决</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ============ 开始界面 ============ -->
+<section id="startScreen" class="screen start-screen">
+  <div class="start-glow"></div>
+  <div class="start-inner">
+    <div class="start-tag">1V1 · 回合制 · 组牌对决</div>
+    <h1 class="game-title">格斗酒馆</h1>
+    <p class="game-sub">在 3×3 的组牌栏里拼出你的杀招</p>
+
+    <div class="start-cards">
+      <div class="fcard f1"><span>🔪</span><i>匕首</i><b>3×3</b></div>
+      <div class="fcard f2"><span>🏹</span><i>弓</i><b>箭矢</b></div>
+      <div class="fcard f3"><span>🪓</span><i>斧子</i><b>6</b></div>
+    </div>
+
+    <div class="mode-row">
+      <button id="startBtn" class="btn btn-primary btn-xl">打人机</button>
+      <button id="onlineBtn" class="btn btn-online btn-xl">联机对战</button>
+    </div>
+    <button id="startRulesBtn" class="btn btn-ghost">查看规则说明</button>
+    <div class="start-foot">DEMO v0.1 · 联机方案确认后接入</div>
+  </div>
+</section>
+
+<!-- ============ 游戏界面 ============ -->
+<section id="gameScreen" class="screen game-screen hidden">
+
+  <header class="hud">
+    <div class="hud-left">
+      <div class="round-badge">回合 <b id="roundNum">1</b></div>
+      <div class="hp-pill" title="你的血量">❤️ <span id="playerHp">40</span></div>
+    </div>
+    <div class="hud-right">
+      <div class="gold-pill" title="金币">🪙 <span id="goldNum">3</span></div>
+      <button class="icon-btn" id="tasksBtn" title="任务">📜<span class="dot hidden" id="taskDot"></span></button>
+      <button class="icon-btn" id="hexesBtn" title="海克斯">🔮</button>
+      <button class="icon-btn" id="rulesBtn" title="规则">?</button>
+    </div>
+  </header>
+
+  <main class="content" id="content">
+
+    <!-- 对手区 -->
+    <section class="opponent-panel">
+      <div class="opp-head">
+        <div class="avatar">👹</div>
+        <div class="opp-meta">
+          <div class="opp-name"><span id="oppName">暗影酒客</span> <span class="lv-tag" id="oppTag">训练 AI</span></div>
+          <div class="hp-bar"><i id="aiHpBar" style="width:100%"></i><em id="aiHpText">100</em></div>
+        </div>
+        <div class="streak-badge" id="streakBadge">连胜 0</div>
+      </div>
+      <div class="board-wrap mini" id="aiBoardWrap"></div>
+      <div class="opp-foot" id="oppFoot">对手布阵（训练模式可见）</div>
+    </section>
+
+    <!-- 玩家区 -->
+    <section class="player-panel">
+      <div class="panel-head">
+        <div class="panel-title">我的组牌栏 <span class="muted" id="slotCount">9 格</span></div>
+        <div class="score-preview">预计得分 <b id="scorePreview">0</b></div>
+      </div>
+      <div class="board-wrap" id="boardWrap"></div>
+      <div class="hint-line" id="hintText">点击库存卡牌，再点格子放置</div>
+
+      <div class="inv-head">
+        <span>库存 <b id="invCount">0</b> / 10</span>
+        <span class="muted small">任意卡牌出售 = 1 金币</span>
+      </div>
+      <div class="inventory" id="inventory"></div>
+    </section>
+
+    <!-- 商店 -->
+    <section class="shop-panel">
+      <div class="panel-head">
+        <div class="panel-title">商店 <span class="shop-lv">Lv.<b id="shopLv">1</b></span></div>
+        <div class="shop-actions">
+          <button id="refreshBtn" class="btn btn-small">刷新 🪙<span id="refreshCost">1</span></button>
+          <button id="levelBtn" class="btn btn-small btn-gold">升级 🪙<span id="levelCost">5</span></button>
+        </div>
+      </div>
+      <div class="shop-row" id="shopRow"></div>
+      <div class="shop-foot muted small" id="shopFoot">升级商店可解锁更高等级的卡牌</div>
+    </section>
+
+  </main>
+
+  <!-- 选中卡牌操作条 -->
+  <div id="cardActionBar" class="card-action-bar hidden"></div>
+
+  <footer class="bottom-bar">
+    <div class="select-info" id="selectInfo">未选中卡牌</div>
+    <button id="endTurnBtn" class="btn btn-primary end-turn">结束回合</button>
+  </footer>
+</section>
+
+<!-- ============ 弹层 ============ -->
+<div id="modalLayer" class="modal-layer hidden">
+  <div class="modal" id="modalBox"></div>
+</div>
+<div id="toastLayer" class="toast-layer"></div>
+
+<script src="game.js"></script>
+</body>
+</html>

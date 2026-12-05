@@ -1,0 +1,15 @@
+{
+  "name": "card-tavern-demo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "格斗酒馆 1V1 卡牌对战 Demo 与联机服务器",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
