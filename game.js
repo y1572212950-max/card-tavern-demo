@@ -2553,6 +2553,8 @@
     let saved = '';
     try { saved = localStorage.getItem('tavern_ws_url') || ''; } catch (e) {}
     if (saved) return saved;
+    if (/CardTavernApp/.test(navigator.userAgent)) return ONLINE_DEFAULT_WS;
+    if (location.hostname === 'appassets.androidplatform.net') return ONLINE_DEFAULT_WS;
     if (location.protocol === 'http:' || location.protocol === 'https:') {
       const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
       const host = location.hostname;
