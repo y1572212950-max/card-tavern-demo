@@ -118,20 +118,26 @@ function leaveRoom(ws, notify) {
 }
 
 function pickDisabled(attacker, target) {
-  const pool = (target.parts || []).filter(x => x.dmg > 0);
+  const parts = target.parts || [];
+  const used = new Set();
   const picked = [];
-  const need = Math.max(0, Math.min(20, (attacker.stun || 0) + (attacker.freeze || 0)));
-  let stunLeft = Math.max(0, attacker.stun || 0);
-  for (let i = 0; i < need && pool.length; i++) {
-    const idx = Math.floor(Math.random() * pool.length);
-    const pick = pool.splice(idx, 1)[0];
-    picked.push({
-      uid: pick.uid,
-      name: pick.name,
-      dmg: pick.dmg,
-      kind: stunLeft > 0 ? 'flash' : 'frost'
-    });
-    if (stunLeft > 0) stunLeft--;
+  const stunCount = Math.max(0, Math.min(20, attacker.stun || 0));
+  const freezeCount = Math.max(0, Math.min(20, attacker.freeze || 0));
+  // 闪光弹只会命中会造成伤害的武器
+  const dmgPool = parts.filter(x => x.dmg > 0);
+  for (let i = 0; i < stunCount && dmgPool.length; i++) {
+    const idx = Math.floor(Math.random() * dmgPool.length);
+    const pick = dmgPool.splice(idx, 1)[0];
+    used.add(pick.uid);
+    picked.push({ uid: pick.uid, name: pick.name, dmg: pick.dmg, kind: 'flash' });
+  }
+  // 冰霜法杖可能冰冻到没有伤害的武器
+  const allPool = parts.filter(x => !used.has(x.uid));
+  for (let i = 0; i < freezeCount && allPool.length; i++) {
+    const idx = Math.floor(Math.random() * allPool.length);
+    const pick = allPool.splice(idx, 1)[0];
+    used.add(pick.uid);
+    picked.push({ uid: pick.uid, name: pick.name, dmg: pick.dmg, kind: 'frost' });
   }
   return picked;
 }
