@@ -1897,6 +1897,58 @@ body{display:block;background:#04050a;}
 }
 .dock-actions{max-width:78%;}
 
+/* ============================================================
+   v1.7 商店卡牌 UI 重排：左侧图标 + 右侧信息 + 底部价格
+   ============================================================ */
+.shop-card{
+  display:grid;
+  grid-template-columns:42px minmax(0,1fr);
+  grid-template-rows:auto auto 1fr 17px;
+  column-gap:6px;row-gap:2px;
+  align-items:center;
+  padding:5px 6px 4px;
+  background:#161a22;border:1px solid #262a33;
+}
+.shop-card .art{
+  grid-column:1;grid-row:1 / span 3;
+  width:42px;height:42px;flex:none;margin:0;
+  border-radius:6px;align-self:center;
+}
+.shop-card .name{
+  grid-column:2;grid-row:1;
+  text-align:left;font-size:9.5px;line-height:1.2;
+  align-self:end;padding-right:16px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.shop-card .tags{
+  grid-column:2;grid-row:2;
+  justify-content:flex-start;flex-wrap:nowrap;
+  gap:2px;overflow:hidden;max-height:9px;
+}
+.shop-card .tags .tag{
+  font-size:5.5px;line-height:8px;padding:0 2px;border-radius:2px;
+  flex:0 0 auto;white-space:nowrap;
+}
+.shop-card .stat-line{
+  grid-column:2;grid-row:3;
+  text-align:left;font-size:6.5px;line-height:1.15;
+  color:#c9d0dc;max-height:15px;align-self:start;
+  white-space:normal;overflow:hidden;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+}
+.shop-card .buy-btn{
+  grid-column:1 / span 2;grid-row:4;
+  width:100%;height:17px;margin:0;padding:0;
+  font-size:8px;font-weight:800;border-radius:4px;
+  background:linear-gradient(180deg,#e6c98d,#c9a25f);
+  color:#1c1304;box-shadow:none;
+}
+.shop-card .lock-btn{
+  top:3px;right:3px;left:auto;
+  width:15px;height:15px;border-radius:4px;font-size:8px;
+  background:rgba(10,12,16,.6);border:1px solid #2b2f38;
+}
+
 
 
 
