@@ -47,8 +47,8 @@
     },
     arrow: {
       name: '木箭', tier: 1, w: 1, h: 1, price: 1, icon: '➶',
-      dmg: 10, special: 'arrow',
-      desc: '远程弹药。造成 10 点伤害，需要场上有弓或相邻的连弩才能发射。'
+      dmg: 8, special: 'arrow',
+      desc: '远程弹药。造成 8 点伤害，需要场上有弓或相邻的连弩才能发射。'
     },
     axe: {
       name: '斧子', tier: 1, w: 3, h: 1, price: 2, icon: '🪓',
@@ -66,6 +66,18 @@
       dmg: 0, special: 'shield', shield: 1,
       stat: '受伤减免 1',
       desc: '防御装备。你受到伤害时，抵消 1 点伤害。'
+    },
+    charm: {
+      name: '平安符', tier: 2, w: 1, h: 1, price: 2, icon: '🧧', iconArt: true, handOnly: true,
+      handEffect: { type: 'lossReduction', value: 1 },
+      stat: '手牌：败后少扣 1 血（最多 -2）',
+      desc: '手牌生效：留在手牌中时，你输掉战斗后少扣 1 点棋手生命，最多 -2。放到场上无效。'
+    },
+    ledger: {
+      name: '账本', tier: 2, w: 1, h: 1, price: 2, icon: '📒', iconArt: true, handOnly: true,
+      handEffect: { type: 'gold', value: 1 },
+      stat: '手牌：每回合 +1 金（最多 +2）',
+      desc: '手牌生效：留在手牌中时，每个回合开始时额外获得 1 金币，最多 +2。放到场上无效。'
     },
     throwing_knife: {
       name: '飞刀', tier: 1, w: 1, h: 1, price: 1, icon: '🔪', iconArt: true,
@@ -211,6 +223,12 @@
       stat: '相邻匕首攻击 +1 次',
       desc: '辅助装备。相邻的匕首攻击次数 +1；每把匕首最多从磨刀石获得 +1 次攻击。'
     },
+    whet_cloth: {
+      name: '磨刀布', tier: 3, w: 1, h: 1, price: 3, icon: '🪥', iconArt: true, handOnly: true,
+      handEffect: { type: 'melee', value: 1 },
+      stat: '手牌：近战每段 +1（最多 +2）',
+      desc: '手牌生效：留在手牌中时，所有近战武器每段伤害 +1，最多 +2。放到场上无效。'
+    },
     quiver: {
       name: '箭袋', tier: 3, w: 1, h: 1, price: 2, icon: '🎒', iconArt: true,
       special: 'quiver',
@@ -234,6 +252,12 @@
       special: 'loaded_dice',
       stat: '所有骰子最小点数 +2',
       desc: '辅助投掷物。所有骰子的最小点数 +2；多个灌铅骰子可叠加。'
+    },
+    lucky_coin: {
+      name: '幸运币', tier: 2, w: 1, h: 1, price: 2, icon: '🪙', iconArt: true, handOnly: true,
+      handEffect: { type: 'diceMin', value: 1 },
+      stat: '手牌：骰子最小点 +1（最多 +2）',
+      desc: '手牌生效：留在手牌中时，所有骰子最小点数 +1，最多 +2。放到场上无效。'
     },
     bounty_hunter: {
       name: '赏金猎人', tier: 3, w: 1, h: 2, price: 3, icon: '🤠', iconArt: true,
@@ -683,8 +707,8 @@
   const HERO_DB = {
     hunter: {
       name: '猎人', icon: '🏹', tag: 'arrow',
-      desc: '开局获得弓和 2 支木箭；箭类许愿 +20%。主动：获得 2 支木箭。',
-      start: function () { addCardToInv('bow'); addCardToInv('arrow'); addCardToInv('arrow'); },
+      desc: '开局获得弓和 1 支木箭；箭类许愿 +20%。主动：获得 2 支木箭。',
+      start: function () { addCardToInv('bow'); addCardToInv('arrow'); },
       active: function () { addCardToInv('arrow'); addCardToInv('arrow'); }
     },
     blacksmith: {
@@ -758,6 +782,21 @@
     }
     return Math.min(20, total);
   }
+
+  // 手牌生效类卡牌：只统计还在手牌里的卡，放到场上不生效
+  function handEffectTotal(type, cap) {
+    let total = 0;
+    for (const c of (state && state.inv) || []) {
+      const d = CARD_DB[c.cardId];
+      if (!d || !d.handOnly || !d.handEffect || d.handEffect.type !== type) continue;
+      total += (d.handEffect.value || 0) * (c.golden ? 2 : 1);
+    }
+    return Math.min(cap, total);
+  }
+  function handGoldPerRound() { return handEffectTotal('gold', 2); }
+  function handDiceMin() { return handEffectTotal('diceMin', 2); }
+  function handMeleeBonus() { return handEffectTotal('melee', 2); }
+  function handLossReduction() { return handEffectTotal('lossReduction', 2); }
 
   function hasTrinket(id) {
     return !!(state && state.trinkets && state.trinkets.indexOf(id) >= 0);
@@ -1012,6 +1051,7 @@
   }
   function damageText(def, golden) {
     if (def.isGem) return '宝石';
+    if (def.handOnly) return '手牌生效';
     if (def.special === 'chess') return '无伤害';
     if (def.special === 'grain') return '出售→下回合+2';
     if (def.special === 'moneybag') return '回合+1金币';
@@ -1052,6 +1092,7 @@
   }
   function damageValue(def, golden) {
     if (def.isGem) return def.stat;
+    if (def.handOnly) return def.stat || '手牌生效';
     if (def.special === 'chess') {
       if (def.sellWin) return '出售：本局胜利';
       return (def.sellGold ? '出售 +' + def.sellGold + ' 金币' : '') ||
@@ -1209,6 +1250,7 @@
     const hexLowTier = !!opts.hexLowTier;
     const hexElement = !!opts.hexElement;
     const highGroundActive = !!opts.terrainHigh || heroId === 'geomancer';
+    const handMelee = opts.handMelee || 0;
 
     function isWeapon(def) {
       return !!def && (def.melee || def.special === 'arrow' || (def.dmg > 0 && !def.special));
@@ -1429,7 +1471,7 @@
     }
     const diceMin = Math.min(
       (hasSuperDice ? 6 + diceNameCount : 6) + diceGodMax,
-      1 + (heroId === 'gambler' ? 1 : 0) + loadedDiceMin + diceGodMin + (hexDiceMin ? 1 : 0)
+      1 + (heroId === 'gambler' ? 1 : 0) + loadedDiceMin + diceGodMin + (hexDiceMin ? 1 : 0) + (opts.handDiceMin || 0)
     );
     const diceMax = (hasSuperDice ? 6 + diceNameCount : 6) + diceGodMax;
     const diceFlat = hexLowTier ? 1 : 0;
@@ -1600,7 +1642,7 @@
         const atkBonus = gemAtkFor(card) + (adjMeleeBonus[card.uid] || 0);
         let per = def.dmg * mult + (def.melee && hexMelee ? 1 : 0) + blade + atkBonus +
           (def.melee ? meleeAuraBonus : 0) + (hexLowTier && def.tier <= 2 ? 1 : 0) +
-          (hexElement && def.element ? 2 : 0) + (onHighGround ? 2 : 0);
+          (hexElement && def.element ? 2 : 0) + (onHighGround ? 2 : 0) + (def.melee ? handMelee : 0);
         // 战阵：至少 3 件近战时全体近战 +2；算盘：按金币加伤；锋矢阵：同排 +2；宝石共鸣：按宝石数加伤
         if (def.melee && meleeCount >= 3) per += battleArrayBonus;
         per += abacusBonus;
@@ -1687,7 +1729,7 @@
       arrows: Math.round(arrowTotal),
       firearms: Math.round(firearmTotal),
       shields: shields,
-      lossReduction: lossReductionOf(cards),
+      lossReduction: Math.min(20, lossReductionOf(cards) + (opts.handLoss || 0)),
       bowCount: hasBow ? 1 : 0,
       crossbowCount: crossbows.length,
       arrowCount: arrowCount,
@@ -1703,6 +1745,8 @@
 
   // ------------------------- 放置 -------------------------
   function canPlaceAt(cards, unlocked, cardId, x, y, excludeUid, rot) {
+    const def = CARD_DB[cardId];
+    if (def && def.handOnly) return false;
     const dims = cardDims(cardId, rot);
     const occ = new Set();
     for (const card of cards) {
@@ -2158,6 +2202,12 @@
       if (eff && eff.type === 'goldPerRound') extraCoins += (eff.value || 1);
     }
     if (extraCoins > 0) state.gold += extraCoins;
+    // 手牌生效：账本每回合额外金币
+    const handGold = handGoldPerRound();
+    if (handGold > 0) {
+      extraCoins += handGold;
+      state.gold += handGold;
+    }
     // 饰品：玉玺每回合 +2 金币
     if (hasTrinket('seal')) {
       extraCoins += 2;
@@ -2460,6 +2510,7 @@
       hexDaggerHits: state.hexDaggerHits, hexLowTier: state.hexLowTier,
       hexElement: state.hexElement,
       terrainHigh: state.hexTerrain,
+      handDiceMin: handDiceMin(), handMelee: handMeleeBonus(), handLoss: handLossReduction(),
       gold: state.gold, heroId: state.heroId, heroDiceMax: state.heroDiceMax,
       hp: state.hp, oppHp: state.mode === 'online' ? (state.oppHp || MAX_HP) : state.ai.hp
     });
@@ -2781,6 +2832,7 @@
     const sel = findCard(state.selectedUid);
     if (!sel) return;
     if (CARD_DB[sel.cardId].isGem) { toast('宝石不能放到组牌栏，请点击武器镶嵌'); return; }
+    if (CARD_DB[sel.cardId].handOnly) { toast('这张牌只能留在手牌中生效'); return; }
     const parts = cellKey.split(',');
     const r = Number(parts[0]);
     const c = Number(parts[1]);
@@ -3863,6 +3915,7 @@
       hexDaggerHits: state.hexDaggerHits, hexLowTier: state.hexLowTier,
       hexElement: state.hexElement,
       terrainHigh: state.hexTerrain,
+      handDiceMin: handDiceMin(), handMelee: handMeleeBonus(), handLoss: handLossReduction(),
       gold: state.gold, heroId: state.heroId, heroDiceMax: state.heroDiceMax,
       hp: state.hp, oppHp: state.ai.hp
     });
@@ -3907,7 +3960,7 @@
       result = { type: 'win', dmg: dmg, base: baseDmg, blocked: blocked, bonusGold: bonusGold, negated: false, bladeExtra: bladeExtra };
     } else if (p.score < a.score && !protectedThisFight) {
       let dmg = baseDmg;
-      const blocked = Math.min(baseDmg, p.shields + lossReductionOf(state.board));
+      const blocked = Math.min(baseDmg, p.shields + lossReductionOf(state.board) + handLossReduction());
       dmg = Math.max(0, baseDmg - blocked);
       let negated = false;
       if (state.hexNegate && dmg > 0) {
@@ -4108,13 +4161,14 @@
       '<p>所有武器都有 1 格宝石槽。宝石会随机出现在商店里，和武器一样买走后就消失，必须刷新商店才会再次出现；宝石不能出售、不能合成、镶嵌后不能摘除，武器出售时宝石随之消失且不计价值。宝石按等级提供效果，元素宝石会给相邻武器附加 5 点对应元素伤害（自身不获得）。</p>' +
       '<p>元素词条：寒冰（寒冰箭）、燃烧（火矢箭）、毒素（淬毒匕首）。元素伤害独立计入总分，目前不做额外控制效果；海克斯「元素亲和」会让带元素的武器每段 +2 伤害。</p>' +
       '<p>特殊地形：棋手「阵法师」或海克斯「酒馆高地」会让你的中间一排成为高地，站在该排的武器每段伤害 +2、火器每发 +1。这是棋手 / 海克斯专属规则，不是通用地形。</p>' +
+      '<p>手牌生效：账本、平安符、幸运币、磨刀布只有留在手牌中才生效，放到组牌栏无效，也不能放到场上。</p>' +
       '<p>养由基弓（1×3）射出装备栏中所有的箭；本局每有 10 支箭被它射出就升级一次：二级所有箭视为火矢箭（燃烧，每箭至少 15 伤害），三级所有箭视为寒冰箭（寒冰，每箭至少 20 伤害，相邻箭 +10）。</p>' +
       '<p>五级卡：超级骰子让骰子的最大点数 + 名称带「骰子」的卡牌数量；战旗让本回合总伤害翻倍后消失；弹鼓让所有火器备弹翻倍；手雷造成 100 点伤害；闪光弹眩晕对手一件武器；冰霜法杖每回合冰冻对手一件武器；狙击瞄准镜查看对手上一回合布阵。战旗 / 闪光弹 / 瞄准镜为消耗品，结算后消失。</p>' +
       '<p>棋类：兵棋 → 马棋 → 炮棋 → 车棋 → 帅棋。两张同名棋合成时获得下一枚棋子；马棋出售 +3 金币，炮棋出售恢复 10 血，车棋出售三选一海克斯，帅棋出售直接获胜。</p>' +
       '<h3>经济</h3>' +
       '<p>每个回合开始自动获得金币：第 1 回合 4 金币，之后每回合 +1，最多 10 金币。金币只能用于商店。</p>' +
       '<h3>棋手与许愿</h3>' +
-      '<p>开局可选择一位棋手：猎人（开局弓 + 2 木箭）、铁匠（开局短剑，合成额外 +1 金币）、军火商（开局左轮）、赌徒（开局 2 骰子，骰子最小点数 +1）、商人（开局 +3 金币，每回合额外 +1 金币）、收藏家（商店更容易出现已拥有的卡）、刺客（开局匕首，主动磨刀石）、阵法师（开局飞刀，中间一排为高地）。每位棋手对应一个流派，商店有 20% 概率出现该流派的卡牌。棋手主动技能每局一次，点击顶部计时器旁的棋手图标发动。</p>' +
+      '<p>开局可选择一位棋手：猎人（开局弓 + 1 木箭）、铁匠（开局短剑，合成额外 +1 金币）、军火商（开局左轮）、赌徒（开局 2 骰子，骰子最小点数 +1）、商人（开局 +3 金币，每回合额外 +1 金币）、收藏家（商店更容易出现已拥有的卡）、刺客（开局匕首，主动磨刀石）、阵法师（开局飞刀，中间一排为高地）。每位棋手对应一个流派，商店有 20% 概率出现该流派的卡牌。棋手主动技能每局一次，点击顶部计时器旁的棋手图标发动。</p>' +
       '<h3>商店</h3>' +
       '<p>商店等级 1~5，升级花费：1→2 为 5，2→3 为 7，3→4 为 8，4→5 为 10。每次刷新按商店等级的概率抽取各阶卡牌，高阶牌概率更低：</p>' +
       '<p class="rule-line">1级 1阶100%；2级 1阶75% / 2阶25%；3级 55% / 30% / 15%；4级 40% / 32% / 22% / 6%；5级 30% / 30% / 25% / 10% / 5%。</p>' +
@@ -4350,7 +4404,7 @@
         '</div>';
     } else if (result.type === 'lose') {
       resultHTML = '<div class="combat-result lose"><span class="cr-icon">💥</span>你落败，损失 <b>' + result.dmg + '</b> 点血量' +
-        (result.blocked ? '<br>你的防具抵消 ' + result.blocked + ' 点' : '') +
+        (result.blocked ? '<br>减伤抵消 ' + result.blocked + ' 点' : '') +
         (result.negated ? '<br>护身符抵消了本次伤害' : '') +
         (result.certSaved ? '<br>丹书铁卷：免疫致命伤害，+5 金币' : '') +
         (result.loseGold ? '<br>败者补贴：+' + result.loseGold + ' 金币' : '') +
@@ -4702,6 +4756,7 @@
       hexDaggerHits: state.hexDaggerHits, hexLowTier: state.hexLowTier,
       hexElement: state.hexElement,
       terrainHigh: state.hexTerrain,
+      handDiceMin: handDiceMin(), handMelee: handMeleeBonus(), handLoss: handLossReduction(),
       gold: state.gold, heroId: state.heroId, heroDiceMax: state.heroDiceMax,
       hp: state.hp, oppHp: state.oppHp || MAX_HP
     });
@@ -4720,7 +4775,7 @@
       round: state.round,
       score: p.score,
       shields: p.shields,
-      lossReduction: lossReductionOf(state.board),
+      lossReduction: p.lossReduction,
       safe: !!state.hexNextSafe,
       negate: !!state.hexNegate,
       stun: stun,
@@ -4784,6 +4839,7 @@
       hexDaggerHits: state.hexDaggerHits, hexLowTier: state.hexLowTier,
       hexElement: state.hexElement,
       terrainHigh: state.hexTerrain,
+      handDiceMin: handDiceMin(), handMelee: handMeleeBonus(), handLoss: handLossReduction(),
       gold: state.gold, heroId: state.heroId, heroDiceMax: state.heroDiceMax,
       hp: state.hp, oppHp: state.oppHp || MAX_HP
     });
@@ -5084,6 +5140,12 @@
     render: render,
     checkTasks: checkTasks,
     computeBoardScore: computeBoardScore,
+    handEffectTotal: handEffectTotal,
+    handGoldPerRound: handGoldPerRound,
+    handDiceMin: handDiceMin,
+    handMeleeBonus: handMeleeBonus,
+    handLossReduction: handLossReduction,
+    lossReductionOf: lossReductionOf,
     expandBoard: expandBoard,
     cardCells: cardCells,
     canPlaceAt: canPlaceAt,
