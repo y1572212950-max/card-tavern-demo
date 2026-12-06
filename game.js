@@ -27,18 +27,18 @@
   const CARD_DB = {
     short_sword: {
       name: '短剑', tier: 1, w: 1, h: 1, price: 1, icon: '🗡️',
-      dmg: 2, hits: 1, melee: true,
-      desc: '近战武器。造成 2 点伤害。'
+      dmg: 3, hits: 1, melee: true,
+      desc: '近战武器。造成 3 点伤害。'
     },
     long_sword: {
       name: '长剑', tier: 1, w: 2, h: 1, price: 2, icon: '⚔️',
-      dmg: 5, hits: 1, melee: true,
-      desc: '近战武器。造成 5 点伤害。'
+      dmg: 6, hits: 1, melee: true,
+      desc: '近战武器。造成 6 点伤害。'
     },
     spear: {
       name: '矛', tier: 1, w: 3, h: 1, price: 2, icon: '🔱',
-      dmg: 2, hits: 2, melee: true,
-      desc: '近战武器。造成 2×2 点伤害（攻击 2 次）。'
+      dmg: 3, hits: 2, melee: true,
+      desc: '近战武器。造成 3×2 点伤害（攻击 2 次）。'
     },
     bow: {
       name: '弓', tier: 1, w: 2, h: 2, price: 2, icon: '🏹',
@@ -52,8 +52,26 @@
     },
     axe: {
       name: '斧子', tier: 1, w: 3, h: 1, price: 2, icon: '🪓',
-      dmg: 6, hits: 1, melee: true,
-      desc: '近战武器。造成 6 点伤害。'
+      dmg: 7, hits: 1, melee: true,
+      desc: '近战武器。造成 7 点伤害。'
+    },
+    hand_axe: {
+      name: '手斧', tier: 1, w: 1, h: 2, price: 1, icon: '🪓', iconArt: true,
+      dmg: 4, hits: 1, melee: true,
+      stat: '伤害 4',
+      desc: '近战武器。造成 4 点伤害，占地小，开局势头好。'
+    },
+    wood_shield: {
+      name: '木盾', tier: 1, w: 1, h: 2, price: 1, icon: '🛡️', iconArt: true,
+      dmg: 0, special: 'shield', shield: 1,
+      stat: '受伤减免 1',
+      desc: '防御装备。你受到伤害时，抵消 1 点伤害。'
+    },
+    throwing_knife: {
+      name: '飞刀', tier: 1, w: 1, h: 1, price: 1, icon: '🔪', iconArt: true,
+      dmg: 5, hits: 1, ranged: true,
+      stat: '伤害 5',
+      desc: '远程投掷武器。造成 5 点伤害。'
     },
 
     dagger: {
@@ -67,28 +85,40 @@
       desc: '投掷物。战斗时造成 1~6 点随机伤害。'
     },
     club: {
-      name: '棍棒', tier: 2, w: 3, h: 1, price: 1, icon: '🏏',
-      dmg: 6, hits: 1, melee: true,
-      desc: '近战武器。造成 6 点伤害。'
+      name: '棍棒', tier: 2, w: 3, h: 1, price: 2, icon: '🏏',
+      dmg: 8, hits: 1, melee: true,
+      desc: '近战武器。造成 8 点伤害。'
+    },
+    mace: {
+      name: '铁锤', tier: 2, w: 1, h: 2, price: 2, icon: '🔨', iconArt: true,
+      dmg: 7, hits: 1, melee: true,
+      stat: '伤害 7',
+      desc: '近战武器。造成 7 点伤害。'
     },
     blade: {
-      name: '刀', tier: 2, w: 2, h: 1, price: 3, icon: '🗡️',
+      name: '刀', tier: 2, w: 2, h: 1, price: 2, icon: '🗡️',
       dmg: 0, special: 'blade', bonus: 1, meleeOnly: true,
       stat: '相邻近战武器 +1',
       desc: '辅助武器。相邻的近战武器伤害 +1；不再加成箭矢。'
     },
     shield: {
-      name: '圆盾', tier: 2, w: 2, h: 2, price: 3, icon: '🛡️',
-      dmg: 0, special: 'shield', shield: 1,
-      desc: '防御装备。你受到伤害时，抵消 1 点伤害。'
+      name: '圆盾', tier: 2, w: 2, h: 2, price: 2, icon: '🛡️',
+      dmg: 0, special: 'shield', shield: 2,
+      desc: '防御装备。你受到伤害时，抵消 2 点伤害。'
+    },
+    oil_flask: {
+      name: '火油瓶', tier: 2, w: 1, h: 1, price: 2, icon: '🏺', iconArt: true,
+      dmg: 6, hits: 1, ranged: true, element: 'burn',
+      stat: '伤害 6 · 燃烧',
+      desc: '远程投掷武器。造成 6 点燃烧伤害。'
     },
 
     // ---- 三级卡牌 ----
     fire_arrow: {
       name: '火矢箭', tier: 3, w: 1, h: 1, price: 3, icon: '🔥',
-      dmg: 15, special: 'arrow', element: 'burn',
-      stat: '伤害 15 · 需弓/连弩 · 燃烧',
-      desc: '远程弹药。造成 15 点燃烧伤害，需要场上有弓或相邻的连弩才能发射。'
+      dmg: 18, special: 'arrow', element: 'burn',
+      stat: '伤害 18 · 需弓/连弩 · 燃烧',
+      desc: '远程弹药。造成 18 点燃烧伤害，需要场上有弓或相邻的连弩才能发射。'
     },
     fan: {
       name: '羽扇', tier: 3, w: 2, h: 2, price: 3, icon: '🪶',
@@ -98,9 +128,9 @@
     },
     square_shield: {
       name: '方盾', tier: 3, w: 2, h: 3, price: 3, icon: '🛡️',
-      dmg: 0, special: 'shield', shield: 2, iconArt: true,
-      stat: '受伤减免 2',
-      desc: '防御装备。你受到伤害时，抵消 2 点伤害。'
+      dmg: 0, special: 'shield', shield: 4, iconArt: true,
+      stat: '受伤减免 4',
+      desc: '防御装备。你受到伤害时，抵消 4 点伤害。'
     },
     lucky_dice: {
       name: '幸运骰子', tier: 3, w: 1, h: 1, price: 1, icon: '🍀',
@@ -128,10 +158,10 @@
       desc: '近战武器。造成 1×10 点伤害（攻击 10 次）。'
     },
     catapult: {
-      name: '投石车', tier: 3, w: 2, h: 3, price: 3, icon: '🪨',
-      dmg: 50, hits: 1, ranged: true,
-      stat: '伤害 50',
-      desc: '远程武器。造成 50 点伤害。'
+      name: '投石车', tier: 3, w: 2, h: 3, price: 4, icon: '🪨',
+      dmg: 35, hits: 1, ranged: true,
+      stat: '伤害 35',
+      desc: '远程武器。造成 35 点伤害。'
     },
     hammer: {
       name: '锤子', tier: 3, w: 1, h: 3, price: 3, icon: '🔨', iconArt: true,
@@ -241,8 +271,8 @@
     poison_dagger: {
       name: '淬毒匕首', tier: 4, w: 1, h: 3, price: 4, icon: '🗡️',
       dmg: 30, hits: 1, melee: true, element: 'poison', daggerScaling: true,
-      stat: '伤害 30 · 每把匕首 +1 次',
-      desc: '近战武器。造成 30 点毒素伤害；装备栏中每有一张名称带「匕首」的武器，攻击次数 +1（包含自身）。'
+      stat: '伤害 30 · 每把匕首 +1 次（最多 +4）',
+      desc: '近战武器。造成 30 点毒素伤害；装备栏中每有一张名称带「匕首」的武器，攻击次数 +1（最多 +4 次，包含自身）。'
     },
     explosive_dice: {
       name: '爆裂骰子', tier: 4, w: 1, h: 1, price: 4, icon: '💥',
@@ -327,8 +357,8 @@
     wedge: {
       name: '锋矢阵', tier: 4, w: 2, h: 1, price: 4, icon: '🔺', iconArt: true,
       special: 'wedge',
-      stat: '同一横排近战伤害 +2',
-      desc: '辅助装备。与锋矢阵处于同一横排的所有近战武器伤害 +2。'
+      stat: '同一横排近战伤害 +3',
+      desc: '辅助装备。与锋矢阵处于同一横排的所有近战武器伤害 +3。'
     },
     last_stand: {
       name: '背水一战', tier: 4, w: 1, h: 1, price: 4, icon: '🔥', iconArt: true,
@@ -339,8 +369,8 @@
     shadow_strike: {
       name: '影袭', tier: 4, w: 1, h: 2, price: 5, icon: '🌑', iconArt: true,
       dmg: 20, hits: 1, melee: true, element: 'poison', daggerScaling: true, special: 'shadow_strike',
-      stat: '伤害 20 · 每把匕首 +1 次',
-      desc: '近战武器。造成 20 点毒素伤害；装备栏中每有一张匕首类武器，攻击次数 +1。'
+      stat: '伤害 20 · 每把匕首 +1 次（最多 +4）',
+      desc: '近战武器。造成 20 点毒素伤害；装备栏中每有一张匕首类武器，攻击次数 +1（最多 +4 次）。'
     },
     gem_resonance: {
       name: '宝石共鸣', tier: 4, w: 1, h: 1, price: 5, icon: '💠', iconArt: true,
@@ -357,7 +387,7 @@
       desc: '火器。初始 6 发备弹，每发 6 点伤害；不受任何增伤效果影响。'
     },
     magazine: {
-      name: '弹匣', tier: 4, w: 1, h: 2, price: 5, icon: '📦',
+      name: '弹匣', tier: 4, w: 1, h: 2, price: 4, icon: '📦',
       special: 'magazine', ammoBonus: 5,
       stat: '备弹 +5（相邻火器）',
       desc: '火器配件。为相邻的一个火器增加 5 发备弹（每发伤害不变）；若有多个相邻火器，优先补给阅读顺序靠前的火器。本身不造成伤害。'
@@ -389,6 +419,12 @@
       special: 'arsenal',
       stat: '火器基础备弹 +50%',
       desc: '火器配件。所有火器的基础备弹 +50%（加算，不与弹鼓乘算）；多个军火库可叠加。'
+    },
+    overlord_spear: {
+      name: '霸王枪', tier: 5, w: 2, h: 3, price: 9, icon: '🔱', iconArt: true,
+      dmg: 30, hits: 2, melee: true,
+      stat: '伤害 30×2',
+      desc: '近战武器。造成 30×2 点伤害，是后期补强的重型武器。'
     },
 
     // ---- 五级卡牌 ----
@@ -648,6 +684,12 @@
       desc: '商店更容易出现你已拥有的卡；主动：获得一张当前等级的随机卡。',
       start: function () { },
       active: function (s) { addCardToInv(randomCardOfTier(s.shopLevel)); }
+    },
+    assassin: {
+      name: '刺客', icon: '🥷', tag: 'dagger',
+      desc: '开局获得一把匕首；匕首许愿 +20%。主动：获得一个磨刀石。',
+      start: function () { addCardToInv('dagger'); },
+      active: function () { addCardToInv('whetstone'); }
     }
   };
   Object.keys(HERO_DB).forEach(function (id) { HERO_DB[id].id = id; });
@@ -806,6 +848,31 @@
       id: 'amplify', name: '伤害翻倍', icon: '⚡',
       desc: '你造成的伤害翻倍（50 → 100，500 → 1000）。',
       apply: s => { s.hexDoubleDmg = true; }
+    },
+    {
+      id: 'luckyhand', name: '灌铅之手', icon: '🎲',
+      desc: '本局所有骰子的最小点数 +1。',
+      apply: s => { s.hexDiceMin = true; }
+    },
+    {
+      id: 'sharpshooter', name: '神射手', icon: '🏹',
+      desc: '本局所有箭的每段伤害 +4。',
+      apply: s => { s.hexArrow = true; }
+    },
+    {
+      id: 'daggerpro', name: '匕首专精', icon: '🔪',
+      desc: '本局所有匕首类武器攻击次数 +1。',
+      apply: s => { s.hexDaggerHits = true; }
+    },
+    {
+      id: 'latetech', name: '厚积薄发', icon: '⚒️',
+      desc: '本局 1~2 阶装备每段伤害 +1。',
+      apply: s => { s.hexLowTier = true; }
+    },
+    {
+      id: 'headstart', name: '开门红', icon: '🌅',
+      desc: '接下来 3 个回合开始时，各获得 2 金币。',
+      apply: s => { s.hexEarlyGold = 3; }
     }
   ];
 
@@ -1026,6 +1093,11 @@
       hexMergeGold: false,
       hexDoubleDmg: false,
       hexNextSafe: false,
+      hexDiceMin: false,
+      hexArrow: false,
+      hexDaggerHits: false,
+      hexLowTier: false,
+      hexEarlyGold: 0,
       boughtCount: 0,
       roundSpend: 0,
       pendingGold: 0,
@@ -1043,6 +1115,7 @@
       auction: null,
       pendingAuction: null,
       pendingAuctionResult: null,
+      pendingAuctionUpdate: null,
       aiAuctionCards: [],
       mode: 'ai',
       code: null,
@@ -1064,6 +1137,10 @@
     const heroId = opts.heroId || null;
     const heroDiceMax = !!opts.heroDiceMax;
     const lowHpNow = opts.hp != null && opts.oppHp != null && opts.hp < opts.oppHp;
+    const hexDiceMin = !!opts.hexDiceMin;
+    const hexArrow = !!opts.hexArrow;
+    const hexDaggerHits = !!opts.hexDaggerHits;
+    const hexLowTier = !!opts.hexLowTier;
 
     function isWeapon(def) {
       return !!def && (def.melee || def.special === 'arrow' || (def.dmg > 0 && !def.special));
@@ -1159,7 +1236,7 @@
       if (def.special === 'all_out') hasAllOut = true;
       if (def.special === 'last_stand') hasLastStand = true;
       if (def.special === 'gem_resonance') hasGemResonance = true;
-      if (def.special === 'wedge') wedgeRows[card.y] = (wedgeRows[card.y] || 0) + 2 * g;
+      if (def.special === 'wedge') wedgeRows[card.y] = (wedgeRows[card.y] || 0) + 3 * g;
       if (def.adjMeleeHits) {
         const add = def.adjMeleeHits * g;
         for (const other of cards) {
@@ -1282,9 +1359,10 @@
     }
     const diceMin = Math.min(
       (hasSuperDice ? 6 + diceNameCount : 6) + diceGodMax,
-      1 + (heroId === 'gambler' ? 1 : 0) + loadedDiceMin + diceGodMin
+      1 + (heroId === 'gambler' ? 1 : 0) + loadedDiceMin + diceGodMin + (hexDiceMin ? 1 : 0)
     );
     const diceMax = (hasSuperDice ? 6 + diceNameCount : 6) + diceGodMax;
+    const diceFlat = hexLowTier ? 1 : 0;
 
     function bladeBonusFor(card) {
       const def = CARD_DB[card.cardId];
@@ -1388,7 +1466,7 @@
               if (again > roll) roll = again;
             }
           }
-          sum += roll * mult + luckBonus;
+          sum += roll * mult + luckBonus + diceFlat;
         }
         if (doubleUid === card.uid) sum *= 2;
         dmgByUid[card.uid] = sum;
@@ -1408,7 +1486,8 @@
           continue;
         }
         const atkBonus = gemAtkFor(card) + (adjMeleeBonus[card.uid] || 0);
-        let per = def.dmg * mult + blade + iceBonusFor(card) + atkBonus + quiverBonus + abacusBonus;
+        let per = def.dmg * mult + blade + iceBonusFor(card) + atkBonus + quiverBonus + abacusBonus +
+          (hexArrow ? 4 : 0) + (hexLowTier && def.tier <= 2 ? 1 : 0);
         // 宝石共鸣：按已镶嵌宝石数加伤
         if (hasGemResonance) per += gemWeaponCount * 2 * mult;
         // 箭雨：每支箭额外 +5
@@ -1436,7 +1515,7 @@
       if (def.dmg > 0) {
         const atkBonus = gemAtkFor(card) + (adjMeleeBonus[card.uid] || 0);
         let per = def.dmg * mult + (def.melee && hexMelee ? 1 : 0) + blade + atkBonus +
-          (def.melee ? meleeAuraBonus : 0);
+          (def.melee ? meleeAuraBonus : 0) + (hexLowTier && def.tier <= 2 ? 1 : 0);
         // 战阵：至少 3 件近战时全体近战 +2；算盘：按金币加伤；锋矢阵：同排 +2；宝石共鸣：按宝石数加伤
         if (def.melee && meleeCount >= 3) per += battleArrayBonus;
         per += abacusBonus;
@@ -1447,7 +1526,9 @@
         if (hasAllOut) hits += 1;
         // 袖剑：每有 1 把其他匕首攻击次数 +1（最多 +3）
         if (def.special === 'sleeve_dagger') hits += Math.min(3, Math.max(0, daggerCount - 1));
-        if (def.daggerScaling) hits += daggerCount;
+        if (def.daggerScaling) hits += Math.min(4, daggerCount);
+        if (hexDaggerHits && (def.name.indexOf('匕首') >= 0 ||
+            def.special === 'sleeve_dagger' || def.special === 'shadow_strike')) hits += 1;
         if (def.adjHammerHit && adjacentToCard(card, 'hammer')) hits += def.adjHammerHit;
         if (def.adjHammerOrSickleHit &&
             (adjacentToCard(card, 'hammer') || adjacentToCard(card, 'sickle'))) {
@@ -1718,8 +1799,8 @@
       cardId = 'arrow';
     } else {
       const maxTier = maxTierForLevel(state.shopLevel);
-      // 收藏家：20% 概率出现已拥有的卡
-      if (state.heroId === 'collector' && Math.random() < 0.2) {
+      // 收藏家：30% 概率出现已拥有的卡
+      if (state.heroId === 'collector' && Math.random() < 0.3) {
         const owned = ownCardIds(state);
         const ownedPool = Object.keys(CARD_DB).filter(id => {
           const d = CARD_DB[id];
@@ -2007,6 +2088,11 @@
         if (state.mode === 'online') syncOnlineHp();
       }
     }
+    if (state.hexEarlyGold > 0) {
+      state.gold += 2;
+      state.hexEarlyGold -= 1;
+      hexStartNote += ' · 开门红 +2 金币';
+    }
     // 饰品：医疗箱每回合恢复 3 血
     if (hasTrinket('medkit')) {
       state.hp = Math.min(MAX_HP, state.hp + 3);
@@ -2044,11 +2130,21 @@
       if (state.pendingAuctionResult) {
         const r = state.pendingAuctionResult;
         state.pendingAuctionResult = null;
+        state.pendingAuctionUpdate = null;
         state.phase = 'auction';
-        state.auction = { pool: pa.pool, online: true, selected: 0, submitted: true };
+        state.auction = {
+          pool: pa.pool, online: true, stage: 'result',
+          selected: null, submitted: true, aiPick: null,
+          bidCard: null, currentPrice: 0, highBidder: null, turn: null, deadline: 0
+        };
         finishAuction(r);
       } else {
         startAuction(pa.pool, true);
+        if (state.pendingAuctionUpdate) {
+          const u = state.pendingAuctionUpdate;
+          state.pendingAuctionUpdate = null;
+          applyAuctionUpdate(u);
+        }
       }
     } else if (state.mode !== 'online' && (state.round === 5 || state.round === 10)) {
       startAuction(auctionPool(), false);
@@ -2263,6 +2359,8 @@
     const pScore = computeBoardScore(state.board, state.unlocked, {
       hexMelee: state.hexMelee, preview: true, trinkets: state.trinkets,
       doubleDmg: state.hexDoubleDmg,
+      hexDiceMin: state.hexDiceMin, hexArrow: state.hexArrow,
+      hexDaggerHits: state.hexDaggerHits, hexLowTier: state.hexLowTier,
       gold: state.gold, heroId: state.heroId, heroDiceMax: state.heroDiceMax,
       hp: state.hp, oppHp: state.mode === 'online' ? (state.oppHp || MAX_HP) : state.ai.hp
     });
@@ -3146,6 +3244,14 @@
   }
 
   // ------------------------- 拍卖会 -------------------------
+  let auctionTimer = null;
+  let auctionCountdown = null;
+
+  function auctionPrice(cardId) {
+    const d = CARD_DB[cardId];
+    return d ? (d.price || 0) : 0;
+  }
+
   function auctionPool() {
     const pool = Object.keys(CARD_DB).filter(id => {
       const d = CARD_DB[id];
@@ -3158,112 +3264,385 @@
     return pool.slice(0, 6);
   }
 
-  function auctionCardHTML(cardId, idx, selected) {
+  function stopAuctionTimers() {
+    if (auctionTimer) { clearTimeout(auctionTimer); auctionTimer = null; }
+    if (auctionCountdown) { clearInterval(auctionCountdown); auctionCountdown = null; }
+  }
+
+  function auctionCardHTML(cardId, idx, selected, opts) {
     const d = CARD_DB[cardId];
-    return '<button class="auction-card' + (selected ? ' selected' : '') + '" data-auction-card="' + idx + '">' +
+    const price = d.price || 0;
+    const off = !!(opts && opts.unaffordable);
+    return '<button class="auction-card' + (selected ? ' selected' : '') + (off ? ' unaffordable' : '') +
+      '" data-auction-card="' + idx + '"' + (off ? ' disabled' : '') + '>' +
       '<div class="auction-art">' + artHTML(d, 'auction-art-inner') + '</div>' +
       '<div class="auction-name">' + d.name + '</div>' +
-      '<div class="auction-tier">' + d.tier + ' 阶 · ' + (d.price || 0) + ' 金</div>' +
+      '<div class="auction-tier">' + d.tier + ' 阶 · <b class="auction-price">🪙' + price + '</b></div>' +
       '<div class="auction-stat">' + (d.stat || d.desc || '') + '</div>' +
       '</button>';
   }
 
-  function startAuction(pool, onlineMode) {
-    const cards = (pool && pool.length ? pool : auctionPool()).slice(0, 6);
-    state.phase = 'auction';
-    state.auction = { pool: cards, online: !!onlineMode, selected: 0, submitted: false };
-    const maxBid = Math.max(1, state.gold);
+  function auctionGoldHTML() {
+    return '<div class="auction-gold">🪙 <b>' + state.gold + '</b></div>';
+  }
+
+  function renderAuctionSelect() {
+    const au = state.auction;
+    if (!au) return;
+    const cards = au.pool;
+    const sel = au.selected;
+    const selPrice = sel != null && sel >= 0 ? auctionPrice(cards[sel]) : 0;
     showModal(
       '<div class="auction-head"><div><h2>拍卖会</h2>' +
-      '<div class="modal-sub">第 ' + state.round + ' 回合 · 选择一张卡牌出价，出价最高者获得，同价流拍</div></div>' +
-      '<div class="auction-gold">🪙 <b>' + state.gold + '</b></div></div>' +
-      '<div class="auction-grid">' + cards.map((id, i) => auctionCardHTML(id, i, i === 0)).join('') + '</div>' +
-      '<div class="auction-bid-row">' +
-      '<label for="auctionBid">你的出价</label>' +
-      '<input id="auctionBid" type="number" min="1" max="' + maxBid + '" value="' + (state.gold > 0 ? 1 : 0) + '">' +
-      '<button class="btn btn-ghost" id="auctionSkip">放弃</button>' +
-      '<button class="btn btn-primary" id="auctionSubmit"' + (state.gold > 0 ? '' : ' disabled') + '>出价</button>' +
+      '<div class="modal-sub">第 ' + state.round + ' 回合 · 双方各选 1 张，可放弃；同选一张进入实时竞价</div></div>' +
+      auctionGoldHTML() + '</div>' +
+      '<div class="auction-grid">' + cards.map((id, i) =>
+        auctionCardHTML(id, i, i === sel, { unaffordable: state.gold < auctionPrice(id) })
+      ).join('') + '</div>' +
+      '<div class="auction-select-bar">' +
+      '<button class="btn btn-ghost" id="auctionPassBtn">放弃</button>' +
+      '<button class="btn btn-primary" id="auctionConfirmBtn"' +
+      (sel == null || sel < 0 ? ' disabled' : '') + '>' +
+      (sel == null || sel < 0 ? '选择一张牌' : '以 ' + selPrice + ' 金起拍') + '</button>' +
       '</div>' +
-      '<div class="auction-wait" id="auctionWait"></div>',
+      '<div class="auction-wait" id="auctionWait">起拍价等于商店原价 · 金币不足的牌会变暗</div>',
       { dismissible: false }
     );
-    const cardsEls = els.modalBox.querySelectorAll('[data-auction-card]');
-    cardsEls.forEach(btn => btn.addEventListener('click', function () {
-      if (!state.auction || state.auction.submitted) return;
-      state.auction.selected = Number(btn.getAttribute('data-auction-card'));
-      cardsEls.forEach(x => x.classList.toggle('selected', x === btn));
+    const cardBtns = els.modalBox.querySelectorAll('[data-auction-card]');
+    cardBtns.forEach(btn => btn.addEventListener('click', function () {
+      if (!state.auction || state.auction.stage !== 'select') return;
+      const idx = Number(btn.getAttribute('data-auction-card'));
+      if (state.gold < auctionPrice(cards[idx])) { toast('金币不足，无法起拍这张牌'); return; }
+      state.auction.selected = idx;
+      renderAuctionSelect();
     }));
-    const skipBtn = $('#auctionSkip');
-    const submitBtn = $('#auctionSubmit');
-    if (skipBtn) skipBtn.addEventListener('click', function () { submitAuctionBid(0); });
-    if (submitBtn) submitBtn.addEventListener('click', function () {
-      const input = $('#auctionBid');
-      const bid = Math.max(0, Math.min(state.gold, Math.floor(Number(input && input.value) || 0)));
-      submitAuctionBid(bid);
+    const passBtn = $('#auctionPassBtn');
+    if (passBtn) passBtn.addEventListener('click', function () { submitAuctionSelect(-1); });
+    const confirmBtn = $('#auctionConfirmBtn');
+    if (confirmBtn) confirmBtn.addEventListener('click', function () {
+      if (!state.auction || state.auction.selected == null) return;
+      submitAuctionSelect(state.auction.selected);
     });
   }
 
-  function submitAuctionBid(bid) {
-    if (!state || !state.auction || state.auction.submitted) return;
-    if (bid > state.gold) { toast('金币不足'); return; }
-    state.auction.submitted = true;
-    const selected = state.auction.selected || 0;
-    if (state.auction.online) {
-      if (!sendOnline({ type: 'auctionBid', round: state.round, cardIndex: selected, bid: bid })) {
-        state.auction.submitted = false;
-        toast('联机已断开，无法出价');
+  function renderAuctionWaiting() {
+    showModal(
+      '<div class="auction-head"><div><h2>拍卖会</h2>' +
+      '<div class="modal-sub">第 ' + state.round + ' 回合 · 已提交选择</div></div>' +
+      auctionGoldHTML() + '</div>' +
+      '<div class="online-wait-icon">⏳</div>' +
+      '<div class="auction-wait">等待对手选牌...</div>',
+      { dismissible: false }
+    );
+  }
+
+  function startAuction(pool, onlineMode) {
+    const cards = (pool && pool.length ? pool : auctionPool()).slice(0, 6);
+    stopAuctionTimers();
+    state.phase = 'auction';
+    state.auction = {
+      pool: cards, online: !!onlineMode, stage: 'select',
+      selected: null, submitted: false, aiPick: null,
+      bidCard: null, currentPrice: 0, highBidder: null, turn: null, deadline: 0
+    };
+    renderAuctionSelect();
+  }
+
+  function submitAuctionSelect(cardIndex) {
+    const au = state.auction;
+    if (!au || au.stage !== 'select' || au.submitted) return;
+    if (cardIndex >= 0 && state.gold < auctionPrice(au.pool[cardIndex])) {
+      toast('金币不足');
+      return;
+    }
+    au.submitted = true;
+    au.selected = cardIndex;
+    if (au.online) {
+      if (!sendOnline({ type: 'auctionSelect', round: state.round, cardIndex: cardIndex })) {
+        au.submitted = false;
+        toast('联机已断开，无法参与拍卖');
         return;
       }
-      const wait = $('#auctionWait');
-      if (wait) wait.textContent = bid > 0 ? '已出价 ' + bid + ' 金币，等待对手...' : '已放弃，等待对手...';
-      ['#auctionSkip', '#auctionSubmit', '#auctionBid'].forEach(sel => {
-        const el = $(sel); if (el) el.disabled = true;
+      renderAuctionWaiting();
+      return;
+    }
+    // AI 对手选牌
+    const aiPick = aiAuctionPick(au.pool);
+    au.aiPick = aiPick;
+    if (cardIndex < 0 && aiPick < 0) {
+      finishAuction({ pool: au.pool });
+      return;
+    }
+    if (cardIndex < 0 || aiPick < 0) {
+      finishAuction({
+        pool: au.pool,
+        yourCard: cardIndex >= 0 ? au.pool[cardIndex] : null,
+        yourPrice: cardIndex >= 0 ? auctionPrice(au.pool[cardIndex]) : 0,
+        oppCard: aiPick >= 0 ? au.pool[aiPick] : null,
+        oppPrice: aiPick >= 0 ? auctionPrice(au.pool[aiPick]) : 0
       });
       return;
     }
-    // AI 对手出价
-    const aiPick = rnd(state.auction.pool.length);
-    const aiBid = 1 + rnd(4) + (state.round >= 10 ? 2 : 0);
-    let winner = 'tie';
-    let cardId = null;
-    if (bid > aiBid) {
-      winner = 'you';
-      cardId = state.auction.pool[selected];
-    } else if (aiBid > bid) {
-      winner = 'opponent';
-      cardId = state.auction.pool[aiPick];
+    if (cardIndex !== aiPick) {
+      finishAuction({
+        pool: au.pool,
+        yourCard: au.pool[cardIndex], yourPrice: auctionPrice(au.pool[cardIndex]),
+        oppCard: au.pool[aiPick], oppPrice: auctionPrice(au.pool[aiPick])
+      });
+      return;
     }
-    finishAuction({ winner: winner, cardId: cardId, bid: winner === 'you' ? bid : (winner === 'opponent' ? aiBid : 0), yourBid: bid, oppBid: aiBid });
+    // 同一张牌：进入实时竞价
+    enterAuctionBid(au.pool[cardIndex], Math.random() < 0.5 ? 'you' : 'opponent');
+  }
+
+  function aiAuctionPick(pool) {
+    // 30% 放弃；其余在可负担的牌中偏向高阶
+    if (Math.random() < 0.3) return -1;
+    const budget = 6 + Math.min(10, Math.round(state.round * 1.2));
+    const options = [];
+    pool.forEach(function (id, i) {
+      const p = auctionPrice(id);
+      if (p <= budget) options.push({ i: i, score: CARD_DB[id].tier * 10 + Math.random() * 8 - p });
+    });
+    if (!options.length) return -1;
+    options.sort(function (a, b) { return b.score - a.score; });
+    return options[0].i;
+  }
+
+  function enterAuctionBid(cardId, firstTurn) {
+    const au = state.auction;
+    if (!au) return;
+    stopAuctionTimers();
+    au.stage = 'bid';
+    au.bidCard = cardId;
+    au.currentPrice = auctionPrice(cardId);
+    au.highBidder = null;
+    au.turn = firstTurn;
+    au.deadline = Date.now() + 20000;
+    renderAuctionBid();
+    if (!au.online && au.turn === 'opponent') {
+      auctionTimer = setTimeout(aiAuctionBidStep, 900);
+    }
+  }
+
+  function auctionSecondsLeft() {
+    const au = state.auction;
+    if (!au || !au.deadline) return 0;
+    return Math.max(0, Math.ceil((au.deadline - Date.now()) / 1000));
+  }
+
+  function startAuctionCountdown() {
+    if (auctionCountdown) { clearInterval(auctionCountdown); auctionCountdown = null; }
+    auctionCountdown = setInterval(function () {
+      const au = state.auction;
+      if (!au || au.stage !== 'bid' || !au.deadline) {
+        if (auctionCountdown) { clearInterval(auctionCountdown); auctionCountdown = null; }
+        return;
+      }
+      const el = document.querySelector('#auctionCountdown');
+      if (el) el.textContent = auctionSecondsLeft() + 's';
+      if (auctionSecondsLeft() <= 0) {
+        if (auctionCountdown) { clearInterval(auctionCountdown); auctionCountdown = null; }
+        if (!au.online && au.turn === 'you') playerAuctionPass(true);
+      }
+    }, 500);
+  }
+
+  function renderAuctionBid() {
+    const au = state.auction;
+    if (!au) return;
+    const card = CARD_DB[au.bidCard];
+    const price = au.currentPrice;
+    const myTurn = au.turn === 'you';
+    const who = au.highBidder === 'you' ? '你' : (au.highBidder === 'opponent' ? '对手' : '暂无');
+    const can1 = state.gold >= price + 1;
+    const can5 = state.gold >= price + 5;
+    showModal(
+      '<div class="auction-head"><div><h2>实时竞价</h2>' +
+      '<div class="modal-sub">双方选中同一张牌，价高者得</div></div>' +
+      auctionGoldHTML() + '</div>' +
+      '<div class="auction-bid-card">' +
+      '<div class="auction-bid-art">' + artHTML(card, 'auction-art-inner') + '</div>' +
+      '<div><div class="auction-bid-name">' + card.name + '</div>' +
+      '<div class="auction-tier">' + card.tier + ' 阶 · 起拍价 🪙' + auctionPrice(au.bidCard) + '</div>' +
+      '<div class="auction-bid-price">🪙 <b>' + price + '</b> <span>当前最高</span></div>' +
+      '<div class="auction-bidder">最高出价：<b>' + who + '</b></div></div>' +
+      '</div>' +
+      '<div class="auction-turn' + (myTurn ? ' mine' : '') + '">' +
+      (myTurn ? '轮到你出价 ' : '等待对手出价 ') +
+      '<span id="auctionCountdown">' + auctionSecondsLeft() + 's</span></div>' +
+      '<div class="auction-actions">' +
+      '<button class="btn btn-ghost" id="auctionRaise1"' + (myTurn && can1 ? '' : ' disabled') + '>加 1 金</button>' +
+      '<button class="btn btn-gold" id="auctionRaise5"' + (myTurn && can5 ? '' : ' disabled') + '>加 5 金</button>' +
+      '<button class="btn btn-primary" id="auctionBidPass"' + (myTurn ? '' : ' disabled') + '>放弃</button>' +
+      '</div>' +
+      '<div class="auction-wait">出价会立即显示给对手；放弃后对方以当前价成交</div>',
+      { dismissible: false }
+    );
+    const r1 = $('#auctionRaise1');
+    const r5 = $('#auctionRaise5');
+    const pass = $('#auctionBidPass');
+    if (r1) r1.addEventListener('click', function () { playerAuctionRaise(1); });
+    if (r5) r5.addEventListener('click', function () { playerAuctionRaise(5); });
+    if (pass) pass.addEventListener('click', function () { playerAuctionPass(false); });
+    if (au.deadline) startAuctionCountdown();
+  }
+
+  function playerAuctionRaise(delta) {
+    const au = state.auction;
+    if (!au || au.stage !== 'bid' || au.turn !== 'you') return;
+    const newPrice = au.currentPrice + delta;
+    if (newPrice > state.gold) { toast('金币不足，最多只能出到 ' + state.gold + ' 金'); return; }
+    if (au.online) {
+      if (!sendOnline({ type: 'auctionRaise', round: state.round, price: newPrice })) {
+        toast('联机已断开');
+        return;
+      }
+      au.turn = 'opponent';
+      renderAuctionBid();
+      return;
+    }
+    au.currentPrice = newPrice;
+    au.highBidder = 'you';
+    au.turn = 'opponent';
+    au.deadline = Date.now() + 20000;
+    renderAuctionBid();
+    stopAuctionTimers();
+    auctionTimer = setTimeout(aiAuctionBidStep, 750 + rnd(500));
+  }
+
+  function playerAuctionPass(auto) {
+    const au = state.auction;
+    if (!au || au.stage !== 'bid' || au.turn !== 'you') return;
+    if (au.online) {
+      if (!sendOnline({ type: 'auctionPass', round: state.round })) { toast('联机已断开'); return; }
+      au.turn = null;
+      renderAuctionBid();
+      return;
+    }
+    stopAuctionTimers();
+    finishAuction({
+      pool: au.pool,
+      yourCard: null, yourPrice: 0,
+      oppCard: au.bidCard,
+      oppPrice: au.currentPrice,
+      bidCard: au.bidCard,
+      bidWinner: 'opponent',
+      bidPrice: au.currentPrice
+    });
+    if (auto) toast('出价超时，已自动放弃');
+  }
+
+  function aiAuctionBidStep() {
+    const au = state.auction;
+    if (!au || au.stage !== 'bid' || au.turn !== 'opponent') return;
+    const base = auctionPrice(au.bidCard);
+    const cap = Math.max(base + 1, Math.min(base * 2, base + 2 + Math.floor(state.round / 2)));
+    const wantRaise = au.currentPrice < cap && Math.random() < 0.72;
+    if (!wantRaise || au.currentPrice >= cap) {
+      // AI 放弃：你以当前价成交（若无人出价，则以起拍价成交）
+      stopAuctionTimers();
+      finishAuction({
+        pool: au.pool,
+        yourCard: au.bidCard,
+        yourPrice: au.currentPrice,
+        oppCard: null, oppPrice: 0,
+        bidCard: au.bidCard,
+        bidWinner: 'you',
+        bidPrice: au.currentPrice
+      });
+      return;
+    }
+    const step = (au.currentPrice + 5 <= cap && Math.random() < 0.3) ? 5 : 1;
+    const newPrice = Math.min(cap, au.currentPrice + step);
+    if (newPrice <= au.currentPrice) {
+      stopAuctionTimers();
+      finishAuction({
+        pool: au.pool, yourCard: au.bidCard, yourPrice: au.currentPrice,
+        oppCard: null, oppPrice: 0,
+        bidCard: au.bidCard, bidWinner: 'you', bidPrice: au.currentPrice
+      });
+      return;
+    }
+    au.currentPrice = newPrice;
+    au.highBidder = 'opponent';
+    au.turn = 'you';
+    au.deadline = Date.now() + 20000;
+    renderAuctionBid();
+  }
+
+  function applyAuctionUpdate(msg) {
+    const au = state.auction;
+    if (!au || !au.online) return;
+    if (msg.round != null && msg.round !== state.round) return;
+    if (msg.phase === 'bid') {
+      au.stage = 'bid';
+      au.submitted = true;
+      au.bidCard = msg.cardId;
+      au.currentPrice = Number(msg.currentPrice) || auctionPrice(msg.cardId);
+      au.highBidder = msg.highBidder == null ? null : (msg.highBidder === state.you ? 'you' : 'opponent');
+      au.turn = msg.turn == null ? null : (msg.turn === state.you ? 'you' : 'opponent');
+      au.deadline = Date.now() + Math.max(1, Number(msg.secondsLeft) || 20) * 1000;
+      renderAuctionBid();
+      return;
+    }
+    if (msg.phase === 'select') {
+      au.stage = 'select';
+      if (au.submitted) renderAuctionWaiting();
+      else renderAuctionSelect();
+    }
   }
 
   function finishAuction(res) {
     if (!state || !state.auction) return;
-    const cardId = res.cardId || null;
-    const def = cardId ? CARD_DB[cardId] : null;
-    let line = '';
-    if (res.winner === 'you' && cardId) {
+    stopAuctionTimers();
+    res = res || {};
+    const yourCard = res.yourCard || null;
+    const oppCard = res.oppCard || null;
+    const yourDef = yourCard ? CARD_DB[yourCard] : null;
+    const oppDef = oppCard ? CARD_DB[oppCard] : null;
+    const lines = [];
+    if (yourCard) {
       if (state.inv.length >= INV_LIMIT) {
-        line = '手牌已满，本次拍卖金币已退回。';
+        lines.push('手牌已满，未能带走「' + yourDef.name + '」（金币不扣除）');
       } else {
-        state.gold = Math.max(0, state.gold - (res.bid || 0));
-        addCardToInv(cardId);
-        line = '你以 ' + (res.bid || 0) + ' 金币拍得「' + def.name + '」，已放入手牌。';
+        const cost = Math.max(0, Number(res.yourPrice) || 0);
+        state.gold = Math.max(0, state.gold - cost);
+        addCardToInv(yourCard);
+        lines.push('你以 ' + cost + ' 金币获得「' + yourDef.name + '」，已放入手牌。');
       }
-    } else if (res.winner === 'opponent') {
-      const name = def ? '「' + def.name + '」' : '一张卡牌';
-      if (state.mode !== 'online' && cardId) state.aiAuctionCards.push(cardId);
-      line = '对手以 ' + (res.bid || 0) + ' 金币拍得' + name + '。';
-    } else {
-      line = '双方出价相同或均未出价，本场流拍。';
     }
-    const art = def ? '<div class="auction-result-art">' + artHTML(def, 'auction-art-inner') + '</div>' : '';
+    if (oppCard) {
+      if (state.mode !== 'online') state.aiAuctionCards.push(oppCard);
+      lines.push('对手以 ' + (Number(res.oppPrice) || 0) + ' 金币获得「' + oppDef.name + '」。');
+    }
+    if (!yourCard && !oppCard) lines.push('双方都放弃了本次拍卖，无人成交。');
+    if (res.bidCard && res.bidWinner) {
+      const bd = CARD_DB[res.bidCard];
+      if (res.bidWinner === 'you' && yourCard) {
+        lines.push('实时竞价：你以 ' + (res.bidPrice || 0) + ' 金币压过对手，成功拍得「' + bd.name + '」。');
+      } else if (res.bidWinner === 'opponent' && oppCard) {
+        lines.push('实时竞价：对手以 ' + (res.bidPrice || 0) + ' 金币拍得「' + bd.name + '」。');
+      }
+    }
+    const arts = [];
+    if (yourDef) {
+      arts.push('<div class="auction-result-cell"><div class="auction-result-tag">你</div>' +
+        '<div class="auction-result-art">' + artHTML(yourDef, 'auction-art-inner') + '</div>' +
+        '<div class="auction-result-name">' + yourDef.name + '</div></div>');
+    }
+    if (oppDef) {
+      arts.push('<div class="auction-result-cell opp"><div class="auction-result-tag">对手</div>' +
+        '<div class="auction-result-art">' + artHTML(oppDef, 'auction-art-inner') + '</div>' +
+        '<div class="auction-result-name">' + oppDef.name + '</div></div>');
+    }
     showModal(
       '<div class="auction-result-head">' +
-      (def && res.winner === 'you' ? '<div class="auction-win">竞拍成功</div>' : '') +
-      '<h2>拍卖结果</h2><div class="modal-sub">' + line + '</div>' +
-      '<div class="auction-reveal">你出价 ' + (res.yourBid || 0) + ' · 对手出价 ' + (res.oppBid || 0) + '</div>' +
-      art +
-      '</div>' +
+      (yourDef ? '<div class="auction-win">竞拍结束</div>' : '') +
+      '<h2>拍卖结果</h2></div>' +
+      '<div class="auction-result-lines">' + lines.map(function (t) { return '<div>' + t + '</div>'; }).join('') + '</div>' +
+      (arts.length ? '<div class="auction-result-row">' + arts.join('') + '</div>' : '') +
+      (res.bidCard && res.bidWinner ? '<div class="auction-reveal">最终成交价 ' + (res.bidPrice || 0) + ' 金币</div>' : '') +
       '<button class="btn btn-primary big-btn" data-auction-continue>继续整备</button>',
       { dismissible: false }
     );
@@ -3379,6 +3758,8 @@
       trinkets: state.trinkets,
       doubleUid: state.drumUid,
       doubleDmg: state.hexDoubleDmg,
+      hexDiceMin: state.hexDiceMin, hexArrow: state.hexArrow,
+      hexDaggerHits: state.hexDaggerHits, hexLowTier: state.hexLowTier,
       gold: state.gold, heroId: state.heroId, heroDiceMax: state.heroDiceMax,
       hp: state.hp, oppHp: state.ai.hp
     });
@@ -4149,8 +4530,11 @@
       onlineStatus('已提交，等待对手...');
     } else if (msg.type === 'roundResult') {
       applyOnlineResult(msg);
+    } else if (msg.type === 'auctionUpdate') {
+      if (state && state.auction && state.auction.online) applyAuctionUpdate(msg);
+      else if (state) state.pendingAuctionUpdate = msg;
     } else if (msg.type === 'auctionResult') {
-      if (state && state.auction) finishAuction(msg);
+      if (state && state.auction && (msg.round == null || msg.round === state.round)) finishAuction(msg);
       else if (state) state.pendingAuctionResult = msg;
     } else if (msg.type === 'kingWin') {
       showKingWinResult(msg);
@@ -4209,6 +4593,8 @@
       trinkets: state.trinkets,
       doubleUid: state.drumUid,
       doubleDmg: state.hexDoubleDmg,
+      hexDiceMin: state.hexDiceMin, hexArrow: state.hexArrow,
+      hexDaggerHits: state.hexDaggerHits, hexLowTier: state.hexLowTier,
       gold: state.gold, heroId: state.heroId, heroDiceMax: state.heroDiceMax,
       hp: state.hp, oppHp: state.oppHp || MAX_HP
     });
@@ -4286,6 +4672,8 @@
     }
     const pv = computeBoardScore(state.board, state.unlocked, {
       hexMelee: state.hexMelee, preview: true, doubleDmg: state.hexDoubleDmg,
+      hexDiceMin: state.hexDiceMin, hexArrow: state.hexArrow,
+      hexDaggerHits: state.hexDaggerHits, hexLowTier: state.hexLowTier,
       gold: state.gold, heroId: state.heroId, heroDiceMax: state.heroDiceMax,
       hp: state.hp, oppHp: state.oppHp || MAX_HP
     });

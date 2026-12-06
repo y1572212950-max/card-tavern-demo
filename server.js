@@ -144,56 +144,197 @@ function pickDisabled(attacker, target) {
   return picked;
 }
 
-// 3 阶以上可拍卖卡牌
-const AUCTION_CARD_IDS = [
-  'fire_arrow', 'fan', 'square_shield', 'lucky_dice', 'crossbow', 'guandao',
-  'shadow_dagger', 'catapult', 'hammer', 'serpent_spear', 'twin_swords', 'halberd',
-  'ice_arrow', 'yangyouji', 'poison_dagger', 'explosive_dice', 'revolver', 'magazine',
-  'gatling', 'sniper', 'super_dice', 'banner', 'drum', 'grenade', 'flashbang',
-  'frost_staff', 'scope', 'moneybag', 'sickle',
-  'sleeve_dagger', 'whetstone', 'quiver', 'ammo_box', 'long_halberd', 'loaded_dice',
-  'bounty_hunter', 'abacus', 'hand_cannon', 'empty_fort', 'black_market',
-  'lone_hero', 'battle_array', 'dagger_master', 'arrow_rain', 'double_barrel',
-  'flail', 'piercing_arrow', 'merchant_guild', 'gem_cutter', 'dice_fate',
-  'all_out', 'wedge', 'last_stand', 'shadow_strike', 'gem_resonance',
-  'dice_god', 'arsenal'
+// 可拍卖卡牌：起拍价 = 商店原价
+const AUCTION_CARDS = [
+  { id: 'fire_arrow', price: 3 }, { id: 'fan', price: 3 }, { id: 'square_shield', price: 3 },
+  { id: 'lucky_dice', price: 1 }, { id: 'crossbow', price: 3 }, { id: 'guandao', price: 3 },
+  { id: 'shadow_dagger', price: 4 }, { id: 'catapult', price: 4 }, { id: 'hammer', price: 3 },
+  { id: 'serpent_spear', price: 4 }, { id: 'twin_swords', price: 4 }, { id: 'halberd', price: 4 },
+  { id: 'ice_arrow', price: 3 }, { id: 'yangyouji', price: 5 }, { id: 'poison_dagger', price: 4 },
+  { id: 'explosive_dice', price: 4 }, { id: 'revolver', price: 5 }, { id: 'magazine', price: 4 },
+  { id: 'gatling', price: 10 }, { id: 'sniper', price: 8 }, { id: 'super_dice', price: 7 },
+  { id: 'banner', price: 10 }, { id: 'drum', price: 8 }, { id: 'grenade', price: 6 },
+  { id: 'flashbang', price: 6 }, { id: 'frost_staff', price: 10 }, { id: 'scope', price: 5 },
+  { id: 'moneybag', price: 3 }, { id: 'sickle', price: 5 }, { id: 'sleeve_dagger', price: 2 },
+  { id: 'whetstone', price: 2 }, { id: 'quiver', price: 2 }, { id: 'ammo_box', price: 2 },
+  { id: 'long_halberd', price: 3 }, { id: 'loaded_dice', price: 2 }, { id: 'bounty_hunter', price: 3 },
+  { id: 'abacus', price: 3 }, { id: 'hand_cannon', price: 3 }, { id: 'empty_fort', price: 2 },
+  { id: 'black_market', price: 2 }, { id: 'lone_hero', price: 4 }, { id: 'battle_array', price: 4 },
+  { id: 'dagger_master', price: 5 }, { id: 'arrow_rain', price: 5 }, { id: 'double_barrel', price: 5 },
+  { id: 'flail', price: 5 }, { id: 'piercing_arrow', price: 4 }, { id: 'merchant_guild', price: 5 },
+  { id: 'gem_cutter', price: 5 }, { id: 'dice_fate', price: 4 }, { id: 'all_out', price: 5 },
+  { id: 'wedge', price: 4 }, { id: 'last_stand', price: 4 }, { id: 'shadow_strike', price: 5 },
+  { id: 'gem_resonance', price: 5 }, { id: 'dice_god', price: 7 }, { id: 'arsenal', price: 8 },
+  { id: 'overlord_spear', price: 9 }
 ];
 
 function auctionPool() {
-  const pool = AUCTION_CARD_IDS.slice();
+  const pool = AUCTION_CARDS.slice();
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     const t = pool[i]; pool[i] = pool[j]; pool[j] = t;
   }
-  return pool.slice(0, 6);
+  return pool.slice(0, 6).map(function (c) { return c.id; });
 }
 
-function resolveAuction(room) {
-  if (!room || !room.auction) return;
+function auctionCardPrice(cardId) {
+  for (const c of AUCTION_CARDS) if (c.id === cardId) return c.price;
+  return 1;
+}
+
+function clearAuctionTimer(room) {
+  if (room && room.auction && room.auction.timer) {
+    clearTimeout(room.auction.timer);
+    room.auction.timer = null;
+  }
+}
+
+function auctionSetTimer(room, ms, fn) {
   const au = room.auction;
-  room.auction = null;
-  if (au.timer) clearTimeout(au.timer);
-  const b0 = au.bids[0];
-  const b1 = au.bids[1];
-  const bid0 = b0 ? b0.bid : 0;
-  const bid1 = b1 ? b1.bid : 0;
-  let winner = null;
-  if (bid0 > bid1) winner = 0;
-  else if (bid1 > bid0) winner = 1;
-  const pick = winner === 0 ? b0 : (winner === 1 ? b1 : null);
-  const cardId = pick ? (au.pool[pick.cardIndex] || null) : null;
+  if (!au) return;
+  clearAuctionTimer(room);
+  au.timer = setTimeout(fn, ms);
+}
+
+function auctionBroadcastSelect(room) {
+  const au = room.auction;
+  if (!au) return;
   room.players.forEach((p, i) => {
-    const won = winner === i;
     send(p.ws, {
-      type: 'auctionResult',
-      round: au.round,
-      winner: winner == null ? 'tie' : (won ? 'you' : 'opponent'),
-      cardId: cardId,
-      bid: winner == null ? 0 : (winner === 0 ? bid0 : bid1),
-      yourBid: i === 0 ? bid0 : bid1,
-      oppBid: i === 0 ? bid1 : bid0
+      type: 'auctionUpdate', phase: 'select', round: au.round, pool: au.pool,
+      youSelected: au.selections[i] != null,
+      oppSelected: au.selections[1 - i] != null,
+      secondsLeft: 30
     });
   });
+}
+
+function auctionBroadcastBid(room) {
+  const au = room.auction;
+  if (!au) return;
+  room.players.forEach((p, i) => {
+    send(p.ws, {
+      type: 'auctionUpdate', phase: 'bid', round: au.round, pool: au.pool,
+      cardId: au.cardId, currentPrice: au.currentPrice,
+      highBidder: au.highBidder, turn: au.turn, secondsLeft: 20
+    });
+  });
+}
+
+function auctionFinishDeals(room, deals) {
+  const au = room.auction;
+  if (!au) return;
+  clearAuctionTimer(room);
+  const pool = au.pool;
+  const round = au.round;
+  room.auction = null;
+  room.players.forEach((p, i) => {
+    const mine = deals.find(d => d.who === i);
+    const other = deals.find(d => d.who !== i);
+    send(p.ws, {
+      type: 'auctionResult', round: round, pool: pool,
+      yourCard: mine ? pool[mine.cardIndex] : null,
+      yourPrice: mine ? mine.price : 0,
+      oppCard: other ? pool[other.cardIndex] : null,
+      oppPrice: other ? other.price : 0,
+      bidCard: null, bidWinner: null, bidPrice: 0
+    });
+  });
+}
+
+function auctionFinishBid(room, winner, price) {
+  const au = room.auction;
+  if (!au) return;
+  clearAuctionTimer(room);
+  const pool = au.pool;
+  const round = au.round;
+  const cardId = au.cardId;
+  room.auction = null;
+  room.players.forEach((p, i) => {
+    const won = i === winner;
+    send(p.ws, {
+      type: 'auctionResult', round: round, pool: pool,
+      yourCard: won ? cardId : null,
+      yourPrice: won ? price : 0,
+      oppCard: won ? null : cardId,
+      oppPrice: won ? 0 : price,
+      bidCard: cardId,
+      bidWinner: won ? 'you' : 'opponent',
+      bidPrice: price
+    });
+  });
+}
+
+function auctionStartBidding(room, cardIndex) {
+  const au = room.auction;
+  if (!au) return;
+  au.phase = 'bid';
+  au.cardId = au.pool[cardIndex];
+  au.currentPrice = auctionCardPrice(au.cardId);
+  au.highBidder = null;
+  au.turn = Math.random() < 0.5 ? 0 : 1;
+  auctionBroadcastBid(room);
+  auctionSetTimer(room, 20000, function () { auctionAutoPass(room); });
+}
+
+function auctionResolveSelect(room) {
+  const au = room.auction;
+  if (!au) return;
+  const a = au.selections[0];
+  const b = au.selections[1];
+  if (a == null || b == null) return;
+  if (a < 0 && b < 0) {
+    auctionFinishDeals(room, []);
+    return;
+  }
+  if (a < 0 || b < 0) {
+    const who = a < 0 ? 1 : 0;
+    const idx = who === 0 ? a : b;
+    auctionFinishDeals(room, [{ who: who, cardIndex: idx, price: auctionCardPrice(au.pool[idx]) }]);
+    return;
+  }
+  if (a !== b) {
+    auctionFinishDeals(room, [
+      { who: 0, cardIndex: a, price: auctionCardPrice(au.pool[a]) },
+      { who: 1, cardIndex: b, price: auctionCardPrice(au.pool[b]) }
+    ]);
+    return;
+  }
+  auctionStartBidding(room, a);
+}
+
+function auctionAutoPass(room) {
+  const au = room.auction;
+  if (!au) return;
+  if (au.phase === 'select') {
+    // 选牌超时按放弃处理
+    for (let i = 0; i < 2; i++) if (au.selections[i] == null) au.selections[i] = -1;
+    auctionResolveSelect(room);
+    return;
+  }
+  if (au.phase === 'bid') {
+    const loser = au.turn;
+    const winner = au.highBidder != null ? au.highBidder : 1 - loser;
+    auctionFinishBid(room, winner, au.currentPrice);
+  }
+}
+
+function auctionStart(room) {
+  clearAuctionTimer(room);
+  const au = {
+    round: room.round + 1,
+    pool: auctionPool(),
+    phase: 'select',
+    selections: [null, null],
+    currentPrice: 0,
+    highBidder: null,
+    turn: null,
+    cardId: null,
+    timer: null
+  };
+  room.auction = au;
+  auctionSetTimer(room, 30000, function () { auctionAutoPass(room); });
+  return { round: au.round, pool: au.pool };
 }
 
 function resolveRoom(room) {
@@ -258,11 +399,7 @@ function resolveRoom(room) {
   // 下一回合是第 5/10 回合时，开启拍卖会
   let nextAuction = null;
   if (!gameOver && (room.round + 1 === 5 || room.round + 1 === 10)) {
-    if (room.auction && room.auction.timer) clearTimeout(room.auction.timer);
-    const au = { round: room.round + 1, pool: auctionPool(), bids: [null, null], timer: null };
-    au.timer = setTimeout(function () { resolveAuction(room); }, 45000);
-    room.auction = au;
-    nextAuction = { round: au.round, pool: au.pool };
+    nextAuction = auctionStart(room);
   }
 
   const makeResult = (i) => {
@@ -377,15 +514,45 @@ function handleMessage(ws, msg) {
     return;
   }
 
-  // 拍卖出价
-  if (msg.type === 'auctionBid') {
-    if (!room.auction) return;
-    if (Number(msg.round) !== room.auction.round) return;
-    if (room.auction.bids[idx]) return;
-    const cardIndex = Math.max(0, Math.min(5, Math.floor(Number(msg.cardIndex) || 0)));
-    const bid = Math.max(0, Math.min(999, Math.floor(Number(msg.bid) || 0)));
-    room.auction.bids[idx] = { cardIndex: cardIndex, bid: bid };
-    if (room.auction.bids[0] && room.auction.bids[1]) resolveAuction(room);
+  // 拍卖：选牌
+  if (msg.type === 'auctionSelect') {
+    const au = room.auction;
+    if (!au || au.phase !== 'select') return;
+    if (Number(msg.round) !== au.round) return;
+    if (au.selections[idx] != null) return;
+    let cardIndex = Math.floor(Number(msg.cardIndex));
+    if (!Number.isFinite(cardIndex)) return;
+    cardIndex = Math.max(-1, Math.min(5, cardIndex));
+    au.selections[idx] = cardIndex;
+    auctionBroadcastSelect(room);
+    if (au.selections[0] != null && au.selections[1] != null) auctionResolveSelect(room);
+    return;
+  }
+
+  // 拍卖：实时加价
+  if (msg.type === 'auctionRaise') {
+    const au = room.auction;
+    if (!au || au.phase !== 'bid') return;
+    if (Number(msg.round) !== au.round) return;
+    if (au.turn !== idx) return;
+    const price = Math.floor(Number(msg.price) || 0);
+    if (price <= au.currentPrice || price > 999) return;
+    au.currentPrice = price;
+    au.highBidder = idx;
+    au.turn = 1 - idx;
+    auctionBroadcastBid(room);
+    auctionSetTimer(room, 20000, function () { auctionAutoPass(room); });
+    return;
+  }
+
+  // 拍卖：放弃
+  if (msg.type === 'auctionPass') {
+    const au = room.auction;
+    if (!au || au.phase !== 'bid') return;
+    if (Number(msg.round) !== au.round) return;
+    if (au.turn !== idx) return;
+    const winner = au.highBidder != null ? au.highBidder : 1 - idx;
+    auctionFinishBid(room, winner, au.currentPrice);
     return;
   }
 

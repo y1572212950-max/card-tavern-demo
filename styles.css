@@ -1994,6 +1994,31 @@ body{display:block;background:#04050a;}
 .auction-reveal{font-size:8px;color:#8b93a3;margin-top:3px;}
 .auction-result-art{position:relative;width:54px;height:54px;margin:8px auto 0;overflow:hidden;border-radius:8px;}
 .auction-result-art .art{position:absolute;inset:0;width:100%;height:100%;border-radius:8px;}
+.auction-card.unaffordable{opacity:.4;filter:grayscale(.7);cursor:not-allowed;}
+.auction-price{color:#e6c98d;font-weight:800;}
+.auction-select-bar{display:flex;gap:6px;margin-top:7px;}
+.auction-select-bar .btn{flex:1;height:30px;font-size:10px;border-radius:8px;}
+.auction-bid-card{
+  display:flex;gap:9px;align-items:center;padding:7px;border-radius:9px;
+  background:#0d1015;border:1px solid rgba(255,255,255,.07);
+}
+.auction-bid-art{position:relative;width:56px;height:56px;flex:0 0 56px;border-radius:7px;overflow:hidden;}
+.auction-bid-art .art{position:absolute;inset:0;width:100%;height:100%;border-radius:7px;}
+.auction-bid-name{font-size:12px;font-weight:800;}
+.auction-bid-price{font-size:16px;color:#f2c879;font-variant-numeric:tabular-nums;margin-top:2px;}
+.auction-bid-price span{font-size:8px;color:#8b93a3;font-weight:400;margin-left:3px;}
+.auction-bidder{font-size:9px;color:#b9c1d0;margin-top:2px;}
+.auction-turn{text-align:center;font-size:10px;color:#8b93a3;margin:8px 0 5px;}
+.auction-turn.mine{color:#f2c879;}
+.auction-turn span{font-variant-numeric:tabular-nums;margin-left:4px;}
+.auction-actions{display:flex;gap:6px;}
+.auction-actions .btn{flex:1;height:30px;font-size:10px;border-radius:8px;}
+.auction-result-lines{font-size:10px;line-height:1.55;color:#c8cddb;margin-top:6px;text-align:left;}
+.auction-result-row{display:flex;justify-content:center;gap:16px;margin-top:9px;}
+.auction-result-cell{text-align:center;}
+.auction-result-cell.opp .auction-result-tag{color:#ef8f8f;}
+.auction-result-tag{font-size:8px;color:#8b93a3;margin-bottom:2px;}
+.auction-result-name{font-size:9px;color:#dfe3ec;margin-top:2px;}
 
 
 
