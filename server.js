@@ -158,6 +158,8 @@ const AUCTION_CARDS = [
   { id: 'flashbang', price: 6 }, { id: 'frost_staff', price: 10 }, { id: 'scope', price: 5 },
   { id: 'moneybag', price: 3 }, { id: 'sickle', price: 5 }, { id: 'sleeve_dagger', price: 2 },
   { id: 'whetstone', price: 2 }, { id: 'quiver', price: 2 }, { id: 'ammo_box', price: 2 },
+  { id: 'powder_flask', price: 2 }, { id: 'element_crucible', price: 3 },
+  { id: 'ranged_pouch', price: 3 }, { id: 'shield_bash', price: 3 },
   { id: 'long_halberd', price: 3 }, { id: 'loaded_dice', price: 2 }, { id: 'bounty_hunter', price: 3 },
   { id: 'abacus', price: 3 }, { id: 'hand_cannon', price: 3 }, { id: 'empty_fort', price: 2 },
   { id: 'black_market', price: 2 }, { id: 'lone_hero', price: 4 }, { id: 'battle_array', price: 4 },
@@ -555,6 +557,18 @@ function handleMessage(ws, msg) {
     if (au.turn !== idx) return;
     const winner = au.highBidder != null ? au.highBidder : 1 - idx;
     auctionFinishBid(room, winner, au.currentPrice);
+    return;
+  }
+
+  // 取消准备：在对手提交前允许撤回本回合的提交
+  if (msg.type === 'unsubmit') {
+    if (!player.submitted || room.ended) return;
+    // 双方都已提交时回合马上结算，不能再撤回
+    if (room.players.every(p => p.submitted)) return;
+    player.submitted = false;
+    send(ws, { type: 'unsubmitted', round: room.round });
+    const other = room.players[1 - idx];
+    if (other) send(other.ws, { type: 'opponentUnready' });
     return;
   }
 

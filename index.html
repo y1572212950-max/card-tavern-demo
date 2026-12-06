@@ -41,7 +41,7 @@
       <button id="startRulesBtn" class="btn btn-ghost">规则说明</button>
       <button id="startGalleryBtn" class="btn btn-ghost">卡牌图鉴</button>
     </div>
-    <div class="start-foot">DEMO v1.10.8 · 横屏酒馆 UI</div>
+    <div class="start-foot">DEMO v1.10.9 · 横屏酒馆 UI</div>
   </div>
 </section>
 
@@ -86,9 +86,10 @@
     <!-- 玩家棋盘 -->
     <section class="player-panel">
       <div class="panel-head">
-        <div class="panel-title"><img class="mini-avatar" src="assets/anime_hero.jpg" alt="" onerror="this.style.display='none'">我的组牌栏 <span class="muted" id="slotCount">9 格</span></div>
+        <div class="panel-title"><img class="mini-avatar" src="assets/anime_hero.jpg" alt="" onerror="this.style.display='none'">我的组牌栏 <span class="muted" id="slotCount">9 格</span><button class="hero-mini hidden" id="heroInfoBtn" title="查看棋手技能"></button></div>
         <div class="score-preview">预计得分 <b id="scorePreview">0</b></div>
       </div>
+      <div class="hero-skill-line hidden" id="heroSkillLine"></div>
       <div class="board-wrap" id="boardWrap"></div>
       <div class="hint-line" id="hintText">拖动手牌到组牌栏 · 拖到同名卡牌可合成 · 拖回手牌收回</div>
     </section>

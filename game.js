@@ -93,7 +93,7 @@
     },
 
     dagger: {
-      name: '匕首', tier: 2, w: 2, h: 2, price: 2, icon: '🔪',
+      name: '匕首', tier: 2, w: 1, h: 2, price: 2, icon: '🔪',
       dmg: 3, hits: 3, melee: true,
       desc: '近战武器。造成 3×3 点伤害（攻击 3 次）。'
     },
@@ -147,6 +147,12 @@
       special: 'firearm', ammo: 3, bulletDmg: 5,
       stat: '3 发 × 5 伤害',
       desc: '火器。初始 3 发备弹，每发 5 点伤害；不受任何增伤效果影响。军火商开局专属。'
+    },
+    powder_flask: {
+      name: '火药罐', tier: 2, w: 1, h: 1, price: 2, icon: '🧨', iconArt: true,
+      special: 'ammo_box', ammoBonus: 4,
+      stat: '相邻火器 +4 备弹',
+      desc: '火器配件。为相邻的一个火器增加 4 发备弹（金色 +8）；本身不造成伤害。'
     },
     poison_arrow: {
       name: '毒箭', tier: 2, w: 1, h: 1, price: 2, icon: '☠️', iconArt: true,
@@ -247,6 +253,18 @@
       stat: '相邻火器 +8 备弹',
       desc: '火器配件。为相邻的一个火器增加 8 发备弹（加算，不受弹鼓倍率影响）。'
     },
+    element_crucible: {
+      name: '元素坩埚', tier: 3, w: 1, h: 1, price: 3, icon: '⚗️', iconArt: true,
+      special: 'element_forge',
+      stat: '元素武器每段 +2',
+      desc: '辅助装备。所有带元素（燃烧 / 毒素 / 寒冰）的武器每段伤害 +2；金色坩埚 +4，可叠加。'
+    },
+    ranged_pouch: {
+      name: '镖囊', tier: 3, w: 1, h: 1, price: 3, icon: '👝', iconArt: true,
+      special: 'ranged_bag',
+      stat: '相邻远程每段 +2',
+      desc: '辅助装备。相邻的远程武器（飞刀、火油瓶、投石车等）每段伤害 +2；金色镖囊 +4。'
+    },
     long_halberd: {
       name: '长戟', tier: 3, w: 1, h: 3, price: 3, icon: '🔱', iconArt: true,
       dmg: 10, hits: 2, melee: true, adjHammerHit: 1,
@@ -288,6 +306,12 @@
       special: 'empty_fort',
       stat: '没有其他近战时 +5 护盾',
       desc: '防御装备。若装备区没有其他近战武器，战斗时获得 5 点护盾。'
+    },
+    shield_bash: {
+      name: '盾击', tier: 3, w: 1, h: 2, price: 3, icon: '🔰', iconArt: true,
+      dmg: 8, hits: 1, melee: true, special: 'shield_bash', shield: 2,
+      stat: '伤害 8 · 护盾 2',
+      desc: '近战武器。造成 8 点伤害，同时为棋手提供 2 点护盾；金色卡伤害与护盾翻倍。'
     },
     black_market: {
       name: '黑市藏品', tier: 3, w: 1, h: 1, price: 2, icon: '💼', iconArt: true,
@@ -713,12 +737,14 @@
   const HERO_DB = {
     hunter: {
       name: '猎人', icon: '🏹', tag: 'arrow',
+      skill: '开局弓 + 1 木箭 · 主动：获得 2 支木箭',
       desc: '开局获得弓和 1 支木箭；箭类许愿 +20%。主动：获得 2 支木箭。',
       start: function () { addCardToInv('bow'); addCardToInv('arrow'); },
       active: function () { addCardToInv('arrow'); addCardToInv('arrow'); }
     },
     blacksmith: {
       name: '铁匠', icon: '🔨', tag: 'melee',
+      skill: '开局短剑 · 合成 +1 金 · 主动：复制一张手牌',
       desc: '开局获得一把短剑；每次合成额外 +1 金币；近战许愿 +20%。主动：复制一张随机手牌。',
       start: function () { addCardToInv('short_sword'); },
       active: function (s) {
@@ -729,24 +755,28 @@
     },
     gunsmith: {
       name: '军火商', icon: '🔫', tag: 'firearm',
+      skill: '开局旧左轮 3×5 · 主动：获得一个弹匣',
       desc: '开局获得旧左轮（3 发 × 5）；火器许愿 +20%。主动：获得一个弹匣。',
       start: function () { addCardToInv('old_revolver'); },
       active: function () { addCardToInv('magazine'); }
     },
     gambler: {
       name: '赌徒', icon: '🎲', tag: 'dice',
+      skill: '开局 2 骰子 · 最小点 +1 · 主动：本回合骰子必最大',
       desc: '开局获得 2 个骰子；骰子最小点数 +1。主动：本回合骰子必定最大。',
       start: function () { addCardToInv('dice'); addCardToInv('dice'); },
       active: function (s) { s.heroDiceMax = true; }
     },
     merchant: {
       name: '商人', icon: '💰', tag: 'economy',
+      skill: '开局 +3 金 · 每回合 +1 金 · 主动：立即 +4 金',
       desc: '开局 +3 金币；每回合额外 +1 金币。主动：立即获得 4 金币。',
       start: function (s) { s.gold += 3; },
       active: function (s) { s.gold += 4; }
     },
     collector: {
       name: '收藏家', icon: '📚', tag: 'owned',
+      skill: '开局随机 1 阶卡 · 主动：获得当前等级随机卡',
       desc: '开局获得一张随机 1 阶卡；商店更容易出现你已拥有的卡；主动：获得一张当前等级的随机卡。',
       start: function () {
         // 避免开局随机到没有弓的箭、或没有箭的弓，导致起手完全用不了
@@ -761,15 +791,38 @@
     },
     assassin: {
       name: '刺客', icon: '🥷', tag: 'dagger',
+      skill: '开局匕首 · 主动：获得一个磨刀石',
       desc: '开局获得一把匕首；匕首许愿 +20%。主动：获得一个磨刀石。',
       start: function () { addCardToInv('dagger'); },
       active: function () { addCardToInv('whetstone'); }
     },
     geomancer: {
       name: '阵法师', icon: '🧙', tag: 'arrow',
+      skill: '开局飞刀 · 中排高地 · 主动：短弓 +2 金',
       desc: '开局获得一把飞刀；你的中间一排成为高地：该排武器每段 +2，火器每发 +1。主动：获得一张短弓和 2 金币。',
       start: function () { addCardToInv('throwing_knife'); },
       active: function (s) { addCardToInv('short_bow'); s.gold += 2; }
+    },
+    guardian: {
+      name: '盾卫', icon: '🛡️', tag: 'shield',
+      skill: '开局木盾 · 主动：获得一面圆盾',
+      desc: '开局获得一面木盾；防御类许愿 +20%。主动：获得一面圆盾。',
+      start: function () { addCardToInv('wood_shield'); },
+      active: function () { addCardToInv('shield'); }
+    },
+    alchemist: {
+      name: '炼金师', icon: '⚗️', tag: 'element',
+      skill: '开局火油瓶 · 主动：火油瓶 +2 金',
+      desc: '开局获得一个火油瓶；元素类许愿 +20%。主动：获得一个火油瓶和 2 金币。',
+      start: function () { addCardToInv('oil_flask'); },
+      active: function (s) { addCardToInv('oil_flask'); s.gold += 2; }
+    },
+    thrower: {
+      name: '镖师', icon: '🎯', tag: 'ranged',
+      skill: '开局飞刀 · 主动：获得 2 把飞刀',
+      desc: '开局获得一把飞刀；远程投掷类许愿 +20%。主动：获得 2 把飞刀。',
+      start: function () { addCardToInv('throwing_knife'); },
+      active: function () { addCardToInv('throwing_knife'); addCardToInv('throwing_knife'); }
     }
   };
   Object.keys(HERO_DB).forEach(function (id) { HERO_DB[id].id = id; });
@@ -780,6 +833,10 @@
     if (def.special === 'arrow') tags.push('arrow');
     if (def.special === 'firearm') tags.push('firearm');
     if (def.melee) tags.push('melee');
+    if (def.ranged) tags.push('ranged');
+    if (def.element) tags.push('element');
+    if (def.special === 'shield' || def.special === 'shield_bash' || def.special === 'guard_mirror' ||
+        def.special === 'teng_jia' || def.special === 'empty_fort') tags.push('shield');
     if (def.name.indexOf('匕首') >= 0 || def.special === 'sleeve_dagger' || def.special === 'shadow_strike') tags.push('dagger');
     if (def.name.indexOf('骰子') >= 0 || ['dice', 'luck', 'boomdice', 'superdice', 'loaded_dice', 'dice_fate', 'dice_god'].indexOf(def.special) >= 0) tags.push('dice');
     if (['grain', 'moneybag', 'merchant_guild', 'black_market'].indexOf(def.special) >= 0) tags.push('economy');
@@ -1089,6 +1146,12 @@
       return '伤害 ' + def.bulletDmg + '×' + ((def.ammo || 0) * (golden ? 2 : 1));
     }
     if (def.special === 'magazine') return '备弹+' + ((def.ammoBonus || 0) * (golden ? 2 : 1));
+    if (def.special === 'ammo_box') return '备弹+' + ((def.ammoBonus || 8) * (golden ? 2 : 1));
+    if (def.special === 'element_forge') return '元素每段+' + (2 * (golden ? 2 : 1));
+    if (def.special === 'ranged_bag') return '相邻远程+' + (2 * (golden ? 2 : 1));
+    if (def.special === 'shield_bash') {
+      return '伤害 ' + ((def.dmg || 0) * (golden ? 2 : 1)) + ' · 护盾 ' + ((def.shield || 0) * (golden ? 2 : 1));
+    }
     const dmg = (def.dmg || 0) * (golden ? 2 : 1);
     const hits = def.hits || 1;
     return '伤害 ' + (hits > 1 ? dmg + '×' + hits : dmg) +
@@ -1135,6 +1198,18 @@
     if (def.special === 'magazine') {
       return '备弹 +' + ((def.ammoBonus || 0) * (golden ? 2 : 1)) + '（相邻火器）';
     }
+    if (def.special === 'ammo_box') {
+      return '备弹 +' + ((def.ammoBonus || 8) * (golden ? 2 : 1)) + '（相邻火器）';
+    }
+    if (def.special === 'element_forge') {
+      return '元素武器每段 +' + (2 * (golden ? 2 : 1));
+    }
+    if (def.special === 'ranged_bag') {
+      return '相邻远程武器每段 +' + (2 * (golden ? 2 : 1));
+    }
+    if (def.special === 'shield_bash') {
+      return ((def.dmg || 0) * (golden ? 2 : 1)) + ' 伤害 · 护盾 ' + ((def.shield || 0) * (golden ? 2 : 1));
+    }
     if (def.special === 'shield') return '受伤 −' + (def.shield || 1) * (golden ? 2 : 1);
     if (def.special === 'arrow') return String((def.dmg || 0) * (golden ? 2 : 1));
     const dmg = (def.dmg || 0) * (golden ? 2 : 1);
@@ -1156,6 +1231,8 @@
     if (def.special === 'arrow') return '远程弹药';
     if (def.special === 'bow' || def.special === 'crossbow' || def.special === 'shortbow' || def.special === 'yangyouji') return '远程武器';
     if (def.special === 'shield') return '防御装备';
+    if (def.special === 'ammo_box') return '火器配件';
+    if (def.special === 'element_forge' || def.special === 'ranged_bag') return '辅助装备';
     if (def.special === 'blade' || def.special === 'twin') return '辅助武器';
     if (def.special === 'dice' || def.special === 'luck' || def.special === 'boomdice') return '投掷物';
     return '物品';
@@ -1337,6 +1414,8 @@
     let quiverBonus = 0;
     let ammoBoxBonus = 0;
     const ammoBoxFor = {};
+    let elementForgeBonus = 0;
+    const rangedBagFor = {};
     let arsenalBonus = 0;
     let loadedDiceMin = 0;
     let diceGodMin = 0;
@@ -1393,10 +1472,21 @@
           if (other.uid === card.uid) continue;
           const od = CARD_DB[other.cardId];
           if (od.special !== 'firearm' || !cardsAdjacent(card, other)) continue;
-          ammoBoxFor[other.uid] = (ammoBoxFor[other.uid] || 0) + 8 * g;
+          ammoBoxFor[other.uid] = (ammoBoxFor[other.uid] || 0) + (def.ammoBonus || 8) * g;
         }
       }
       if (def.special === 'arsenal') arsenalBonus += 0.5 * g;
+      // 元素坩埚：所有元素武器每段 +2
+      if (def.special === 'element_forge') elementForgeBonus += 2 * g;
+      // 镖囊：相邻远程武器每段 +2
+      if (def.special === 'ranged_bag') {
+        for (const other of cards) {
+          if (other.uid === card.uid) continue;
+          const od = CARD_DB[other.cardId];
+          if (!od.ranged || !cardsAdjacent(card, other)) continue;
+          rangedBagFor[other.uid] = (rangedBagFor[other.uid] || 0) + 2 * g;
+        }
+      }
       if (def.special === 'loaded_dice') loadedDiceMin += 2 * g;
       if (def.special === 'dice_god') { diceGodMin += 1 * g; diceGodMax += 2 * g; }
       if (def.special === 'dice_fate') hasDiceFate = true;
@@ -1555,6 +1645,7 @@
           def.special === 'banner' || def.special === 'drum' ||
           def.special === 'flashbang' || def.special === 'frost' ||
           def.special === 'scope' || def.special === 'guard_mirror' || def.special === 'teng_jia') continue;
+      if (def.special === 'shield_bash') shields += (def.shield || 0) * mult;
       if (def.special === 'shield') {
         shields += (def.shield || 1) * mult;
         continue;
@@ -1634,6 +1725,7 @@
         const convDmg = yyjLevel >= 3 ? 20 : (yyjLevel === 2 ? 15 : 0);
         if (convDmg > per) per = convDmg;
         const arrowElement = yyjLevel >= 3 ? 'ice' : (yyjLevel === 2 ? 'burn' : def.element);
+        if (arrowElement) per += elementForgeBonus;
         if (hexElement && arrowElement) per += 2;
         let hits = 1 + twinHits + gemHitsFor(card);
         if (def.adjBowHit && (adjacentToCard(card, 'bow') || adjacentToCard(card, 'short_bow'))) hits += def.adjBowHit;
@@ -1656,7 +1748,8 @@
         const atkBonus = gemAtkFor(card) + (adjMeleeBonus[card.uid] || 0);
         let per = def.dmg * mult + (def.melee && hexMelee ? 1 : 0) + blade + atkBonus +
           (def.melee ? meleeAuraBonus : 0) + (hexLowTier && def.tier <= 2 ? 1 : 0) +
-          (hexElement && def.element ? 2 : 0) + (onHighGround ? 2 : 0) + (def.melee ? handMelee : 0);
+          (hexElement && def.element ? 2 : 0) + (onHighGround ? 2 : 0) + (def.melee ? handMelee : 0) +
+          (def.element ? elementForgeBonus : 0) + (def.ranged ? (rangedBagFor[card.uid] || 0) : 0);
         // 战阵：至少 3 件近战时全体近战 +2；算盘：按金币加伤；锋矢阵：同排 +2；宝石共鸣：按宝石数加伤
         if (def.melee && meleeCount >= 3) per += battleArrayBonus;
         per += abacusBonus;
@@ -2349,6 +2442,8 @@
     els.recallAllBtn = $('#recallAllBtn');
     els.roundTimer = $('#roundTimer');
     els.heroActiveBtn = $('#heroActiveBtn');
+    els.heroInfoBtn = $('#heroInfoBtn');
+    els.heroSkillLine = $('#heroSkillLine');
     els.homeBtn = $('#homeBtn');
     els.selectInfo = $('#selectInfo');
     els.cardActionBar = $('#cardActionBar');
@@ -2543,6 +2638,21 @@
         els.heroActiveBtn.classList.add('hidden');
       }
     }
+    // 局内展示棋手技能：名字胶囊 + 一行技能说明，点击可查看详情
+    if (els.heroInfoBtn) {
+      const hero = state.heroId ? HERO_DB[state.heroId] : null;
+      if (hero) {
+        els.heroInfoBtn.classList.remove('hidden');
+        els.heroInfoBtn.textContent = hero.icon + ' ' + hero.name;
+        if (els.heroSkillLine) {
+          els.heroSkillLine.classList.remove('hidden');
+          els.heroSkillLine.textContent = '棋手技能 · ' + hero.skill;
+        }
+      } else {
+        els.heroInfoBtn.classList.add('hidden');
+        if (els.heroSkillLine) els.heroSkillLine.classList.add('hidden');
+      }
+    }
     const oppHp = state.mode === 'online' ? (state.oppHp || 0) : state.ai.hp;
     els.aiHpText.textContent = oppHp + ' / ' + MAX_HP;
     els.aiHpBar.style.width = Math.max(0, (oppHp / MAX_HP) * 100) + '%';
@@ -2593,6 +2703,8 @@
     const activeTasks = state.tasks.filter(t => !t.completed).length;
     els.taskDot.classList.toggle('hidden', activeTasks === 0);
     els.endTurnBtn.disabled = state.phase !== 'prep';
+    // 联机模式下这个按钮就是「准备」，本地人机仍是「结束回合」
+    els.endTurnBtn.textContent = state.mode === 'online' ? '准备' : '结束回合';
     if (els.recallAllBtn) els.recallAllBtn.disabled = state.phase !== 'prep' || state.board.length === 0;
   }
 
@@ -4165,7 +4277,7 @@
       '<p>血量归零即失败；任意一方血量归零时对局结束。</p>' +
       '<h3>战斗得分</h3>' +
       '<p>每张武器牌按「伤害 × 攻击次数」计入总分；骰子在准备阶段只显示预估伤害区间，进入战斗结算时才逐颗单独投掷 1~6；弓发射场上所有箭，连弩只发射相邻的箭；「刀」使相邻近战武器伤害 +1，「羽扇」使相邻武器伤害 +2（箭也吃加成）；「锤子」使全体近战武器伤害 +1，「镰刀」使相邻近战武器攻击次数 +1；「双股剑」使相邻武器攻击次数 +1；幸运骰子让所有骰子点数 +1，爆裂骰子让所有骰子多投一次；火器按「备弹 × 每发伤害」计分，弹匣为相邻火器补充备弹，但火器和子弹都不吃任何增伤；圆盾在受到伤害时抵消 1 点，方盾抵消 2 点。金色卡牌自身效果翻倍。</p>' +
-      '<p>流派组件：匕首流可用袖剑、磨刀石、刺客大师、淬毒匕首叠加攻击次数；箭流可用箭袋（每 2 支箭全体箭 +3）、箭雨（无需弓即可发射，每支 +5）、穿云箭（邻弓 +1 次）；火器流可用弹药箱（相邻火器 +8 备弹）、军火库（基础备弹 +50%）；骰子流可用灌铅骰子（最小点 +2）、赌神（最大 +2 / 最小 +1）、命运骰（投两次取高）；近战流可用长戟、连枷（邻锤 / 镰 +1 击）、战阵（3 件近战全体 +2）、一骑当千（仅 1 件伤害武器时 ×3）；算盘按金币提供全体加伤，商会每回合提供金币。</p>' +
+      '<p>流派组件：匕首流可用袖剑、磨刀石、刺客大师、淬毒匕首叠加攻击次数；箭流可用箭袋（每 2 支箭全体箭 +3）、箭雨（无需弓即可发射，每支 +5）、穿云箭（邻弓 +1 次）；火器流可用弹药箱（相邻火器 +8 备弹）、军火库（基础备弹 +50%）；骰子流可用灌铅骰子（最小点 +2）、赌神（最大 +2 / 最小 +1）、命运骰（投两次取高）；近战流可用长戟、连枷（邻锤 / 镰 +1 击）、战阵（3 件近战全体 +2）、一骑当千（仅 1 件伤害武器时 ×3）；算盘按金币提供全体加伤，商会每回合提供金币；元素流可用元素坩埚（所有元素武器每段 +2），远程投掷流可用镖囊（相邻远程每段 +2），火器前期可用火药罐（相邻火器 +4 备弹），防御过渡可用盾击（近战伤害同时提供护盾）。匕首占格为 1×2，仍然造成 3×3 伤害。</p>' +
       '<h3>组牌与库存</h3>' +
       '<p>初始 3×3 组牌栏，可在商店购买组牌栏无限扩建；每次扩建增加的是单个 1×1 格子（+2 格则增加两个小格），棋盘变长后可上下滑动查看，格子尺寸不会缩小。购买的卡牌先进入库存（上限 10 张），可直接拖到组牌栏，也可以点选卡牌后再点格子；点击卡牌覆盖范围内的任意格子即可放下。非正方形卡牌支持旋转 90° 摆放。前 3 回合出售普通卡全额返还售价，第 4 回合起每张回收 1 金币；带有特殊出售效果的棋子仍按自身效果结算。两张相同卡牌可合成金色卡，占格不变、效果翻倍。</p>' +
       '<p class="rule-line">卡牌上的「占格」表示占用空间，「伤害」表示战斗得分。</p>' +
@@ -4182,7 +4294,7 @@
       '<h3>经济</h3>' +
       '<p>每个回合开始自动获得金币：第 1 回合 4 金币，之后每回合 +1，最多 10 金币。金币只能用于商店。</p>' +
       '<h3>棋手与许愿</h3>' +
-      '<p>开局可选择一位棋手：猎人（开局弓 + 1 木箭）、铁匠（开局短剑，合成额外 +1 金币）、军火商（开局旧左轮 3×5）、赌徒（开局 2 骰子，骰子最小点数 +1）、商人（开局 +3 金币，每回合额外 +1 金币）、收藏家（开局随机 1 阶卡，商店更容易出现已拥有的卡）、刺客（开局匕首，主动磨刀石）、阵法师（开局飞刀，中间一排为高地）。每位棋手对应一个流派，商店有 20% 概率出现该流派的卡牌。棋手主动技能每局一次，点击顶部计时器旁的棋手图标发动。</p>' +
+      '<p>开局可选择一位棋手：猎人（开局弓 + 1 木箭）、铁匠（开局短剑，合成额外 +1 金币）、军火商（开局旧左轮 3×5）、赌徒（开局 2 骰子，骰子最小点数 +1）、商人（开局 +3 金币，每回合额外 +1 金币）、收藏家（开局随机 1 阶卡，商店更容易出现已拥有的卡）、刺客（开局匕首，主动磨刀石）、阵法师（开局飞刀，中间一排为高地）、盾卫（开局木盾，主动圆盾）、炼金师（开局火油瓶，主动火油瓶 +2 金币）、镖师（开局飞刀，主动 2 把飞刀）。每位棋手对应一个流派，商店有 20% 概率出现该流派的卡牌。棋手主动技能每局一次，点击顶部计时器旁的棋手图标发动。</p>' +
       '<h3>商店</h3>' +
       '<p>商店等级 1~5，升级花费：1→2 为 5，2→3 为 7，3→4 为 8，4→5 为 10。每次刷新按商店等级的概率抽取各阶卡牌，高阶牌概率更低：</p>' +
       '<p class="rule-line">1级 1阶100%；2级 1阶75% / 2阶25%；3级 55% / 30% / 15%；4级 40% / 32% / 22% / 6%；5级 30% / 30% / 25% / 10% / 5%。</p>' +
@@ -4548,6 +4660,25 @@
     render();
   }
 
+  // 局内查看棋手技能详情
+  function showHeroInfo() {
+    if (!state || !state.heroId) return;
+    const hero = HERO_DB[state.heroId];
+    if (!hero) return;
+    const activeText = state.heroActiveUsed
+      ? '本局已使用'
+      : (state.phase === 'prep' ? '可在准备阶段点击顶部 ✨ 发动' : '仅准备阶段可发动');
+    showModal(
+      '<h2>' + hero.icon + ' ' + hero.name + '</h2>' +
+      '<div class="modal-sub">棋手流派 · ' + hero.tag + '</div>' +
+      '<div class="hero-info-skill">' + hero.skill + '</div>' +
+      '<div class="hero-info-desc">' + hero.desc + '</div>' +
+      '<div class="hero-info-active">主动技能：' + activeText + '</div>' +
+      closeButton(),
+      { dismissible: true }
+    );
+  }
+
   // 把当前选择的棋手应用到一局新游戏
   function applyHero(s) {
     const hero = HERO_DB[selectedHeroId];
@@ -4701,6 +4832,18 @@
       startOnlineGame(msg);
     } else if (msg.type === 'waiting') {
       onlineStatus('已提交，等待对手...');
+    } else if (msg.type === 'unsubmitted') {
+      // 取消准备成功：回到准备阶段，可继续调整组牌栏
+      closeModal();
+      if (state) {
+        state.phase = 'prep';
+        state.selectedUid = null;
+      }
+      onlineScopePending = false;
+      render();
+      toast('已取消准备');
+    } else if (msg.type === 'opponentUnready') {
+      toast('对手取消了准备');
     } else if (msg.type === 'roundResult') {
       applyOnlineResult(msg);
     } else if (msg.type === 'auctionUpdate') {
@@ -4804,20 +4947,29 @@
       return;
     }
     if (hasScope) onlineScopePending = true;
-    consumeRoundCards();
     state.phase = 'waiting';
     state.selectedUid = null;
     showModal(
       '<div class="online-wait-icon">⏳</div>' +
       '<h2>等待对手</h2>' +
-      '<div class="modal-sub">第 ' + state.round + ' 回合 · 你已提交 ' + p.score + ' 分</div>' +
-      '<div class="online-status">对手完成准备后自动结算</div>',
+      '<div class="modal-sub">第 ' + state.round + ' 回合 · 你已准备，得分 ' + p.score + '</div>' +
+      '<div class="online-status">对手完成准备后自动结算</div>' +
+      '<button class="btn btn-ghost" id="cancelReadyBtn">取消准备</button>',
       { dismissible: false }
     );
+    const cancelReady = $('#cancelReadyBtn');
+    if (cancelReady) cancelReady.addEventListener('click', function () {
+      if (!online.connected) { toast('联机已断开'); return; }
+      sendOnline({ type: 'unsubmit', round: state.round });
+      cancelReady.disabled = true;
+      cancelReady.textContent = '正在取消...';
+    });
   }
 
   function applyOnlineResult(msg) {
     closeModal();
+    // 战旗 / 闪光弹 / 瞄准镜在回合结算后才消耗，取消准备不会误消耗
+    consumeRoundCards();
     state.round = msg.round;
     state.hp = msg.yourHp;
     state.oppHp = msg.oppHp;
@@ -5003,6 +5155,8 @@
       });
     }
     if (els.heroActiveBtn) els.heroActiveBtn.addEventListener('click', useHeroActive);
+    if (els.heroInfoBtn) els.heroInfoBtn.addEventListener('click', showHeroInfo);
+    if (els.heroSkillLine) els.heroSkillLine.addEventListener('click', showHeroInfo);
     $('#startRulesBtn').addEventListener('click', showRules);
     $('#rulesBtn').addEventListener('click', showRules);
     $('#startGalleryBtn').addEventListener('click', function () { showGallery('all'); });
