@@ -870,6 +870,13 @@
       desc: '开局获得一个拳套；拳法类许愿 +20%。主动：获得 2 个拳套。',
       start: function () { addCardToInv('knuckle'); },
       active: function () { addCardToInv('knuckle'); addCardToInv('knuckle'); }
+    },
+    scholar: {
+      name: '学者', icon: '📖', tag: 'owned',
+      skill: '开局额外海克斯 · 主动：获得 4 金币',
+      desc: '开局立即额外开启一次海克斯三选一（可刷新一次）；没有流派许愿。主动：获得 4 金币。',
+      start: function (s) { s.extraHexStart = true; },
+      active: function (s) { s.gold += 4; }
     }
   };
   Object.keys(HERO_DB).forEach(function (id) { HERO_DB[id].id = id; });
@@ -1346,6 +1353,7 @@
       hexNegGold: false,
       hexArrowBias: false,
       shopBan: {},
+      extraHexStart: false,
       hexMelee: false,
       hexNegate: false,
       hexWinGold: false,
@@ -2562,9 +2570,15 @@
       }
     } else if (state.mode !== 'online' && (state.round === 5 || state.round === 10)) {
       startAuction(auctionPool(), false);
-    } else if (state.round === 3 || state.round === 6) {
+    } else if (state.round === 3 || state.round === 6 ||
+               (state.round === 1 && state.extraHexStart)) {
+      const isStartHex = state.round === 1;
+      if (isStartHex) state.extraHexStart = false;
       state.phase = 'hex';
-      showHexChoice();
+      showHexChoice(isStartHex ? {
+        title: '学者的开局海克斯',
+        subtitle: '开局额外三选一，可刷新一次'
+      } : undefined);
     } else {
       checkTasks();
     }
@@ -4472,7 +4486,7 @@
       '<h3>经济</h3>' +
       '<p>每个回合开始自动获得金币：第 1 回合 4 金币，之后每回合 +1，最多 10 金币。金币只能用于商店。</p>' +
       '<h3>棋手与许愿</h3>' +
-      '<p>开局可选择一位棋手：猎人（开局弓 + 1 木箭）、铁匠（开局短剑，合成额外 +1 金币）、军火商（开局旧左轮 3×5）、赌徒（开局 2 骰子，骰子最小点数 +1）、商人（开局 +3 金币，每回合额外 +1 金币）、收藏家（开局随机 1 阶卡，商店更容易出现已拥有的卡）、刺客（开局匕首，主动磨刀石）、阵法师（开局飞刀，中间一排为高地）、盾卫（开局木盾，主动圆盾）、炼金师（开局火油瓶，主动火油瓶 +2 金币）、镖师（开局飞刀，主动 2 把飞刀）、武僧（开局拳套，主动 2 个拳套）。每位棋手对应一个流派，商店有 20% 概率出现该流派的卡牌。棋手主动技能每局一次，点击顶部计时器旁的棋手图标发动。</p>' +
+      '<p>开局可选择一位棋手：猎人（开局弓 + 1 木箭）、铁匠（开局短剑，合成额外 +1 金币）、军火商（开局旧左轮 3×5）、赌徒（开局 2 骰子，骰子最小点数 +1）、商人（开局 +3 金币，每回合额外 +1 金币）、收藏家（开局随机 1 阶卡，商店更容易出现已拥有的卡）、刺客（开局匕首，主动磨刀石）、阵法师（开局飞刀，中间一排为高地）、盾卫（开局木盾，主动圆盾）、炼金师（开局火油瓶，主动火油瓶 +2 金币）、镖师（开局飞刀，主动 2 把飞刀）、武僧（开局拳套，主动 2 个拳套）、学者（开局额外选 1 个海克斯，主动 4 金币）。每位棋手对应一个流派，商店有 20% 概率出现该流派的卡牌。棋手主动技能每局一次，点击顶部计时器旁的棋手图标发动。</p>' +
       '<h3>商店</h3>' +
       '<p>商店等级 1~5，升级花费：1→2 为 5，2→3 为 7，3→4 为 8，4→5 为 10。每次刷新按商店等级的概率抽取各阶卡牌，高阶牌概率更低：</p>' +
       '<p class="rule-line">1级 1阶100%；2级 1阶75% / 2阶25%；3级 55% / 30% / 15%；4级 40% / 32% / 22% / 6%；5级 30% / 30% / 25% / 10% / 5%。</p>' +

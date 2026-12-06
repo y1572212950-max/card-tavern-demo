@@ -2056,7 +2056,7 @@ body{display:block;background:#04050a;}
   font-size:9px;color:var(--muted);letter-spacing:.24em;margin-top:10px;
 }
 .hero-pick{
-  grid-column:1;grid-row:6;display:grid;grid-template-columns:repeat(6,40px);
+  grid-column:1;grid-row:6;display:grid;grid-template-columns:repeat(7,40px);
   gap:5px;justify-content:center;margin-top:5px;
 }
 .hero-chip{
