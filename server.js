@@ -112,6 +112,7 @@ function leaveRoom(ws, notify) {
     other.ws.roomCode = null;
   }
   room.ended = true;
+  if (room.auction && room.auction.timer) { clearTimeout(room.auction.timer); room.auction = null; }
   if (!room.players.length) rooms.delete(room.code);
   else setTimeout(() => {
     if (room.ended && room.players.every(p => !p.ws || p.ws.readyState !== 1)) rooms.delete(room.code);
@@ -141,6 +142,52 @@ function pickDisabled(attacker, target) {
     picked.push({ uid: pick.uid, name: pick.name, dmg: pick.dmg, kind: 'frost' });
   }
   return picked;
+}
+
+// 3 阶以上可拍卖卡牌
+const AUCTION_CARD_IDS = [
+  'fire_arrow', 'fan', 'square_shield', 'lucky_dice', 'crossbow', 'guandao',
+  'shadow_dagger', 'catapult', 'hammer', 'serpent_spear', 'twin_swords', 'halberd',
+  'ice_arrow', 'yangyouji', 'poison_dagger', 'explosive_dice', 'revolver', 'magazine',
+  'gatling', 'sniper', 'super_dice', 'banner', 'drum', 'grenade', 'flashbang',
+  'frost_staff', 'scope', 'moneybag'
+];
+
+function auctionPool() {
+  const pool = AUCTION_CARD_IDS.slice();
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+  }
+  return pool.slice(0, 6);
+}
+
+function resolveAuction(room) {
+  if (!room || !room.auction) return;
+  const au = room.auction;
+  room.auction = null;
+  if (au.timer) clearTimeout(au.timer);
+  const b0 = au.bids[0];
+  const b1 = au.bids[1];
+  const bid0 = b0 ? b0.bid : 0;
+  const bid1 = b1 ? b1.bid : 0;
+  let winner = null;
+  if (bid0 > bid1) winner = 0;
+  else if (bid1 > bid0) winner = 1;
+  const pick = winner === 0 ? b0 : (winner === 1 ? b1 : null);
+  const cardId = pick ? (au.pool[pick.cardIndex] || null) : null;
+  room.players.forEach((p, i) => {
+    const won = winner === i;
+    send(p.ws, {
+      type: 'auctionResult',
+      round: au.round,
+      winner: winner == null ? 'tie' : (won ? 'you' : 'opponent'),
+      cardId: cardId,
+      bid: winner == null ? 0 : (winner === 0 ? bid0 : bid1),
+      yourBid: i === 0 ? bid0 : bid1,
+      oppBid: i === 0 ? bid1 : bid0
+    });
+  });
 }
 
 function resolveRoom(room) {
@@ -202,6 +249,16 @@ function resolveRoom(room) {
     else winner = p1.hp > 0 ? 'p1' : 'p2';
   }
 
+  // 下一回合是第 5/10 回合时，开启拍卖会
+  let nextAuction = null;
+  if (!gameOver && (room.round + 1 === 5 || room.round + 1 === 10)) {
+    if (room.auction && room.auction.timer) clearTimeout(room.auction.timer);
+    const au = { round: room.round + 1, pool: auctionPool(), bids: [null, null], timer: null };
+    au.timer = setTimeout(function () { resolveAuction(room); }, 45000);
+    room.auction = au;
+    nextAuction = { round: au.round, pool: au.pool };
+  }
+
   const makeResult = (i) => {
     const me = i === 0 ? p1 : p2;
     const opp = i === 0 ? p2 : p1;
@@ -223,6 +280,7 @@ function resolveRoom(room) {
       safeUsed: i === 0 ? safe1 : safe2,
       negatedByYou: i === 0 ? negated1 : negated2,
       certSaved: i === 0 ? cert1 : cert2,
+      auction: nextAuction,
       gameOver,
       winner: gameOver ? (winner === 'draw' ? 'draw' : (winner === 'p1') === (i === 0) ? 'you' : 'opponent') : null
     };
@@ -310,6 +368,18 @@ function handleMessage(ws, msg) {
         round: room.round
       });
     });
+    return;
+  }
+
+  // 拍卖出价
+  if (msg.type === 'auctionBid') {
+    if (!room.auction) return;
+    if (Number(msg.round) !== room.auction.round) return;
+    if (room.auction.bids[idx]) return;
+    const cardIndex = Math.max(0, Math.min(5, Math.floor(Number(msg.cardIndex) || 0)));
+    const bid = Math.max(0, Math.min(999, Math.floor(Number(msg.bid) || 0)));
+    room.auction.bids[idx] = { cardIndex: cardIndex, bid: bid };
+    if (room.auction.bids[0] && room.auction.bids[1]) resolveAuction(room);
     return;
   }
 
