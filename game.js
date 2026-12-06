@@ -1310,6 +1310,8 @@
       wishTag: null,
       heroActiveUsed: false,
       heroDiceMax: false,
+      // 当前商店等级的升级折扣（每回合 -1，升级后归零）
+      levelDiscount: 0,
       auction: null,
       pendingAuction: null,
       pendingAuctionResult: null,
@@ -2280,10 +2282,14 @@
     // 赌徒主动只在本回合生效，进入新回合后失效
     state.heroDiceMax = false;
 
-    // 商店升级费用每回合 -1，降到 0 时自动升级
+    // 商店升级费用只对当前等级生效：每回合当前档位 -1，升级后按新档位基础价重新计算
+    if (state.round > 1 && state.shopLevel < 5) {
+      state.levelDiscount = Math.min(99, (state.levelDiscount || 0) + 1);
+    }
     let autoLevels = 0;
     while (state.shopLevel < 5 && levelCostNow() <= 0) {
       state.shopLevel += 1;
+      state.levelDiscount = 0;
       autoLevels += 1;
     }
 
@@ -3496,12 +3502,12 @@
     checkTasks();
   }
 
-  // 升级费用：基础费用每回合 -1，最低 0
+  // 升级费用：当前等级的基础费用每回合 -1，最低 0；升级后从新等级基础价重新计算
   function levelCostNow() {
     if (!state || state.shopLevel >= 5) return Infinity;
     const base = LEVEL_COSTS[state.shopLevel];
     if (base == null) return Infinity;
-    return Math.max(0, base - Math.max(0, state.round - 1));
+    return Math.max(0, base - Math.max(0, state.levelDiscount || 0));
   }
 
   function levelUpShop() {
@@ -3511,6 +3517,8 @@
     if (cost > 0 && !canPay(cost)) { toast('金币不足，无法升级'); return; }
     if (cost > 0) pay(cost);
     state.shopLevel++;
+    // 升级后，新等级按自己的基础费用重新每回合 -1
+    state.levelDiscount = 0;
     if (state.shopLevel >= 5) {
       rollTrinketShop();
       toast('商店升级至 Lv.5 · 特殊刷新：饰品商店（刷新后回到普通商店）');
@@ -4299,7 +4307,7 @@
       '<p>商店等级 1~5，升级花费：1→2 为 5，2→3 为 7，3→4 为 8，4→5 为 10。每次刷新按商店等级的概率抽取各阶卡牌，高阶牌概率更低：</p>' +
       '<p class="rule-line">1级 1阶100%；2级 1阶75% / 2阶25%；3级 55% / 30% / 15%；4级 40% / 32% / 22% / 6%；5级 30% / 30% / 25% / 10% / 5%。</p>' +
       '<p>每回合首次刷新免费，之后第 2 次刷新 1 金币、第 3 次 2 金币，依此类推。点击商品左上角的 🔒 可以锁定，锁定后本回合刷新与下回合都不会被刷掉。商店初始 4 个栏位，2 级增加到 5 个，4 级增加到 6 个；升级商店不会自动刷新商品。商店升到 5 级时会触发一次特殊刷新，变成饰品商店；饰品不能被锁定，在饰品商店按「刷新」会消耗金币并直接回到普通商店，进入下一回合也会恢复普通商店。</p>' +
-      '<p>商店升级费用每回合降低 1 金币，降到 0 时会自动升级。第 5、10 回合开始时会举办拍卖会：展示 6 张 3 阶以上的随机卡牌，双方各自选择一张并暗中出价，出价更高者支付金币并获得所选卡牌；同价流拍。</p>' +
+      '<p>商店升级费用只对当前待升级的档位每回合 -1，降到 0 时会自动升级；升级后新档位按自己的基础费用重新计算，不会继承上一档的折扣。第 5、10 回合开始时会举办拍卖会：展示 6 张 3 阶以上的随机卡牌，双方各自选择一张并暗中出价，出价更高者支付金币并获得所选卡牌；同价流拍。</p>' +
       '<h3>饰品</h3>' +
       '<p>饰品栏最多装备 3 个饰品，可在升到 5 级时出现的一次性饰品商店购买。饰品不能锁定，按刷新或进入下一回合后该商店恢复为普通商店。一次性饰品使用后消失，同一饰品本期只能获得一次。当前饰品：弹药库（弹匣备弹加成翻倍）、医疗箱（每回合恢复 3 血）、丹书铁卷（免疫一次致命伤害并获得 5 金币）、玉佩（购买时消耗当前全部金币，下回合获得双倍返还）、战鼓（每回合随机一件装备伤害翻倍）、玉玺（每回合 +2 金币）、利刃（胜利时装备区每有一件 4 阶及以上装备，额外造成 2 点伤害）。</p>' +
       '<h3>任务</h3>' +
