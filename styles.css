@@ -1737,6 +1737,16 @@ section.player-panel{
 .score-preview{font-size:8.5px;color:#7b8494;}
 .score-preview b{font-size:14px;color:var(--gold);}
 .board-wrap{flex:0 0 auto;margin:auto;padding:0;}
+/* 棋盘扩建后允许纵向滚动，避免下方的格子被面板裁掉 */
+section.player-panel .board-wrap{
+  flex:1 1 auto;min-height:0;width:100%;margin:0;
+  overflow:auto;display:flex;justify-content:center;align-items:flex-start;
+  overscroll-behavior:contain;scrollbar-width:thin;padding:0;
+}
+section.player-panel .board-wrap::-webkit-scrollbar{width:5px;height:5px;}
+section.player-panel .board-wrap::-webkit-scrollbar-thumb{
+  background:rgba(242,200,121,.3);border-radius:99px;
+}
 .grid{--cell:clamp(38px,calc((100dvh - 224px) / 3),66px);--gap:5px;}
 .cell{border-radius:5px;background:#0b0d11;border:1px solid #1b1e26;box-shadow:none;}
 .cell.placeable{background:rgba(90,160,220,.09);border-color:rgba(120,190,240,.45);box-shadow:none;}
