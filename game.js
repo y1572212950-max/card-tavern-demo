@@ -3723,10 +3723,19 @@
   }
 
   // ------------------------- 初始化 -------------------------
+  // 固定 844×390 逻辑舞台，按屏幕等比缩放（手机 / 电脑比例一致）
+  function fitStage() {
+    const s = Math.min(window.innerWidth / 844, window.innerHeight / 390);
+    document.documentElement.style.setProperty('--ui-scale', String(s));
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     cacheEls();
     els.content = $('#content');
     bindEvents();
+    fitStage();
+    window.addEventListener('resize', fitStage);
+    window.addEventListener('orientationchange', fitStage);
     // 开始界面默认展示
     els.gameScreen.classList.add('hidden');
   });

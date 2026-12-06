@@ -1862,6 +1862,27 @@ section.shop-panel{
   .rotate-inner span{font-size:13px;letter-spacing:.22em;color:#98a1b0;}
 }
 
+/* ============================================================
+   v1.4 自适应舞台：固定 844×390 逻辑尺寸，整屏等比缩放
+   ============================================================ */
+body{display:block;background:#04050a;}
+.app-stage{
+  position:absolute;left:50%;top:50%;
+  width:844px;height:390px;
+  transform:translate(-50%,-50%) scale(var(--ui-scale,1));
+  transform-origin:center center;
+  overflow:hidden;
+}
+.game-screen{
+  width:100%;height:100%;
+  grid-template-columns:minmax(0,1fr) 300px;
+  grid-template-rows:38px minmax(0,1fr) 96px;
+}
+.grid{--cell:55px;}
+.modal{max-height:calc(390px - 22px);}
+.start-inner{grid-template-columns:minmax(0,1fr) 280px;width:100%;max-width:none;padding:0 24px;}
+.drag-ghost{transform:translate(-50%,-58%) rotate(-3deg) scale(var(--ui-scale,1));}
+
 
 
 

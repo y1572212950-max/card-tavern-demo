@@ -12,6 +12,9 @@
 </head>
 <body>
 
+<!-- 固定设计尺寸舞台：按屏幕等比缩放，保证手机与电脑比例一致 -->
+<div id="appStage" class="app-stage">
+
 <!-- ============ 开始界面 ============ -->
 <section id="startScreen" class="screen start-screen">
   <div class="start-glow"></div>
@@ -35,7 +38,7 @@
       <button id="startRulesBtn" class="btn btn-ghost">规则说明</button>
       <button id="startGalleryBtn" class="btn btn-ghost">卡牌图鉴</button>
     </div>
-    <div class="start-foot">DEMO v1.3.0 · 横屏酒馆 UI</div>
+    <div class="start-foot">DEMO v1.4.0 · 横屏酒馆 UI</div>
   </div>
 </section>
 
@@ -120,6 +123,9 @@
   <div class="modal" id="modalBox"></div>
 </div>
 <div id="toastLayer" class="toast-layer"></div>
+
+</div><!-- /appStage -->
+
 <div id="rotateHint" class="rotate-hint"><div class="rotate-inner"><b>↻</b><span>请横屏游玩</span></div></div>
 
 <script src="game.js"></script>
