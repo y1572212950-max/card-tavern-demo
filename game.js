@@ -3942,6 +3942,7 @@
     els.modalBox.querySelector('[data-restart]').addEventListener('click', function () {
       closeModal();
       state = newState();
+      applyHero(state);
       startRound();
     });
     els.modalBox.querySelector('[data-home]').addEventListener('click', function () {
@@ -3993,16 +3994,20 @@
     render();
   }
 
+  // 把当前选择的棋手应用到一局新游戏
+  function applyHero(s) {
+    const hero = HERO_DB[selectedHeroId];
+    if (!hero) return;
+    s.heroId = selectedHeroId;
+    s.wishTag = hero.tag === 'owned' ? null : hero.tag;
+    if (typeof hero.start === 'function') hero.start(s);
+  }
+
   function startGame(mode) {
     state = newState();
     state.mode = mode || 'ai';
     // 应用开局棋手：设置流派许愿与开局卡牌
-    const hero = HERO_DB[selectedHeroId];
-    if (hero) {
-      state.heroId = selectedHeroId;
-      state.wishTag = hero.tag === 'owned' ? null : hero.tag;
-      if (typeof hero.start === 'function') hero.start(state);
-    }
+    applyHero(state);
     els.startScreen.classList.add('hidden');
     els.gameScreen.classList.remove('hidden');
     els.content && (els.content.scrollTop = 0);
@@ -4178,6 +4183,8 @@
     state.mode = 'online';
     state.code = msg.code;
     state.you = msg.you;
+    // 联机同样应用开局棋手
+    applyHero(state);
     state.hp = msg.hp || MAX_HP;
     state.oppHp = msg.hp || MAX_HP;
     state.round = 0;
