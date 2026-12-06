@@ -765,6 +765,10 @@
     blade: {
       name: '利刃', icon: '🗡️', price: 6, stat: '胜利时每件 4 阶+装备 +2 伤害',
       desc: '当你胜利时，装备区每有一件四级及以上装备，额外造成对方 2 点生命值伤害。'
+    },
+    ban_melee: {
+      name: '止戈令', icon: '🕊️', price: 5, stat: '近战类商店出现 -50%',
+      desc: '商店中「近战」类卡牌出现概率降低 50%。'
     }
   };
   Object.keys(TRINKET_DB).forEach(function (id) { TRINKET_DB[id].id = id; });
@@ -873,8 +877,8 @@
   function cardTags(def) {
     if (!def) return [];
     const tags = [];
-    if (def.special === 'arrow') tags.push('arrow');
-    if (def.special === 'firearm') tags.push('firearm');
+    if (['arrow', 'bow', 'crossbow', 'shortbow', 'yangyouji', 'arrow_rain', 'quiver'].indexOf(def.special) >= 0) tags.push('arrow');
+    if (['firearm', 'magazine', 'ammo_box', 'arsenal', 'drum'].indexOf(def.special) >= 0) tags.push('firearm');
     if (def.melee) tags.push('melee');
     if (def.fist) tags.push('fist');
     if (def.ranged) tags.push('ranged');
@@ -1090,6 +1094,16 @@
       id: 'headstart', name: '开门红', icon: '🌅',
       desc: '接下来 3 个回合开始时，各获得 2 金币。',
       apply: s => { s.hexEarlyGold = 3; }
+    },
+    {
+      id: 'no_firearm', name: '禁火令', icon: '🚫',
+      desc: '本局商店中「火器」类卡牌出现概率降低 70%。',
+      apply: s => { s.shopBan = s.shopBan || {}; s.shopBan.firearm = 0.7; }
+    },
+    {
+      id: 'no_arrow', name: '断箭令', icon: '🪶',
+      desc: '本局商店中「弓箭」类卡牌出现概率降低 70%。',
+      apply: s => { s.shopBan = s.shopBan || {}; s.shopBan.arrow = 0.7; }
     }
   ];
 
@@ -1331,6 +1345,7 @@
       hexes: [],
       hexNegGold: false,
       hexArrowBias: false,
+      shopBan: {},
       hexMelee: false,
       hexNegate: false,
       hexWinGold: false,
@@ -2050,6 +2065,28 @@
     });
   }
 
+  // 品类抑制：海克斯/饰品可以降低某一类卡在商店的出现概率
+  function shopBanChance(def) {
+    if (!def) return 0;
+    let chance = 0;
+    const bans = (state && state.shopBan) || {};
+    const tags = cardTags(def);
+    for (const tag in bans) {
+      if (tags.indexOf(tag) >= 0) chance = Math.max(chance, bans[tag]);
+    }
+    if (hasTrinket('ban_melee') && tags.indexOf('melee') >= 0) chance = Math.max(chance, 0.5);
+    return chance;
+  }
+
+  function applyShopBan(cardId) {
+    const def = CARD_DB[cardId];
+    if (!def) return cardId;
+    const chance = shopBanChance(def);
+    if (chance <= 0 || Math.random() >= chance) return cardId;
+    const pool = cardPoolOfTier(def.tier).filter(id => shopBanChance(CARD_DB[id]) <= 0);
+    return pool.length ? pick(pool) : cardId;
+  }
+
   function gemPoolOfTier(tier) {
     return Object.keys(CARD_DB).filter(id => CARD_DB[id].tier === tier && CARD_DB[id].isGem);
   }
@@ -2135,7 +2172,7 @@
         cardId = pick(pool);
       }
     }
-    return { kind: 'card', cardId: cardId, locked: false };
+    return { kind: 'card', cardId: applyShopBan(cardId), locked: false };
   }
 
   // 五级特殊刷新：一次性饰品商店，刷新后回到普通商店
@@ -2167,7 +2204,7 @@
       if (idx >= 0) {
         const pool = cardPoolOfTier(state.shopLevel + 1);
         if (pool.length) {
-          offers[idx] = { kind: 'card', cardId: pick(pool), locked: false, boosted: true };
+          offers[idx] = { kind: 'card', cardId: applyShopBan(pick(pool)), locked: false, boosted: true };
         }
       }
     }
@@ -2304,6 +2341,63 @@
       }
     }
     render();
+  }
+
+  // 下回合预计金币收入（与 startRound 的实际结算保持一致）
+  function nextRoundIncome() {
+    const items = [];
+    const nextRound = state.round + 1;
+    const base = Math.min(3 + nextRound, 10);
+    items.push({ label: '基础收入（第 ' + nextRound + ' 回合）', value: base });
+    let total = base;
+    if (state.heroId === 'merchant') { items.push({ label: '棋手 · 商人被动', value: 1 }); total += 1; }
+    if (state.pendingGold > 0) { items.push({ label: '待发金币', value: state.pendingGold }); total += state.pendingGold; }
+    const boardGold = {};
+    for (const card of state.board) {
+      const def = CARD_DB[card.cardId];
+      const g = card.golden ? 2 : 1;
+      let v = 0;
+      if (def.special === 'moneybag') v += g;
+      if (def.special === 'merchant_guild') v += (def.goldPerRound || 2) * g;
+      if (def.special === 'black_market') v += (def.goldPerRound || 1) * g;
+      const eff = gemEffectOf(card);
+      if (eff && eff.type === 'goldPerRound') v += (eff.value || 1);
+      if (v > 0) {
+        boardGold[def.name] = (boardGold[def.name] || 0) + v;
+        total += v;
+      }
+    }
+    Object.keys(boardGold).forEach(function (name) {
+      items.push({ label: '装备 · ' + name, value: boardGold[name] });
+    });
+    const handGold = handGoldPerRound();
+    if (handGold > 0) { items.push({ label: '手牌 · 账本', value: handGold }); total += handGold; }
+    if (hasTrinket('seal')) { items.push({ label: '饰品 · 玉玺', value: 2 }); total += 2; }
+    if (state.jadePending > 0) { items.push({ label: '饰品 · 玉佩返还', value: state.jadePending }); total += state.jadePending; }
+    let heal = 0;
+    if (state.hexRoundGoldOrHeal) {
+      if (state.hp > 50) { items.push({ label: '海克斯 · 开源节流', value: 1 }); total += 1; }
+      else heal = 1;
+    }
+    if (state.hexEarlyGold > 0) { items.push({ label: '海克斯 · 开门红', value: 2 }); total += 2; }
+    return { total: total, items: items, heal: heal, nextRound: nextRound };
+  }
+
+  function showNextIncome() {
+    if (!state) return;
+    const inc = nextRoundIncome();
+    const rows = inc.items.map(function (it) {
+      return '<div class="income-row"><span>' + it.label + '</span><b>+' + it.value + '</b></div>';
+    }).join('');
+    const healRow = inc.heal > 0
+      ? '<div class="income-row"><span>海克斯 · 开源节流</span><b>+1 血量</b></div>' : '';
+    showModal(
+      '<h2>下回合金币</h2>' +
+      '<div class="modal-sub">第 ' + inc.nextRound + ' 回合开始时预计获得</div>' +
+      '<div class="income-list">' + rows + healRow + '</div>' +
+      '<div class="income-total"><span>合计</span><b>+' + inc.total + ' 金币</b></div>' +
+      closeButton()
+    );
   }
 
   // ------------------------- 开始回合 -------------------------
@@ -2485,6 +2579,8 @@
     els.roundNum = $('#roundNum');
     els.playerHp = $('#playerHp');
     els.goldNum = $('#goldNum');
+    els.nextIncomeBtn = $('#nextIncomeBtn');
+    els.nextIncomeNum = $('#nextIncomeNum');
     els.aiHpBar = $('#aiHpBar');
     els.aiHpText = $('#aiHpText');
     els.streakBadge = $('#streakBadge');
@@ -2696,6 +2792,7 @@
     els.roundNum.textContent = state.round;
     els.playerHp.textContent = state.hp;
     els.goldNum.textContent = state.gold;
+    if (els.nextIncomeNum) els.nextIncomeNum.textContent = nextRoundIncome().total;
     if (els.heroActiveBtn) {
       const hero = state.heroId ? HERO_DB[state.heroId] : null;
       if (hero) {
@@ -2739,10 +2836,6 @@
     const scoreMin = pScore.scoreMin != null ? pScore.scoreMin : pScore.score;
     const scoreMax = pScore.scoreMax != null ? pScore.scoreMax : pScore.score;
     els.scorePreview.textContent = scoreMin !== scoreMax ? scoreMin + '~' + scoreMax : String(pScore.score);
-    // 准备阶段不显示预计得分，避免提前暴露当回合强度
-    if (els.scorePreview.parentElement) {
-      els.scorePreview.parentElement.classList.toggle('hidden', state.phase === 'prep');
-    }
     els.slotCount.textContent = state.unlocked.size + ' 格';
 
     // 玩家棋盘
@@ -5240,6 +5333,7 @@
       });
     }
     if (els.heroActiveBtn) els.heroActiveBtn.addEventListener('click', useHeroActive);
+    if (els.nextIncomeBtn) els.nextIncomeBtn.addEventListener('click', showNextIncome);
     if (els.heroInfoBtn) els.heroInfoBtn.addEventListener('click', showHeroInfo);
     if (els.heroSkillLine) els.heroSkillLine.addEventListener('click', showHeroInfo);
     $('#startRulesBtn').addEventListener('click', showRules);
