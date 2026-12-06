@@ -1430,6 +1430,7 @@
     els.slotCount = $('#slotCount');
     els.invCount = $('#invCount');
     els.inventory = $('#inventory');
+    els.benchHint = $('#benchHint');
     els.hintText = $('#hintText');
     els.shopLv = $('#shopLv');
     els.refreshBtn = $('#refreshBtn');
@@ -1549,7 +1550,7 @@
       'style="grid-area:' + (card.y + 1) + '/' + (card.x + 1) + '/span ' + dims.h + '/span ' + dims.w + '">' +
       artHTML(def) +
       (def.special === 'yangyouji' ? '<span class="yyj-lv">Lv.' + yyjLevelOf(card) + '</span>' : '') +
-      (dims.w * dims.h > 1 ? '<div class="name">' + def.name + '</div>' : '') +
+      '<div class="name">' + def.name + '</div>' +
       '<span class="fp">占格 ' + dims.w + '×' + dims.h + '</span>' +
       (def.melee ? '<span class="melee">近战</span>' : '') +
       elementTagHTML(def) +
@@ -1657,42 +1658,45 @@
   }
 
   function renderInventory() {
-    if (!state.inv.length) {
-      els.inventory.innerHTML = '<div class="inv-empty">库存为空 · 从商店购买卡牌</div>';
-    } else {
-      const sel = findCard(state.selectedUid);
-      const socketing = !!(sel && CARD_DB[sel.cardId].isGem);
-      els.inventory.innerHTML = state.inv.map(card => {
-        const def = CARD_DB[card.cardId];
-        const dims = cardDims(card);
-        const cls = ['inv-card', 't' + def.tier];
-        if (card.golden) cls.push('golden');
-        if (def.isGem) cls.push('gem-inv');
-        if (state.selectedUid === card.uid) cls.push('selected');
-        if (socketing && isWeaponDef(def) && !card.gemId) cls.push('socket-ready');
-        if (def.isGem) {
-          return '<div class="' + cls.join(' ') + '" data-uid="' + card.uid + '">' +
-            artHTML(def) +
-            '<span class="name">' + def.name + '</span>' +
-            '<span class="meta">' + def.tier + ' 级宝石</span>' +
-            '<span class="dmg">' + def.stat + '</span>' +
-            '</div>';
-        }
-        return '<div class="' + cls.join(' ') + '" data-uid="' + card.uid + '">' +
-          (card.golden ? '<span class="gold-mark">金</span>' : '') +
+    const sel = findCard(state.selectedUid);
+    const socketing = !!(sel && CARD_DB[sel.cardId].isGem);
+    const slots = [];
+    for (let i = 0; i < INV_LIMIT; i++) {
+      const card = state.inv[i];
+      if (!card) {
+        slots.push('<div class="inv-slot empty"><span>+</span></div>');
+        continue;
+      }
+      const def = CARD_DB[card.cardId];
+      const dims = cardDims(card);
+      const cls = ['inv-card', 't' + def.tier];
+      if (card.golden) cls.push('golden');
+      if (def.isGem) cls.push('gem-inv');
+      if (state.selectedUid === card.uid) cls.push('selected');
+      if (socketing && isWeaponDef(def) && !card.gemId) cls.push('socket-ready');
+      let inner;
+      if (def.isGem) {
+        inner = artHTML(def) +
+          '<span class="name">' + def.name + '</span>' +
+          '<span class="dmg">' + def.tier + ' 级宝石</span>';
+      } else {
+        inner = (card.golden ? '<span class="gold-mark">金</span>' : '') +
           artHTML(def) +
           (def.special === 'yangyouji' ? '<span class="yyj-lv">Lv.' + yyjLevelOf(card) + '</span>' : '') +
           '<span class="name">' + def.name + '</span>' +
-          '<span class="meta">占格 ' + dims.w + '×' + dims.h +
-          (def.melee ? ' · 近战' : '') +
-          (def.special === 'firearm' ? ' · 火器' : '') +
-          (def.consumable ? ' · 消耗品' : '') + '</span>' +
           '<span class="dmg">' + damageText(def, card.golden) + '</span>' +
-          (isWeaponDef(def) ? gemSlotHTML(card) : '') +
-          '</div>';
-      }).join('');
+          (isWeaponDef(def) ? gemSlotHTML(card) : '');
+      }
+      slots.push('<div class="inv-slot filled"><div class="' + cls.join(' ') + '" data-uid="' +
+        card.uid + '">' + inner + '</div></div>');
     }
+    els.inventory.innerHTML = slots.join('');
     els.invCount.textContent = state.inv.length;
+    if (els.benchHint) {
+      const full = state.inv.length >= INV_LIMIT;
+      els.benchHint.textContent = full ? '备战席已满 · 先上场或出售' : '拖回卡牌可收回 · 出售 = 1 金币';
+      els.benchHint.classList.toggle('warn', full);
+    }
   }
 
   function renderShop() {
@@ -1726,7 +1730,7 @@
           '</div>';
       }
       const def = CARD_DB[offer.cardId];
-      const disabled = !canPay(def.price) || state.inv.length >= INV_LIMIT;
+      const disabled = !canPay(def.price);
       if (offer.kind === 'gem') {
         return '<div class="shop-card gem-shop t' + def.tier + lockedCls + '" data-info="' + idx + '">' + lockHTML +
           artHTML(def) +
@@ -1774,6 +1778,7 @@
   function renderActions(sel) {
     if (!sel) {
       els.cardActionBar.classList.add('hidden');
+      els.selectInfo.classList.remove('hidden');
       els.selectInfo.textContent = '未选中卡牌';
       return;
     }
@@ -1781,12 +1786,12 @@
     const dims = cardDims(sel);
     const onBoard = state.board.indexOf(sel) >= 0;
     els.cardActionBar.classList.remove('hidden');
+    els.selectInfo.classList.add('hidden');
     if (def.isGem) {
       els.cardActionBar.innerHTML =
-        '<span class="cab-name">宝石：' + def.name + '</span>' +
+        '<span class="cab-name">宝石：' + def.name + ' · 点击武器镶嵌</span>' +
         '<button class="act-btn" data-act="info">详情</button>' +
         '<button class="act-btn" data-act="cancel">取消</button>';
-      els.selectInfo.innerHTML = '<b>' + def.name + '</b> · 点击一件武器进行镶嵌（不可摘除）';
       return;
     }
     const pair = findMergePair(sel);
@@ -1805,7 +1810,7 @@
   }
 
   function updateHint(sel, pScore) {
-    let hint = '拖动卡牌到格子，或点选卡牌后再点格子 · 双击库存卡快速放置';
+    let hint = '拖到格子放置 · 拖到相同卡牌合成 · 拖回备战席收回 · 双击快速放置';
     const hasArrow = state.board.some(c => CARD_DB[c.cardId].special === 'arrow');
     const selDef = sel ? CARD_DB[sel.cardId] : null;
     if (selDef && selDef.isGem) {
@@ -1857,11 +1862,6 @@
       const curDef = CARD_DB[current.cardId];
       if (curDef.isGem && !def.isGem) { socketGem(current, card); return; }
       if (def.isGem && !curDef.isGem) { socketGem(card, current); return; }
-      if (!curDef.isGem && !def.isGem && !current.golden && !card.golden &&
-        !curDef.noMerge && current.cardId === card.cardId) {
-        mergeCards(current, card);
-        return;
-      }
     }
     state.selectedUid = (state.selectedUid === uid) ? null : uid;
     render();
@@ -1955,8 +1955,26 @@
     els.boardWrap.querySelectorAll('.cell.drop-hover').forEach(function (el) {
       el.classList.remove('drop-hover');
     });
+    els.boardWrap.querySelectorAll('.bcard.drop-merge').forEach(function (el) {
+      el.classList.remove('drop-merge');
+    });
+    const benchEl = document.querySelector('.bench-panel');
+    if (benchEl) benchEl.classList.remove('drop-hover');
+
     const under = document.elementFromPoint(e.clientX, e.clientY);
-    const cell = under && under.closest('.cell');
+    if (!under || !dragState) return;
+    const overBench = under.closest('.bench-panel');
+    if (overBench && state.board.indexOf(dragState.card) >= 0) {
+      overBench.classList.add('drop-hover');
+      return;
+    }
+    const overCard = under.closest('.bcard');
+    if (overCard && els.boardWrap.contains(overCard)) {
+      const target = state.board.find(c => c.uid === Number(overCard.getAttribute('data-uid')));
+      if (target && canMergeCards(dragState.card, target)) overCard.classList.add('drop-merge');
+      return;
+    }
+    const cell = under.closest('.cell');
     if (cell && els.boardWrap.contains(cell)) cell.classList.add('drop-hover');
   }
 
@@ -1967,6 +1985,11 @@
     els.boardWrap.querySelectorAll('.cell.drop-hover').forEach(function (el) {
       el.classList.remove('drop-hover');
     });
+    els.boardWrap.querySelectorAll('.bcard.drop-merge').forEach(function (el) {
+      el.classList.remove('drop-merge');
+    });
+    const benchEl = document.querySelector('.bench-panel');
+    if (benchEl) benchEl.classList.remove('drop-hover');
   }
 
   function beginCardDrag(uid, e) {
@@ -2014,18 +2037,58 @@
     const card = dragState.card;
     const under = document.elementFromPoint(e.clientX, e.clientY);
     const cell = under && under.closest('.cell');
-    const canDrop = cell && els.boardWrap.contains(cell);
+    const benchEl = under && under.closest('.bench-panel');
+    const overCardEl = under && under.closest('.bcard');
+    const target = overCardEl && els.boardWrap.contains(overCardEl)
+      ? state.board.find(c => c.uid === Number(overCardEl.getAttribute('data-uid')))
+      : null;
 
     clearDragVisuals();
     dragState = null;
 
     if (!wasMoved) return;
-    if (canDrop) {
-      handleCellClick(cell.getAttribute('data-cell'));
-    } else {
-      state.selectedUid = null;
+    const onBoard = state.board.indexOf(card) >= 0;
+
+    // 拖回备战席
+    if (benchEl) {
+      if (!onBoard) { state.selectedUid = card.uid; render(); return; }
+      if (state.inv.length >= INV_LIMIT) {
+        toast('备战席已满，无法收回');
+        state.selectedUid = card.uid;
+        render();
+        return;
+      }
+      state.board.splice(state.board.indexOf(card), 1);
+      state.inv.push(card);
+      state.selectedUid = card.uid;
+      toast('已收回备战席');
+      checkTasks();
       render();
+      return;
     }
+
+    // 拖到相同卡牌上：确认合成
+    if (target) {
+      if (target.uid !== card.uid && canMergeCards(card, target)) {
+        confirmMerge(card, target);
+      } else if (target.uid !== card.uid) {
+        toast('拖到相同卡牌上即可合成');
+        state.selectedUid = null;
+        render();
+      } else {
+        state.selectedUid = null;
+        render();
+      }
+      return;
+    }
+
+    if (cell && els.boardWrap.contains(cell)) {
+      handleCellClick(cell.getAttribute('data-cell'));
+      return;
+    }
+
+    state.selectedUid = null;
+    render();
   }
 
   function sellSelected() {
@@ -2126,6 +2189,36 @@
     if (i >= 0) state.inv.splice(i, 1);
   }
 
+  function canMergeCards(a, b) {
+    if (!a || !b || a.uid === b.uid || a.golden || b.golden) return false;
+    if (a.cardId !== b.cardId) return false;
+    const def = CARD_DB[a.cardId];
+    return !!def && !def.isGem && !def.noMerge;
+  }
+
+  function confirmMerge(a, b) {
+    if (!canMergeCards(a, b)) return;
+    const def = CARD_DB[a.cardId];
+    showModal(
+      '<h2>合成卡牌</h2>' +
+      '<div class="modal-sub">将两张「' + def.name + '」合成为金色卡？</div>' +
+      '<div class="merge-preview">' + artHTML(def, 'mp-art') +
+      '<span class="mp-plus">+</span>' + artHTML(def, 'mp-art') + '</div>' +
+      '<div class="merge-note">合成后占格不变，卡牌效果翻倍</div>' +
+      '<div class="modal-actions">' +
+      '<button class="btn btn-ghost" data-merge-no>取消</button>' +
+      '<button class="btn btn-primary" data-merge-yes>合成</button>' +
+      '</div>',
+      { dismissible: true }
+    );
+    els.modalBox.querySelector('[data-merge-yes]').addEventListener('click', function () {
+      closeModal();
+      mergeCards(a, b);
+      render();
+    });
+    els.modalBox.querySelector('[data-merge-no]').addEventListener('click', closeModal);
+  }
+
   function mergeCards(a, b) {
     if (!a || !b || a.uid === b.uid) return;
     if (a.golden || b.golden || a.cardId !== b.cardId) return;
@@ -2188,7 +2281,7 @@
     }
 
     const def = CARD_DB[offer.cardId];
-    if (state.inv.length >= INV_LIMIT) { toast('库存已满（10 张）'); return; }
+    if (state.inv.length >= INV_LIMIT) { toast('备战席已满（10 张），先上场或出售卡牌'); return; }
     if (!canPay(def.price)) { toast('金币不足'); return; }
     pay(def.price);
     addCardToInv(offer.cardId);
@@ -2524,6 +2617,8 @@
       '<h3>组牌与库存</h3>' +
       '<p>初始 3×3 组牌栏，可在商店购买组牌栏无限扩建；每次扩建增加的是单个 1×1 格子（+2 格则增加两个小格），棋盘变长后可上下滑动查看，格子尺寸不会缩小。购买的卡牌先进入库存（上限 10 张），可直接拖到组牌栏，也可以点选卡牌后再点格子；点击卡牌覆盖范围内的任意格子即可放下。非正方形卡牌支持旋转 90° 摆放。任意卡牌出售都只获得 1 金币。两张相同卡牌可合成金色卡，占格不变、效果翻倍。</p>' +
       '<p class="rule-line">卡牌上的「占格」表示占用空间，「伤害」表示战斗得分。</p>' +
+      '<h3>操作</h3>' +
+      '<p>拖动备战席或场上的卡牌到空格放置；拖到同名卡牌上会弹出合成确认；把场上卡牌拖回备战席即可收回。双击备战席卡牌可快速放到第一个空位。选中卡牌后，底部操作条会显示详情 / 旋转 / 合成 / 收回 / 出售。</p>' +
       '<h3>宝石 · 元素 · 棋类</h3>' +
       '<p>所有武器都有 1 格宝石槽。商店每轮固定有且只有 1 颗宝石；宝石不能出售、不能合成、镶嵌后不能摘除，武器出售时宝石随之消失且不计价值。宝石按等级提供效果，元素宝石会给相邻武器附加 5 点对应元素伤害（自身不获得）。</p>' +
       '<p>元素词条：寒冰（寒冰箭）、燃烧（火矢箭）、毒素（淬毒匕首）、火气。元素伤害独立计入总分，目前不做额外控制效果。淬毒匕首每有一张名称带「匕首」的武器就 +1 次攻击。</p>' +
@@ -3319,7 +3414,7 @@
       else if (act === 'rotate') rotateSelected();
       else if (act === 'merge' && sel) {
         const pair = findMergePair(sel);
-        if (pair) mergeCards(sel, pair);
+        if (pair) confirmMerge(sel, pair);
       }
       else if (act === 'sell') sellSelected();
       else if (act === 'recall') recallSelected();

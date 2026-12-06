@@ -1,4 +1,4 @@
-﻿:root{
+﻿﻿:root{
   --bg:#080a11;
   --bg2:#0e1120;
   --panel:#141827;
@@ -585,10 +585,10 @@ section.opponent-panel{
   display:flex;flex-direction:column;align-items:center;gap:7px;pointer-events:none;padding:0 20px;
 }
 .toast{
-  max-width:100%;background:rgba(22,26,40,.96);border:1px solid rgba(242,200,121,.28);
-  color:#f0e8d6;font-size:11.5px;line-height:1.4;padding:8px 14px;border-radius:99px;
-  box-shadow:0 10px 24px rgba(0,0,0,.5);animation:toastIn .25s ease;
-  text-align:center;
+  max-width:100%;background:rgba(18,22,32,.97);border:1px solid rgba(232,198,124,.28);
+  color:#f0e8d6;font-size:10.5px;line-height:1.35;padding:6px 12px;border-radius:8px;
+  box-shadow:0 10px 24px rgba(0,0,0,.55);animation:toastIn .25s ease;
+  text-align:center;backdrop-filter:blur(6px);
 }
 .toast.out{animation:toastOut .3s ease forwards;}
 
@@ -1322,6 +1322,306 @@ section.shop-panel{
 .scope-empty{font-size:8.5px;color:#9fb0d8;}
 .bcard.big .icon-core{font-size:clamp(40px,12vw,60px);}
 .gal-art .icon-core{font-size:clamp(44px,13vw,62px);}
+
+
+/* ============================================================
+   v1.0 竞技场 UI · 自走棋式布局
+   ============================================================ */
+:root{
+  --bg:#07090d; --bg2:#0d1118; --panel:#12161e; --panel-2:#171c26;
+  --line:rgba(255,255,255,.07); --line-strong:rgba(255,255,255,.14);
+  --gold:#e8c67c; --gold-deep:#b8893f; --red:#ff6b7a; --green:#69d9a4; --blue:#79c8ff;
+  --text:#e9edf5; --muted:#8d97a8; --shadow:0 10px 26px rgba(0,0,0,.5);
+  --t1:#8fb8d8; --t2:#7fc9a1; --t3:#8fa8e8; --t4:#c2a0f0; --t5:#e8b46a; --t6:#e07388;
+}
+body{background:#05070a;}
+
+.game-screen{
+  background:
+    radial-gradient(circle at 50% -8%,rgba(232,198,124,.08),transparent 42%),
+    radial-gradient(circle at 4% 72%,rgba(60,110,160,.09),transparent 46%),
+    linear-gradient(180deg,#0b0f16 0%,#07090d 100%);
+}
+.game-screen::before{
+  background:
+    linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);
+  background-size:34px 34px;
+  opacity:1;
+  mask-image:radial-gradient(circle at 50% 36%,#000 10%,transparent 82%);
+}
+.game-screen::after{display:none;}
+
+/* ---------- 顶栏 ---------- */
+.hud{
+  padding:calc(7px + env(safe-area-inset-top)) 10px 7px;
+  background:rgba(8,10,14,.96);
+  border-bottom:1px solid rgba(232,198,124,.14);
+  box-shadow:0 6px 18px rgba(0,0,0,.42);
+}
+.hud::after{display:none;}
+.hud-left,.hud-right{gap:6px;}
+.round-badge{
+  font-size:10px;padding:4px 8px;border-radius:7px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:#9ea8ba;
+}
+.round-badge b{font-size:13px;color:var(--gold);}
+.hp-pill,.gold-pill{font-size:11.5px;padding:4px 8px;border-radius:7px;}
+.hp-pill{color:#ff8a95;background:rgba(255,90,110,.08);border:1px solid rgba(255,90,110,.18);}
+.gold-pill{color:#f1d18c;background:rgba(232,198,124,.08);border:1px solid rgba(232,198,124,.22);}
+.icon-btn{width:31px;height:31px;border-radius:7px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);font-size:14px;}
+
+/* ---------- 主舞台 ---------- */
+.content{flex:1;min-height:0;overflow-y:auto;padding:8px 10px 4px;overscroll-behavior:contain;}
+
+section.opponent-panel,section.player-panel,section.shop-panel,.bench-panel{
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:12px;
+  background:linear-gradient(180deg,rgba(21,26,35,.95),rgba(11,14,20,.98));
+  box-shadow:0 8px 20px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.035);
+}
+section.opponent-panel{
+  display:flex;align-items:center;gap:8px;
+  padding:6px 8px;margin-bottom:6px;
+  background:linear-gradient(180deg,rgba(28,22,26,.95),rgba(13,12,17,.98));
+  border-color:rgba(255,120,140,.14);
+}
+.opp-main{flex:1;min-width:0;}
+.opp-head{gap:7px;}
+.avatar{
+  width:34px;height:34px;border-radius:9px;font-size:19px;
+  background:linear-gradient(160deg,#2a2430,#15131c);
+  border:1px solid rgba(255,255,255,.16);box-shadow:none;
+}
+.opp-name{font-size:11.5px;}
+.lv-tag{font-size:8px;padding:1px 4px;border-radius:3px;}
+.hp-bar{height:9px;margin-top:4px;border:1px solid rgba(255,255,255,.06);background:rgba(0,0,0,.55);}
+.hp-bar i{background:linear-gradient(90deg,#7a2a36,#ff5f70 62%,#ff9aa4);}
+.hp-bar em{font-size:7.5px;}
+.streak-badge{font-size:8.5px;padding:3px 6px;border-radius:5px;}
+.opp-foot{text-align:left;font-size:8px;color:#6d7687;margin-top:4px;letter-spacing:.03em;}
+
+/* 对手迷你棋盘 */
+.board-wrap.mini,
+.board-wrap.mini .grid{--cell:33px;--gap:2px;}
+.board-wrap.mini{
+  flex:0 0 auto;width:auto;max-width:none;max-height:none;
+  margin:0;overflow:hidden;border-radius:8px;padding:0;
+  background:rgba(0,0,0,.2);
+}
+.mini .grid{margin:0;padding:2px;}
+.mini .cell{border-radius:4px;border-color:rgba(255,255,255,.05);}
+.mini .bcard{border-radius:4px;}
+.mini .bcard .name,.mini .bcard .fp,.mini .bcard .dmg,
+.mini .bcard .melee,.mini .bcard .gem-slot,.mini .bcard .yyj-lv,
+.mini .bcard .gold-mark{display:none;}
+
+section.player-panel{padding:8px;margin-bottom:0;}
+.panel-head{margin-bottom:6px;}
+.panel-title{font-size:11px;color:#dbe2ee;}
+.mini-avatar{width:20px;height:20px;border-radius:5px;border:1px solid rgba(255,255,255,.16);}
+.score-preview{font-size:9px;color:#8d97a8;}
+.score-preview b{font-size:16px;color:var(--gold);}
+
+/* 棋盘 */
+.board-wrap{padding-bottom:0;}
+.grid{--cell:clamp(64px,19vw,74px);--gap:5px;padding:0;}
+.cell{border-radius:8px;background:rgba(255,255,255,.032);border:1px solid rgba(255,255,255,.09);}
+.cell.locked{background:rgba(0,0,0,.3);border-color:transparent;}
+.cell.placeable{
+  background:rgba(90,190,255,.10);
+  border-color:rgba(120,210,255,.6);
+  box-shadow:inset 0 0 14px rgba(90,190,255,.14);
+  animation:none;
+}
+.cell.drop-hover{background:rgba(232,198,124,.18);border-color:rgba(232,198,124,.8);box-shadow:0 0 14px rgba(232,198,124,.35);}
+.cell.src{background:rgba(232,198,124,.1);border-color:rgba(232,198,124,.45);}
+.bcard{
+  border-radius:8px;
+  background:linear-gradient(160deg,#1b2331,#0d121a 74%);
+  justify-content:flex-end;
+}
+.bcard.selected{outline:1.5px solid var(--gold);outline-offset:-1px;box-shadow:0 0 16px rgba(232,198,124,.3);}
+.bcard.drop-merge{outline:2px solid #6ce0b0;outline-offset:-2px;box-shadow:0 0 18px rgba(108,224,176,.55);}
+.bcard .name{font-size:9px;padding:10px 2px 16px;}
+.bcard.sz-1-2 .name,.bcard.sz-1-3 .name{margin-bottom:0;}
+.bcard .fp,.bcard .melee{display:none;}
+.bcard .dmg{font-size:7px;padding:1px 3px;}
+.bcard .gold-mark{font-size:7px;line-height:10px;}
+.hint-line{font-size:8.5px;color:#6f7888;margin-top:2px;min-height:10px;}
+
+/* ---------- 底部操作区 ---------- */
+.dock{
+  flex:0 0 auto;display:flex;flex-direction:column;gap:6px;
+  padding:0 10px;
+  background:linear-gradient(180deg,rgba(7,9,13,.05),rgba(7,9,13,.97) 10%);
+}
+
+/* 备战席 */
+.bench-panel{padding:7px 8px 8px;}
+.dock-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;}
+.dock-title{
+  font-size:10px;font-weight:800;letter-spacing:.06em;color:#aeb8c9;
+  display:flex;align-items:center;gap:4px;
+}
+.dock-title b{color:var(--gold);font-size:12px;}
+.dock-total{color:#5f6878;font-size:8.5px;font-weight:600;}
+.dock-hint{font-size:8px;color:#5f6878;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.dock-hint.warn{color:#ff8893;}
+.inventory{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:5px;overflow:visible;padding:0;min-height:0;
+}
+.inv-slot{
+  height:44px;border-radius:7px;
+  border:1px dashed rgba(255,255,255,.08);background:rgba(255,255,255,.015);
+  display:flex;align-items:center;justify-content:center;
+  color:#39414f;font-size:12px;
+}
+.inv-slot.filled{border-style:solid;border-color:transparent;background:none;padding:0;}
+.inv-card{
+  width:100%;height:44px;flex:none;border-radius:7px;
+  padding:2px 2px 1px;gap:0;justify-content:flex-start;overflow:hidden;
+}
+.inv-card .art{width:100%;height:22px;flex:0 0 22px;border-radius:5px;}
+.inv-card .name{
+  font-size:8px;line-height:1.15;padding:1px 2px 0;max-width:100%;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.inv-card .meta{display:none;}
+.inv-card .dmg{
+  font-size:6.5px;line-height:1.1;color:#d7ba80;padding:0 2px;max-width:100%;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.inv-card .gem-slot{width:11px;height:11px;font-size:7px;right:2px;top:2px;}
+.inv-card .gold-mark{font-size:6px;line-height:9px;left:2px;top:2px;padding:0 2px;}
+.inv-card .yyj-lv{font-size:6.5px;line-height:9px;right:2px;top:2px;padding:0 2px;}
+.bench-panel.drop-hover{
+  border-color:rgba(108,224,176,.65);
+  box-shadow:0 0 18px rgba(108,224,176,.25),inset 0 0 18px rgba(108,224,176,.08);
+}
+
+/* 商店 */
+.shop-panel{padding:8px 8px 7px;}
+.shop-panel .panel-head{margin-bottom:6px;}
+.shop-panel .panel-title{font-size:11px;}
+.shop-lv{font-size:9px;padding:1px 5px;}
+.shop-actions{gap:5px;}
+.btn-small{padding:5px 8px;font-size:9.5px;border-radius:6px;}
+.shop-row{gap:6px;min-height:0;padding-bottom:2px;scroll-snap-type:x proximity;}
+.shop-card{flex:0 0 106px;min-height:98px;border-radius:9px;padding:4px 5px 5px;gap:2px;scroll-snap-align:start;}
+.shop-card .art{height:30px;flex:0 0 30px;border-radius:6px;}
+.shop-card .name{font-size:10px;}
+.shop-card .tags{gap:2px;margin:1px 0;display:flex;flex-wrap:nowrap;overflow:hidden;}
+.shop-card .tags .tag{font-size:6px;line-height:10px;padding:0 3px;border-radius:3px;white-space:nowrap;}
+.shop-card .stat-line{font-size:8px;line-height:1.2;max-height:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.shop-card .desc{display:none;}
+.shop-card .buy-btn{height:18px;font-size:9px;border-radius:5px;}
+.shop-foot{display:none;}
+
+/* 底部回合条 */
+.bottom-bar{
+  display:flex;align-items:center;gap:6px;
+  background:transparent;border-top:1px solid rgba(255,255,255,.07);
+  padding:6px 2px calc(6px + env(safe-area-inset-bottom));
+}
+.select-info{
+  flex:1;min-width:0;font-size:9px;color:#6d7687;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.end-turn{
+  flex:0 0 auto;
+  background:linear-gradient(180deg,#f4dda6,#d9ae63 58%,#b4863f);
+  color:#1b1308;border:1px solid rgba(255,240,200,.55);border-radius:9px;
+  padding:9px 16px;font-size:12px;letter-spacing:.05em;
+  box-shadow:0 6px 18px rgba(217,174,99,.3),inset 0 1px 0 rgba(255,255,255,.55);
+}
+
+/* 选中卡牌操作条（内嵌底部） */
+.card-action-bar{
+  position:static;display:flex;flex:1;min-width:0;align-items:center;justify-content:flex-end;
+  gap:4px;width:auto;max-width:none;margin:0;padding:0;z-index:auto;
+  background:none;border:none;box-shadow:none;
+  overflow-x:auto;scrollbar-width:none;
+}
+.card-action-bar::-webkit-scrollbar{display:none;}
+.card-action-bar .cab-name{
+  flex:1 1 auto;min-width:0;font-size:9px;color:var(--gold);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.act-btn{flex:0 0 auto;font-size:9px;padding:5px 6px;border-radius:5px;white-space:nowrap;}
+
+/* 按钮质感 */
+.btn{border-radius:8px;}
+.btn::before{background:linear-gradient(180deg,rgba(255,255,255,.18),transparent 50%);opacity:.7;}
+.btn::after{display:none;}
+.btn-primary{
+  background:linear-gradient(180deg,#f0d79e,#d7ac63 60%,#b98a42);
+  color:#1b1308;
+  box-shadow:0 4px 12px rgba(215,172,99,.28),inset 0 1px 0 rgba(255,255,255,.55);
+}
+.btn-ghost{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.12);color:#cfd6e2;}
+.btn-gold{background:linear-gradient(180deg,#2a3040,#1a1f2b);border-color:rgba(232,198,124,.28);color:var(--gold);}
+.btn-online{
+  background:linear-gradient(180deg,#2c3a4a,#1a232f);
+  border:1px solid rgba(121,200,255,.3);color:#bfe6ff;box-shadow:none;
+}
+
+/* 合成确认 */
+.merge-preview{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 6px;}
+.merge-preview .mp-art{width:64px;height:78px;border-radius:8px;position:relative;overflow:hidden;}
+.mp-plus{font-size:15px;font-weight:900;color:var(--gold);}
+.merge-note{font-size:10px;color:var(--muted);text-align:center;margin-bottom:12px;}
+
+/* 对话面板质感 */
+.modal{
+  background:linear-gradient(180deg,#181e29,#0d1118);
+  border:1px solid rgba(255,255,255,.1);
+  box-shadow:0 24px 60px rgba(0,0,0,.7);
+}
+.modal h2{font-size:17px;font-weight:800;letter-spacing:.03em;}
+.combat-side{border-radius:12px;}
+.combat-side.you{background:linear-gradient(180deg,rgba(42,60,86,.95),rgba(14,19,28,.98));border-color:rgba(120,180,255,.25);}
+.combat-side.foe{background:linear-gradient(180deg,rgba(80,40,50,.92),rgba(24,15,22,.98));border-color:rgba(255,120,140,.25);}
+.combat-result{border-radius:10px;}
+
+@media (max-width:360px){
+  .grid{--cell:clamp(64px,21vw,80px);}
+  .inv-slot,.inv-card{height:46px;}
+  .inv-card .art{height:23px;flex:0 0 23px;}
+  .shop-card{flex:0 0 102px;min-height:108px;}
+  .dock-hint{display:none;}
+}
+
+/* 统一卡面：深色底 + 品阶描边 */
+.bcard,.bcard.t2,.bcard.t3,.bcard.t4,.bcard.t5,.bcard.t6,
+.inv-card,.inv-card.t2,.inv-card.t3,.inv-card.t4,.inv-card.t5,.inv-card.t6,
+.shop-card,.shop-card.t2,.shop-card.t3,.shop-card.t4,.shop-card.t5,.shop-card.t6{
+  background:linear-gradient(165deg,#1c2432,#0b1017 78%);
+}
+.bcard.t1{border-color:rgba(143,184,216,.45);}
+.bcard.t2{border-color:rgba(127,201,161,.45);}
+.bcard.t3{border-color:rgba(143,168,232,.5);}
+.bcard.t4{border-color:rgba(194,160,240,.5);}
+.bcard.t5{border-color:rgba(232,180,106,.55);}
+.inv-card.t1{border-color:rgba(143,184,216,.4);}
+.inv-card.t2{border-color:rgba(127,201,161,.4);}
+.inv-card.t3{border-color:rgba(143,168,232,.45);}
+.inv-card.t4{border-color:rgba(194,160,240,.45);}
+.inv-card.t5{border-color:rgba(232,180,106,.5);}
+.shop-card.t1{border-color:rgba(143,184,216,.42);}
+.shop-card.t2{border-color:rgba(127,201,161,.42);}
+.shop-card.t3{border-color:rgba(143,168,232,.46);}
+.shop-card.t4{border-color:rgba(194,160,240,.46);}
+.shop-card.t5{border-color:rgba(232,180,106,.52);}
+.inv-card.golden{border-color:rgba(255,213,138,.85);box-shadow:0 0 10px rgba(242,200,121,.28);}
+.shop-card.locked{border-color:rgba(232,198,124,.7);box-shadow:0 0 14px rgba(232,198,124,.22);}
+
+.opp-name{min-width:0;white-space:nowrap;}
+.opp-name #oppName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.opp-name .lv-tag{flex:0 0 auto;white-space:nowrap;}
+
+
 
 
 

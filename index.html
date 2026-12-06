@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#141a33">
+<meta name="theme-color" content="#0b0f16">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:,">
@@ -35,7 +35,7 @@
       <button id="startRulesBtn" class="btn btn-ghost">规则说明</button>
       <button id="startGalleryBtn" class="btn btn-ghost">卡牌图鉴</button>
     </div>
-    <div class="start-foot">DEMO v0.9.0 · 五级新卡登场</div>
+    <div class="start-foot">DEMO v1.0.0 · 竞技场 UI</div>
   </div>
 </section>
 
@@ -46,9 +46,9 @@
     <div class="hud-left">
       <div class="round-badge">回合 <b id="roundNum">1</b></div>
       <div class="hp-pill" title="你的血量">❤️ <span id="playerHp">100</span></div>
+      <div class="gold-pill" title="金币">🪙 <span id="goldNum">3</span></div>
     </div>
     <div class="hud-right">
-      <div class="gold-pill" title="金币">🪙 <span id="goldNum">3</span></div>
       <button class="icon-btn" id="galleryBtn" title="卡牌图鉴">📖</button>
       <button class="icon-btn" id="tasksBtn" title="任务">📜<span class="dot hidden" id="taskDot"></span></button>
       <button class="icon-btn" id="hexesBtn" title="海克斯">🔮</button>
@@ -58,37 +58,45 @@
 
   <main class="content" id="content">
 
-    <!-- 对手区 -->
+    <!-- 对手区 · 紧凑对阵条 -->
     <section class="opponent-panel">
-      <div class="opp-head">
-        <div class="avatar"><img src="assets/anime_rival.jpg" alt="" onerror="this.style.display='none'"></div>
-        <div class="opp-meta">
-          <div class="opp-name"><span id="oppName">暗影酒客</span> <span class="lv-tag" id="oppTag">训练 AI</span></div>
-          <div class="hp-bar"><i id="aiHpBar" style="width:100%"></i><em id="aiHpText">100</em></div>
+      <div class="opp-main">
+        <div class="opp-head">
+          <div class="avatar"><img src="assets/anime_rival.jpg" alt="" onerror="this.style.display='none'"></div>
+          <div class="opp-meta">
+            <div class="opp-name"><span id="oppName">暗影酒客</span> <span class="lv-tag" id="oppTag">训练 AI</span></div>
+            <div class="hp-bar"><i id="aiHpBar" style="width:100%"></i><em id="aiHpText">100</em></div>
+          </div>
+          <div class="streak-badge" id="streakBadge">连胜 0</div>
         </div>
-        <div class="streak-badge" id="streakBadge">连胜 0</div>
+        <div class="opp-foot" id="oppFoot">对手布阵（训练模式可见）</div>
       </div>
       <div class="board-wrap mini" id="aiBoardWrap"></div>
-      <div class="opp-foot" id="oppFoot">对手布阵（训练模式可见）</div>
     </section>
 
-    <!-- 玩家区 -->
+    <!-- 玩家棋盘 -->
     <section class="player-panel">
       <div class="panel-head">
         <div class="panel-title"><img class="mini-avatar" src="assets/anime_hero.jpg" alt="" onerror="this.style.display='none'">我的组牌栏 <span class="muted" id="slotCount">9 格</span></div>
         <div class="score-preview">预计得分 <b id="scorePreview">0</b></div>
       </div>
       <div class="board-wrap" id="boardWrap"></div>
-      <div class="hint-line" id="hintText">拖动卡牌到格子，或点选卡牌后再点格子</div>
-
-      <div class="inv-head">
-        <span>库存 <b id="invCount">0</b> / 10</span>
-        <span class="muted small">任意卡牌出售 = 1 金币</span>
-      </div>
-      <div class="inventory" id="inventory"></div>
+      <div class="hint-line" id="hintText">拖动卡牌到格子 · 拖到相同卡牌可合成 · 拖回备战席收回</div>
     </section>
 
-    <!-- 商店 -->
+  </main>
+
+  <!-- 底部操作区：备战席 + 商店 + 回合按钮 -->
+  <section class="dock">
+
+    <div class="bench-panel">
+      <div class="dock-head">
+        <div class="dock-title">备战席 <b id="invCount">0</b><span class="dock-total">/ 10</span></div>
+        <div class="dock-hint" id="benchHint">拖回卡牌可收回 · 出售 = 1 金币</div>
+      </div>
+      <div class="inventory" id="inventory"></div>
+    </div>
+
     <section class="shop-panel">
       <div class="panel-head">
         <div class="panel-title">商店 <span class="shop-lv">Lv.<b id="shopLv">1</b></span></div>
@@ -101,15 +109,13 @@
       <div class="shop-foot muted small" id="shopFoot">升级商店可解锁更高等级的卡牌</div>
     </section>
 
-  </main>
+    <footer class="bottom-bar">
+      <div class="select-info" id="selectInfo">未选中卡牌</div>
+      <div id="cardActionBar" class="card-action-bar hidden"></div>
+      <button id="endTurnBtn" class="btn btn-primary end-turn">结束回合</button>
+    </footer>
 
-  <!-- 选中卡牌操作条 -->
-  <div id="cardActionBar" class="card-action-bar hidden"></div>
-
-  <footer class="bottom-bar">
-    <div class="select-info" id="selectInfo">未选中卡牌</div>
-    <button id="endTurnBtn" class="btn btn-primary end-turn">结束回合</button>
-  </footer>
+  </section>
 </section>
 
 <!-- ============ 弹层 ============ -->
