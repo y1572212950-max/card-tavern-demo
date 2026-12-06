@@ -112,6 +112,12 @@
       dmg: 0, special: 'shield', shield: 2,
       desc: '防御装备。你受到伤害时，抵消 2 点伤害。'
     },
+    guard_mirror: {
+      name: '护心镜', tier: 2, w: 1, h: 1, price: 2, icon: '🪞', iconArt: true,
+      dmg: 0, special: 'guard_mirror', lossReduction: 1,
+      stat: '失败时少受 1 点伤害',
+      desc: '防御装备。你输掉战斗时，少受 1 点生命伤害；金色护心镜少受 2 点。'
+    },
     oil_flask: {
       name: '火油瓶', tier: 2, w: 1, h: 1, price: 2, icon: '🏺', iconArt: true,
       dmg: 6, hits: 1, ranged: true, element: 'burn',
@@ -143,6 +149,12 @@
       dmg: 0, special: 'shield', shield: 4, iconArt: true,
       stat: '受伤减免 4',
       desc: '防御装备。你受到伤害时，抵消 4 点伤害。'
+    },
+    teng_jia: {
+      name: '藤甲', tier: 3, w: 1, h: 2, price: 3, icon: '🧥', iconArt: true,
+      dmg: 0, special: 'teng_jia', lossReduction: 2,
+      stat: '失败时少受 2 点伤害',
+      desc: '防御装备。你输掉战斗时，少受 2 点生命伤害；金色藤甲少受 4 点。'
     },
     lucky_dice: {
       name: '幸运骰子', tier: 3, w: 1, h: 1, price: 1, icon: '🍀',
@@ -311,12 +323,6 @@
       special: 'battle_array',
       stat: '至少 3 件近战时，全体近战 +2',
       desc: '辅助装备。若装备区至少有 3 件近战武器，所有近战武器伤害 +2（每段攻击）。'
-    },
-    shield_bash: {
-      name: '盾击', tier: 4, w: 1, h: 1, price: 5, icon: '🛡️', iconArt: true,
-      special: 'shield_bash',
-      stat: '每 1 点护盾 +1 伤害',
-      desc: '辅助装备。战斗时，你每有 1 点护盾，额外造成 1 点伤害。让纯防御也有反击手段。'
     },
     dagger_master: {
       name: '刺客大师', tier: 4, w: 1, h: 2, price: 5, icon: '🥷', iconArt: true,
@@ -724,6 +730,17 @@
     return tags;
   }
 
+  // 败后减伤：护心镜 / 藤甲等装备，只抵扣棋手生命伤害，不参与战斗伤害
+  function lossReductionOf(cards) {
+    let total = 0;
+    for (const c of cards || []) {
+      const d = CARD_DB[c.cardId];
+      if (!d || !d.lossReduction) continue;
+      total += d.lossReduction * (c.golden ? 2 : 1);
+    }
+    return Math.min(20, total);
+  }
+
   function hasTrinket(id) {
     return !!(state && state.trinkets && state.trinkets.indexOf(id) >= 0);
   }
@@ -984,7 +1001,8 @@
     if (def.special === 'twin') return '攻击+' + ((def.bonus || 1) * (golden ? 2 : 1));
     if (def.special === 'luck') return '骰子+' + (golden ? 2 : 1);
     if (def.special === 'boomdice') return '额外骰';
-    if (def.special === 'shield' || def.special === 'shield_bash') return '护盾';
+    if (def.special === 'shield') return '护盾';
+    if (def.special === 'guard_mirror' || def.special === 'teng_jia') return '败后减伤';
     if (def.special === 'firearm') {
       return '伤害 ' + def.bulletDmg + '×' + ((def.ammo || 0) * (golden ? 2 : 1));
     }
@@ -1227,7 +1245,6 @@
     let hasLoneHero = false;
     let abacusBonus = 0;
     let hasArrowRain = false;
-    let hasShieldBash = false;
     let hasQuiver = false;
     let quiverBonus = 0;
     let ammoBoxBonus = 0;
@@ -1253,7 +1270,6 @@
       if (def.melee) meleeCount++;
       if (def.meleeAura) meleeAuraBonus += def.meleeAura * g;
       if (def.special === 'all_out') hasAllOut = true;
-      if (def.special === 'shield_bash') hasShieldBash = true;
       if (def.special === 'last_stand') hasLastStand = true;
       if (def.special === 'gem_resonance') hasGemResonance = true;
       if (def.special === 'wedge') wedgeRows[card.y] = (wedgeRows[card.y] || 0) + 3 * g;
@@ -1447,7 +1463,7 @@
           def.special === 'magazine' || def.special === 'superdice' ||
           def.special === 'banner' || def.special === 'drum' ||
           def.special === 'flashbang' || def.special === 'frost' ||
-          def.special === 'scope' || def.special === 'shield_bash') continue;
+          def.special === 'scope' || def.special === 'guard_mirror' || def.special === 'teng_jia') continue;
       if (def.special === 'shield') {
         shields += (def.shield || 1) * mult;
         continue;
@@ -1578,9 +1594,6 @@
       }
     }
 
-    // 盾击：每 1 点护盾转化为 1 点额外伤害
-    if (hasShieldBash) meleeTotal += shields;
-
     const bannerMult = hasBanner ? 2 : 1;
     if (bannerMult > 1) {
       meleeTotal *= bannerMult;
@@ -1622,6 +1635,7 @@
       arrows: Math.round(arrowTotal),
       firearms: Math.round(firearmTotal),
       shields: shields,
+      lossReduction: lossReductionOf(cards),
       bowCount: hasBow ? 1 : 0,
       crossbowCount: crossbows.length,
       arrowCount: arrowCount,
@@ -2274,7 +2288,8 @@
     if (def.id && CARD_ART[def.id]) return def.id;
     if (def.special === 'firearm' || def.special === 'magazine') return 'gun';
     if (def.special === 'bow' || def.special === 'crossbow' || def.special === 'shortbow' || def.special === 'arrow') return 'bow';
-    if (def.special === 'shield' || def.special === 'shield_bash') return 'shield';
+    if (def.special === 'shield') return 'shield';
+    if (def.special === 'guard_mirror' || def.special === 'teng_jia') return 'shield';
     if (def.special === 'dice' || def.special === 'luck' || def.special === 'boomdice') return 'dice';
     if (def.special === 'twin' || def.special === 'blade') return 'support';
     if (def.name && def.name.indexOf('投石') >= 0) return 'siege';
@@ -3832,8 +3847,8 @@
       result = { type: 'win', dmg: dmg, base: baseDmg, blocked: blocked, bonusGold: bonusGold, negated: false, bladeExtra: bladeExtra };
     } else if (p.score < a.score && !protectedThisFight) {
       let dmg = baseDmg;
-      const blocked = Math.min(baseDmg, p.shields);
-      dmg -= blocked;
+      const blocked = Math.min(baseDmg, p.shields + lossReductionOf(state.board));
+      dmg = Math.max(0, baseDmg - blocked);
       let negated = false;
       if (state.hexNegate && dmg > 0) {
         dmg = 0;
@@ -4234,7 +4249,8 @@
     return '<div class="cs-break">' +
       '<div class="cs-line">' + parts.join(' · ') + '</div>' +
       elementChipsHTML(score) +
-      '<div class="cs-line dim">护盾 ' + score.shields + '</div>' +
+      '<div class="cs-line dim">护盾 ' + score.shields +
+        (score.lossReduction ? ' · 败后减伤 ' + score.lossReduction : '') + '</div>' +
       '</div>';
   }
 
@@ -4273,7 +4289,7 @@
         '</div>';
     } else if (result.type === 'lose') {
       resultHTML = '<div class="combat-result lose"><span class="cr-icon">💥</span>你落败，损失 <b>' + result.dmg + '</b> 点血量' +
-        (result.blocked ? '<br>你的盾牌抵消 ' + result.blocked + ' 点' : '') +
+        (result.blocked ? '<br>你的防具抵消 ' + result.blocked + ' 点' : '') +
         (result.negated ? '<br>护身符抵消了本次伤害' : '') +
         (result.certSaved ? '<br>丹书铁卷：免疫致命伤害，+5 金币' : '') +
         (result.loseGold ? '<br>败者补贴：+' + result.loseGold + ' 金币' : '') +
@@ -4641,6 +4657,7 @@
       round: state.round,
       score: p.score,
       shields: p.shields,
+      lossReduction: lossReductionOf(state.board),
       safe: !!state.hexNextSafe,
       negate: !!state.hexNegate,
       stun: stun,

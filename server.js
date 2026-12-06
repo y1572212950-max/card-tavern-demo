@@ -66,7 +66,7 @@ function roomCode() {
 
 function newPlayer(ws) {
   return {
-    ws, score: 0, shields: 0, safe: false, negate: false, submitted: false, hp: 60,
+    ws, score: 0, shields: 0, lossReduction: 0, safe: false, negate: false, submitted: false, hp: 60,
     stun: 0, freeze: 0, parts: [], board: [], prevBoard: [],
     bonus: 0, lethalShield: false, certUsed: false
   };
@@ -165,7 +165,7 @@ const AUCTION_CARDS = [
   { id: 'gem_cutter', price: 5 }, { id: 'dice_fate', price: 4 }, { id: 'all_out', price: 5 },
   { id: 'wedge', price: 4 }, { id: 'last_stand', price: 4 }, { id: 'shadow_strike', price: 5 },
   { id: 'gem_resonance', price: 5 }, { id: 'dice_god', price: 7 }, { id: 'arsenal', price: 8 },
-  { id: 'overlord_spear', price: 9 }, { id: 'shield_bash', price: 5 }
+  { id: 'overlord_spear', price: 9 }, { id: 'teng_jia', price: 3 }
 ];
 
 function auctionPool() {
@@ -358,7 +358,7 @@ function resolveRoom(room) {
 
   // 结算失败方受到的伤害（含利刃追加、护盾抵消、护身符、丹书铁卷）
   function takeDamage(target, bonus, negate, lethalShield) {
-    let dmg = Math.max(0, base - target.shields) + Math.max(0, bonus || 0);
+    let dmg = Math.max(0, base - target.shields - (target.lossReduction || 0)) + Math.max(0, bonus || 0);
     let negated = false;
     if (dmg > 0 && negate) { dmg = 0; negated = true; }
     let cert = false;
@@ -439,6 +439,7 @@ function resolveRoom(room) {
     p.safe = false;
     p.negate = false;
     p.submitted = false;
+    p.lossReduction = 0;
     p.bonus = 0;
     p.lethalShield = false;
     p.stun = 0;
@@ -564,6 +565,7 @@ function handleMessage(ws, msg) {
     }
     player.score = Math.max(0, Math.min(1000000, Number(msg.score) || 0));
     player.shields = Math.max(0, Math.min(999, Number(msg.shields) || 0));
+    player.lossReduction = Math.max(0, Math.min(20, Math.round(Number(msg.lossReduction) || 0)));
     player.safe = !!msg.safe;
     player.negate = !!msg.negate;
     player.bonus = Math.max(0, Math.min(999, Math.round(Number(msg.bonus) || 0)));
