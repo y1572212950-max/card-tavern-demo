@@ -165,7 +165,7 @@ const AUCTION_CARDS = [
   { id: 'gem_cutter', price: 5 }, { id: 'dice_fate', price: 4 }, { id: 'all_out', price: 5 },
   { id: 'wedge', price: 4 }, { id: 'last_stand', price: 4 }, { id: 'shadow_strike', price: 5 },
   { id: 'gem_resonance', price: 5 }, { id: 'dice_god', price: 7 }, { id: 'arsenal', price: 8 },
-  { id: 'overlord_spear', price: 9 }
+  { id: 'overlord_spear', price: 9 }, { id: 'shield_bash', price: 5 }
 ];
 
 function auctionPool() {

@@ -69,9 +69,15 @@
     },
     throwing_knife: {
       name: '飞刀', tier: 1, w: 1, h: 1, price: 1, icon: '🔪', iconArt: true,
-      dmg: 5, hits: 1, ranged: true,
-      stat: '伤害 5',
-      desc: '远程投掷武器。造成 5 点伤害。'
+      dmg: 4, hits: 1, ranged: true,
+      stat: '伤害 4',
+      desc: '远程投掷武器。造成 4 点伤害。'
+    },
+    short_bow: {
+      name: '短弓', tier: 1, w: 1, h: 2, price: 1, icon: '🏹', iconArt: true,
+      dmg: 0, special: 'shortbow',
+      stat: '发射相邻的箭',
+      desc: '远程武器。本身无伤害，只发射相邻的箭。金色短弓使相邻箭矢伤害翻倍。'
     },
 
     dagger: {
@@ -111,6 +117,12 @@
       dmg: 6, hits: 1, ranged: true, element: 'burn',
       stat: '伤害 6 · 燃烧',
       desc: '远程投掷武器。造成 6 点燃烧伤害。'
+    },
+    short_gun: {
+      name: '短铳', tier: 2, w: 1, h: 2, price: 2, icon: '🔫', iconArt: true,
+      special: 'firearm', ammo: 2, bulletDmg: 4,
+      stat: '2 发 × 4 伤害',
+      desc: '火器。初始 2 发备弹，每发 4 点伤害；不受任何增伤效果影响。'
     },
 
     // ---- 三级卡牌 ----
@@ -270,9 +282,9 @@
     },
     poison_dagger: {
       name: '淬毒匕首', tier: 4, w: 1, h: 3, price: 4, icon: '🗡️',
-      dmg: 30, hits: 1, melee: true, element: 'poison', daggerScaling: true,
-      stat: '伤害 30 · 每把匕首 +1 次（最多 +4）',
-      desc: '近战武器。造成 30 点毒素伤害；装备栏中每有一张名称带「匕首」的武器，攻击次数 +1（最多 +4 次，包含自身）。'
+      dmg: 20, hits: 1, melee: true, element: 'poison', daggerScaling: true,
+      stat: '伤害 20 · 每把匕首 +1 次（最多 +4）',
+      desc: '近战武器。造成 20 点毒素伤害；装备栏中每有一张名称带「匕首」的武器，攻击次数 +1（最多 +4 次，包含自身）。'
     },
     explosive_dice: {
       name: '爆裂骰子', tier: 4, w: 1, h: 1, price: 4, icon: '💥',
@@ -299,6 +311,12 @@
       special: 'battle_array',
       stat: '至少 3 件近战时，全体近战 +2',
       desc: '辅助装备。若装备区至少有 3 件近战武器，所有近战武器伤害 +2（每段攻击）。'
+    },
+    shield_bash: {
+      name: '盾击', tier: 4, w: 1, h: 1, price: 5, icon: '🛡️', iconArt: true,
+      special: 'shield_bash',
+      stat: '每 1 点护盾 +1 伤害',
+      desc: '辅助装备。战斗时，你每有 1 点护盾，额外造成 1 点伤害。让纯防御也有反击手段。'
     },
     dagger_master: {
       name: '刺客大师', tier: 4, w: 1, h: 2, price: 5, icon: '🥷', iconArt: true,
@@ -422,9 +440,9 @@
     },
     overlord_spear: {
       name: '霸王枪', tier: 5, w: 2, h: 3, price: 9, icon: '🔱', iconArt: true,
-      dmg: 30, hits: 2, melee: true,
-      stat: '伤害 30×2',
-      desc: '近战武器。造成 30×2 点伤害，是后期补强的重型武器。'
+      dmg: 45, hits: 2, melee: true,
+      stat: '伤害 45×2',
+      desc: '近战武器。造成 45×2 点伤害，是后期补强的重型武器。'
     },
 
     // ---- 五级卡牌 ----
@@ -954,7 +972,7 @@
     if (def.special === 'moneybag') return '回合+1金币';
     if (def.special === 'dice') return '伤害 1~6';
     if (def.special === 'bow') return '无伤害';
-    if (def.special === 'crossbow') return '相邻箭';
+    if (def.special === 'crossbow' || def.special === 'shortbow') return '相邻箭';
     if (def.special === 'yangyouji') return '射出全部箭';
     if (def.special === 'superdice') return '骰子上限×';
     if (def.special === 'banner') return '总伤害×2';
@@ -966,7 +984,7 @@
     if (def.special === 'twin') return '攻击+' + ((def.bonus || 1) * (golden ? 2 : 1));
     if (def.special === 'luck') return '骰子+' + (golden ? 2 : 1);
     if (def.special === 'boomdice') return '额外骰';
-    if (def.special === 'shield') return '护盾';
+    if (def.special === 'shield' || def.special === 'shield_bash') return '护盾';
     if (def.special === 'firearm') {
       return '伤害 ' + def.bulletDmg + '×' + ((def.ammo || 0) * (golden ? 2 : 1));
     }
@@ -1035,7 +1053,7 @@
     if (def.special === 'frost') return '辅助武器';
     if (def.ranged) return '远程武器';
     if (def.special === 'arrow') return '远程弹药';
-    if (def.special === 'bow' || def.special === 'crossbow' || def.special === 'yangyouji') return '远程武器';
+    if (def.special === 'bow' || def.special === 'crossbow' || def.special === 'shortbow' || def.special === 'yangyouji') return '远程武器';
     if (def.special === 'shield') return '防御装备';
     if (def.special === 'blade' || def.special === 'twin') return '辅助武器';
     if (def.special === 'dice' || def.special === 'luck' || def.special === 'boomdice') return '投掷物';
@@ -1209,6 +1227,7 @@
     let hasLoneHero = false;
     let abacusBonus = 0;
     let hasArrowRain = false;
+    let hasShieldBash = false;
     let hasQuiver = false;
     let quiverBonus = 0;
     let ammoBoxBonus = 0;
@@ -1234,6 +1253,7 @@
       if (def.melee) meleeCount++;
       if (def.meleeAura) meleeAuraBonus += def.meleeAura * g;
       if (def.special === 'all_out') hasAllOut = true;
+      if (def.special === 'shield_bash') hasShieldBash = true;
       if (def.special === 'last_stand') hasLastStand = true;
       if (def.special === 'gem_resonance') hasGemResonance = true;
       if (def.special === 'wedge') wedgeRows[card.y] = (wedgeRows[card.y] || 0) + 3 * g;
@@ -1338,6 +1358,7 @@
     let hasBanner = false;
     let drumFactor = 1;
     const crossbows = [];
+    const shortbows = [];
     for (const card of cards) {
       const def = CARD_DB[card.cardId];
       if (def.special === 'luck') luckBonus += (card.golden ? 2 : 1);
@@ -1352,6 +1373,7 @@
         yyjLevel = Math.max(yyjLevel, yyjLevelOf(card));
       }
       if (def.special === 'crossbow') crossbows.push(card);
+      if (def.special === 'shortbow') shortbows.push(card);
       if (def.name && def.name.indexOf('骰子') >= 0) diceNameCount++;
       if (def.special === 'superdice') hasSuperDice = true;
       if (def.special === 'banner') hasBanner = true;
@@ -1425,7 +1447,7 @@
           def.special === 'magazine' || def.special === 'superdice' ||
           def.special === 'banner' || def.special === 'drum' ||
           def.special === 'flashbang' || def.special === 'frost' ||
-          def.special === 'scope') continue;
+          def.special === 'scope' || def.special === 'shield_bash') continue;
       if (def.special === 'shield') {
         shields += (def.shield || 1) * mult;
         continue;
@@ -1435,7 +1457,7 @@
         if (meleeCount === 0) shields += 5 * mult;
         continue;
       }
-      if (def.special === 'bow' || def.special === 'crossbow') continue;
+      if (def.special === 'bow' || def.special === 'crossbow' || def.special === 'shortbow') continue;
 
       if (def.special === 'firearm') {
         // 军火库：备弹按比例增加；弹药箱：额外备弹加算，不受弹鼓倍率影响
@@ -1481,7 +1503,9 @@
         arrowCount++;
         const crossbowNear = crossbows.some(x => cardsAdjacent(card, x));
         const goldenCrossbowNear = crossbows.some(x => x.golden && cardsAdjacent(card, x));
-        if (!hasBow && !hasArrowRain && !crossbowNear) {
+        const shortbowNear = shortbows.some(x => cardsAdjacent(card, x));
+        const goldenShortbowNear = shortbows.some(x => x.golden && cardsAdjacent(card, x));
+        if (!hasBow && !hasArrowRain && !crossbowNear && !shortbowNear) {
           unfired++;
           continue;
         }
@@ -1497,12 +1521,13 @@
         if (convDmg > per) per = convDmg;
         const arrowElement = yyjLevel >= 3 ? 'ice' : (yyjLevel === 2 ? 'burn' : def.element);
         let hits = 1 + twinHits + gemHitsFor(card);
-        if (def.adjBowHit && adjacentToCard(card, 'bow')) hits += def.adjBowHit;
+        if (def.adjBowHit && (adjacentToCard(card, 'bow') || adjacentToCard(card, 'short_bow'))) hits += def.adjBowHit;
         const arrowGem = gemEffectOf(card);
         if (arrowGem && arrowGem.type === 'doubleHits') hits *= 2;
         let dmg = per * hits;
         if (hasBow && goldenBow) dmg *= 2;
         if (goldenCrossbowNear) dmg *= 2;
+        if (goldenShortbowNear) dmg *= 2;
         dmg = applyGemFinal(card, dmg, hits);
         if (loneHeroTargetUid === card.uid) dmg *= 3;
         if (doubleUid === card.uid) dmg *= 2;
@@ -1552,6 +1577,9 @@
         meleeTotal += dmg;
       }
     }
+
+    // 盾击：每 1 点护盾转化为 1 点额外伤害
+    if (hasShieldBash) meleeTotal += shields;
 
     const bannerMult = hasBanner ? 2 : 1;
     if (bannerMult > 1) {
@@ -2245,8 +2273,8 @@
   function artKeyFor(def) {
     if (def.id && CARD_ART[def.id]) return def.id;
     if (def.special === 'firearm' || def.special === 'magazine') return 'gun';
-    if (def.special === 'bow' || def.special === 'crossbow' || def.special === 'arrow') return 'bow';
-    if (def.special === 'shield') return 'shield';
+    if (def.special === 'bow' || def.special === 'crossbow' || def.special === 'shortbow' || def.special === 'arrow') return 'bow';
+    if (def.special === 'shield' || def.special === 'shield_bash') return 'shield';
     if (def.special === 'dice' || def.special === 'luck' || def.special === 'boomdice') return 'dice';
     if (def.special === 'twin' || def.special === 'blade') return 'support';
     if (def.name && def.name.indexOf('投石') >= 0) return 'siege';
