@@ -1883,6 +1883,20 @@ body{display:block;background:#04050a;}
 .start-inner{grid-template-columns:minmax(0,1fr) 280px;width:100%;max-width:none;padding:0 24px;}
 .drag-ghost{transform:translate(-50%,-58%) rotate(-3deg) scale(var(--ui-scale,1));}
 
+/* v1.5 计时器 / 一键收回 */
+.timer-pill{
+  font-size:10.5px;padding:3px 8px;border-radius:6px;
+  color:#a9c7ef;background:rgba(90,150,220,.07);
+  border:1px solid rgba(110,170,235,.2);
+  font-variant-numeric:tabular-nums;letter-spacing:.03em;
+}
+.timer-pill.urgent{color:#ff9aa2;background:rgba(255,90,110,.08);border-color:rgba(255,90,110,.32);}
+.recall-all{
+  flex:0 0 auto;font-size:8.5px;padding:3px 7px;border-radius:4px;
+  color:#a9c7ef;border-color:rgba(110,170,235,.24);
+}
+.dock-actions{max-width:78%;}
+
 
 
 

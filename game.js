@@ -7,7 +7,8 @@
 
   // ------------------------- 常量 -------------------------
   const INV_LIMIT = 10;
-  const MAX_HP = 100;
+  const MAX_HP = 80;
+  const ROUND_TIME = 60;
   const REFRESH_BASE = 1;
   const ONLINE_DEFAULT_WS = 'wss://shiny-meme-69j5xvv7p97x39r4-3000.app.github.dev/ws';
   const LEVEL_COSTS = { 1: 5, 2: 7, 3: 8, 4: 10 };
@@ -1463,9 +1464,38 @@
   }
 
   // ------------------------- 开始回合 -------------------------
+  let roundTimeLeft = ROUND_TIME;
+
+  function updateTimerUI() {
+    if (!els.roundTimer) return;
+    const m = Math.floor(roundTimeLeft / 60);
+    const s = roundTimeLeft % 60;
+    els.roundTimer.textContent = '⏱ ' + m + ':' + (s < 10 ? '0' + s : s);
+    els.roundTimer.classList.toggle('urgent', roundTimeLeft <= 10);
+  }
+
+  function tickTimer() {
+    if (!state || !els.gameScreen || els.gameScreen.classList.contains('hidden')) return;
+    if (state.phase !== 'prep') return;
+    if (els.modalLayer && !els.modalLayer.classList.contains('hidden')) return;
+    if (roundTimeLeft > 0) roundTimeLeft -= 1;
+    updateTimerUI();
+    if (roundTimeLeft <= 0) {
+      if (state.mode === 'online' && !online.connected) {
+        roundTimeLeft = 5;
+        updateTimerUI();
+        return;
+      }
+      toast('准备时间到，自动结算');
+      endTurn();
+    }
+  }
+
   function startRound() {
     state.round += 1;
     state.phase = 'prep';
+    roundTimeLeft = ROUND_TIME;
+    updateTimerUI();
     state.refreshCount = 0;
     state.roundSpend = 0;
     state.selectedUid = null;
@@ -1572,6 +1602,9 @@
     els.shopRow = $('#shopRow');
     els.shopFoot = $('#shopFoot');
     els.endTurnBtn = $('#endTurnBtn');
+    els.recallAllBtn = $('#recallAllBtn');
+    els.roundTimer = $('#roundTimer');
+    els.homeBtn = $('#homeBtn');
     els.selectInfo = $('#selectInfo');
     els.cardActionBar = $('#cardActionBar');
     els.tasksBtn = $('#tasksBtn');
@@ -1792,6 +1825,7 @@
     const activeTasks = state.tasks.filter(t => !t.completed).length;
     els.taskDot.classList.toggle('hidden', activeTasks === 0);
     els.endTurnBtn.disabled = state.phase !== 'prep';
+    if (els.recallAllBtn) els.recallAllBtn.disabled = state.phase !== 'prep' || state.board.length === 0;
   }
 
   function renderInventory() {
@@ -2355,6 +2389,49 @@
     render();
   }
 
+  // 一键把装备区所有卡牌收回手牌
+  function recallAllToHand() {
+    if (!state || state.phase !== 'prep') return;
+    const movable = state.board.slice();
+    if (!movable.length) { toast('装备区没有卡牌'); return; }
+    const space = INV_LIMIT - state.inv.length;
+    if (movable.length > space) {
+      toast('手牌空间不足：装备区 ' + movable.length + ' 张，只能再放 ' + space + ' 张');
+      return;
+    }
+    state.board.length = 0;
+    state.inv.push.apply(state.inv, movable);
+    state.selectedUid = null;
+    toast('已收回 ' + movable.length + ' 张卡牌到手牌');
+    checkTasks();
+  }
+
+  function goMainMenu() {
+    closeOnline();
+    closeModal();
+    state = null;
+    roundTimeLeft = ROUND_TIME;
+    updateTimerUI();
+    els.gameScreen.classList.add('hidden');
+    els.startScreen.classList.remove('hidden');
+    if (els.content) els.content.scrollTop = 0;
+  }
+
+  function confirmMainMenu() {
+    if (!state) return;
+    showModal(
+      '<h2>返回主菜单</h2>' +
+      '<div class="modal-sub">当前对局进度将丢失，确定返回吗？</div>' +
+      '<div class="modal-actions">' +
+      '<button class="btn btn-ghost" data-home-no>取消</button>' +
+      '<button class="btn btn-primary" data-home-yes>返回主菜单</button>' +
+      '</div>',
+      { dismissible: true }
+    );
+    els.modalBox.querySelector('[data-home-no]').addEventListener('click', closeModal);
+    els.modalBox.querySelector('[data-home-yes]').addEventListener('click', goMainMenu);
+  }
+
   function removeCardEverywhere(card) {    let i = state.board.indexOf(card);
     if (i >= 0) state.board.splice(i, 1);
     i = state.inv.indexOf(card);
@@ -2848,16 +2925,16 @@
       '<h2>规则说明 · DEMO</h2>' +
       '<div class="modal-sub">1V1 回合制组牌对决 · 当前为本地 AI 训练模式</div>' +
       '<h3>基础目标</h3>' +
-      '<p>双方各 100 点血量。每回合准备阶段结束后自动结算战斗，得分高的一方获胜，败方按回合扣血：</p>' +
+      '<p>双方各 80 点血量。每回合准备阶段有 60 秒倒计时，时间结束后自动结算战斗，得分高的一方获胜，败方按回合扣血：</p>' +
       '<p class="rule-line">第 1~3 回合：<b>5 点</b>　第 4~5 回合：<b>10 点</b>　第 6~9 回合：<b>15 点</b>　第 10 回合起：<b>20 点</b></p>' +
       '<p>血量归零即失败；任意一方血量归零时对局结束。</p>' +
       '<h3>战斗得分</h3>' +
-      '<p>每张武器牌按「伤害 × 攻击次数」计入总分；骰子战斗时随机 1~6；弓发射场上所有箭，连弩只发射相邻的箭；「刀 / 羽扇」使相邻武器伤害 +1 / +2（箭也吃加成）；「双股剑」使相邻武器攻击次数 +1；幸运骰子让所有骰子点数 +1，爆裂骰子让所有骰子多投一次；火器按「备弹 × 每发伤害」计分，弹匣为相邻火器补充备弹，但火器和子弹都不吃任何增伤；圆盾在受到伤害时抵消 1 点，方盾抵消 2 点。金色卡牌自身效果翻倍。</p>' +
+      '<p>每张武器牌按「伤害 × 攻击次数」计入总分；骰子在准备阶段只显示预估伤害，进入战斗结算时才逐颗单独投掷 1~6；弓发射场上所有箭，连弩只发射相邻的箭；「刀 / 羽扇」使相邻武器伤害 +1 / +2（箭也吃加成）；「双股剑」使相邻武器攻击次数 +1；幸运骰子让所有骰子点数 +1，爆裂骰子让所有骰子多投一次；火器按「备弹 × 每发伤害」计分，弹匣为相邻火器补充备弹，但火器和子弹都不吃任何增伤；圆盾在受到伤害时抵消 1 点，方盾抵消 2 点。金色卡牌自身效果翻倍。</p>' +
       '<h3>组牌与库存</h3>' +
       '<p>初始 3×3 组牌栏，可在商店购买组牌栏无限扩建；每次扩建增加的是单个 1×1 格子（+2 格则增加两个小格），棋盘变长后可上下滑动查看，格子尺寸不会缩小。购买的卡牌先进入库存（上限 10 张），可直接拖到组牌栏，也可以点选卡牌后再点格子；点击卡牌覆盖范围内的任意格子即可放下。非正方形卡牌支持旋转 90° 摆放。任意卡牌出售都只获得 1 金币。两张相同卡牌可合成金色卡，占格不变、效果翻倍。</p>' +
       '<p class="rule-line">卡牌上的「占格」表示占用空间，「伤害」表示战斗得分。</p>' +
       '<h3>操作</h3>' +
-      '<p>拖动手牌或场上的卡牌到空格放置；拖到同名卡牌上会弹出合成确认；把场上卡牌拖回手牌即可收回。双击手牌卡牌可快速放到第一个空位。选中卡牌后，底部操作条会显示详情 / 旋转 / 合成 / 收回 / 出售。</p>' +
+      '<p>拖动手牌或场上的卡牌到空格放置；拖到同名卡牌上会弹出合成确认；把场上卡牌拖回手牌即可收回。双击手牌卡牌可快速放到第一个空位。选中卡牌后，底部操作条会显示详情 / 旋转 / 合成 / 收回 / 出售；「收回全部」会把装备区所有卡牌收回手牌（需手牌有足够空位）。右上角 🏠 可返回主菜单。</p>' +
       '<h3>宝石 · 元素 · 棋类</h3>' +
       '<p>所有武器都有 1 格宝石槽。宝石会随机出现在商店里，和武器一样买走后就消失，必须刷新商店才会再次出现；宝石不能出售、不能合成、镶嵌后不能摘除，武器出售时宝石随之消失且不计价值。宝石按等级提供效果，元素宝石会给相邻武器附加 5 点对应元素伤害（自身不获得）。</p>' +
       '<p>元素词条：寒冰（寒冰箭）、燃烧（火矢箭）、毒素（淬毒匕首）、火气。元素伤害独立计入总分，目前不做额外控制效果。淬毒匕首每有一张名称带「匕首」的武器就 +1 次攻击。</p>' +
@@ -3620,6 +3697,8 @@
     els.hexesBtn.addEventListener('click', function () { if (state) showHexes(); });
 
     els.endTurnBtn.addEventListener('click', endTurn);
+    if (els.recallAllBtn) els.recallAllBtn.addEventListener('click', recallAllToHand);
+    if (els.homeBtn) els.homeBtn.addEventListener('click', confirmMainMenu);
     els.refreshBtn.addEventListener('click', refreshShop);
     els.levelBtn.addEventListener('click', levelUpShop);
 
@@ -3746,6 +3825,8 @@
     fitStage();
     window.addEventListener('resize', fitStage);
     window.addEventListener('orientationchange', fitStage);
+    setInterval(tickTimer, 1000);
+    updateTimerUI();
     // 开始界面默认展示
     els.gameScreen.classList.add('hidden');
   });
@@ -3763,6 +3844,7 @@
     boardBounds: boardBounds,
     showGameOver: showGameOver,
     CARD_DB: CARD_DB,
-    HEX_DB: HEX_DB
+    HEX_DB: HEX_DB,
+    setRoundTime: function (s) { roundTimeLeft = Math.max(0, Number(s) || 0); updateTimerUI(); }
   };
 })();

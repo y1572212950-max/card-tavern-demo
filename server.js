@@ -66,7 +66,7 @@ function roomCode() {
 
 function newPlayer(ws) {
   return {
-    ws, score: 0, shields: 0, safe: false, negate: false, submitted: false, hp: 100,
+    ws, score: 0, shields: 0, safe: false, negate: false, submitted: false, hp: 80,
     stun: 0, freeze: 0, parts: [], board: [], prevBoard: [],
     bonus: 0, lethalShield: false, certUsed: false
   };
@@ -280,7 +280,7 @@ function handleMessage(ws, msg) {
         code,
         you: i,
         round: 1,
-        hp: 100,
+        hp: 80,
         opponentName: '玩家' + (i === 0 ? 2 : 1)
       });
     });
@@ -295,7 +295,7 @@ function handleMessage(ws, msg) {
 
   if (msg.type === 'syncHp') {
     const hp = Number(msg.hp);
-    if (Number.isFinite(hp)) player.hp = Math.max(1, Math.min(100, Math.round(hp)));
+    if (Number.isFinite(hp)) player.hp = Math.max(1, Math.min(80, Math.round(hp)));
     return;
   }
 
