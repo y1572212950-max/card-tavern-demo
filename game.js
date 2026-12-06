@@ -142,6 +142,12 @@
       stat: '2 发 × 4 伤害',
       desc: '火器。初始 2 发备弹，每发 4 点伤害；不受任何增伤效果影响。'
     },
+    old_revolver: {
+      name: '旧左轮', tier: 1, w: 1, h: 2, price: 2, icon: '🔫', iconArt: true, noShop: true,
+      special: 'firearm', ammo: 3, bulletDmg: 5,
+      stat: '3 发 × 5 伤害',
+      desc: '火器。初始 3 发备弹，每发 5 点伤害；不受任何增伤效果影响。军火商开局专属。'
+    },
     poison_arrow: {
       name: '毒箭', tier: 2, w: 1, h: 1, price: 2, icon: '☠️', iconArt: true,
       dmg: 12, special: 'arrow', element: 'poison',
@@ -723,8 +729,8 @@
     },
     gunsmith: {
       name: '军火商', icon: '🔫', tag: 'firearm',
-      desc: '开局获得左轮；火器许愿 +20%。主动：获得一个弹匣。',
-      start: function () { addCardToInv('revolver'); },
+      desc: '开局获得旧左轮（3 发 × 5）；火器许愿 +20%。主动：获得一个弹匣。',
+      start: function () { addCardToInv('old_revolver'); },
       active: function () { addCardToInv('magazine'); }
     },
     gambler: {
@@ -741,8 +747,16 @@
     },
     collector: {
       name: '收藏家', icon: '📚', tag: 'owned',
-      desc: '商店更容易出现你已拥有的卡；主动：获得一张当前等级的随机卡。',
-      start: function () { },
+      desc: '开局获得一张随机 1 阶卡；商店更容易出现你已拥有的卡；主动：获得一张当前等级的随机卡。',
+      start: function () {
+        // 避免开局随机到没有弓的箭、或没有箭的弓，导致起手完全用不了
+        const pool = Object.keys(CARD_DB).filter(function (id) {
+          const d = CARD_DB[id];
+          return d.tier === 1 && !d.noShop && !d.isGem && !d.placeholder &&
+            d.special !== 'arrow' && d.special !== 'bow' && d.special !== 'shortbow';
+        });
+        addCardToInv(pool.length ? pick(pool) : 'short_sword');
+      },
       active: function (s) { addCardToInv(randomCardOfTier(s.shopLevel)); }
     },
     assassin: {
@@ -4168,7 +4182,7 @@
       '<h3>经济</h3>' +
       '<p>每个回合开始自动获得金币：第 1 回合 4 金币，之后每回合 +1，最多 10 金币。金币只能用于商店。</p>' +
       '<h3>棋手与许愿</h3>' +
-      '<p>开局可选择一位棋手：猎人（开局弓 + 1 木箭）、铁匠（开局短剑，合成额外 +1 金币）、军火商（开局左轮）、赌徒（开局 2 骰子，骰子最小点数 +1）、商人（开局 +3 金币，每回合额外 +1 金币）、收藏家（商店更容易出现已拥有的卡）、刺客（开局匕首，主动磨刀石）、阵法师（开局飞刀，中间一排为高地）。每位棋手对应一个流派，商店有 20% 概率出现该流派的卡牌。棋手主动技能每局一次，点击顶部计时器旁的棋手图标发动。</p>' +
+      '<p>开局可选择一位棋手：猎人（开局弓 + 1 木箭）、铁匠（开局短剑，合成额外 +1 金币）、军火商（开局旧左轮 3×5）、赌徒（开局 2 骰子，骰子最小点数 +1）、商人（开局 +3 金币，每回合额外 +1 金币）、收藏家（开局随机 1 阶卡，商店更容易出现已拥有的卡）、刺客（开局匕首，主动磨刀石）、阵法师（开局飞刀，中间一排为高地）。每位棋手对应一个流派，商店有 20% 概率出现该流派的卡牌。棋手主动技能每局一次，点击顶部计时器旁的棋手图标发动。</p>' +
       '<h3>商店</h3>' +
       '<p>商店等级 1~5，升级花费：1→2 为 5，2→3 为 7，3→4 为 8，4→5 为 10。每次刷新按商店等级的概率抽取各阶卡牌，高阶牌概率更低：</p>' +
       '<p class="rule-line">1级 1阶100%；2级 1阶75% / 2阶25%；3级 55% / 30% / 15%；4级 40% / 32% / 22% / 6%；5级 30% / 30% / 25% / 10% / 5%。</p>' +
