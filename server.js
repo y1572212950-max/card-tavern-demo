@@ -150,6 +150,7 @@ const AUCTION_CARDS = [
   { id: 'lucky_dice', price: 1 }, { id: 'crossbow', price: 3 }, { id: 'guandao', price: 3 },
   { id: 'shadow_dagger', price: 4 }, { id: 'catapult', price: 4 }, { id: 'hammer', price: 3 },
   { id: 'serpent_spear', price: 4 }, { id: 'twin_swords', price: 4 }, { id: 'halberd', price: 4 },
+  { id: 'flame_spear', price: 4 },
   { id: 'ice_arrow', price: 3 }, { id: 'yangyouji', price: 5 }, { id: 'poison_dagger', price: 4 },
   { id: 'explosive_dice', price: 4 }, { id: 'revolver', price: 5 }, { id: 'magazine', price: 4 },
   { id: 'gatling', price: 10 }, { id: 'sniper', price: 8 }, { id: 'super_dice', price: 7 },

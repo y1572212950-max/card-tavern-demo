@@ -286,6 +286,12 @@
       stat: '伤害 15×3',
       desc: '近战武器。造成 15×3 点伤害。'
     },
+    flame_spear: {
+      name: '烈焰枪', tier: 4, w: 1, h: 3, price: 4, icon: '🔥', iconArt: true,
+      dmg: 20, hits: 2, melee: true, element: 'burn',
+      stat: '伤害 20×2 · 燃烧',
+      desc: '近战武器。造成 20×2 点燃烧伤害，可吃元素宝石与元素亲和加成。'
+    },
     ice_arrow: {
       name: '寒冰箭', tier: 4, w: 1, h: 1, price: 3, icon: '❄️',
       dmg: 20, special: 'arrow', iceAura: 10, element: 'ice',
@@ -911,6 +917,11 @@
       apply: s => { s.hexLowTier = true; }
     },
     {
+      id: 'elemental', name: '元素亲和', icon: '🔥',
+      desc: '本局所有带元素伤害的武器，每段伤害 +2。',
+      apply: s => { s.hexElement = true; }
+    },
+    {
       id: 'headstart', name: '开门红', icon: '🌅',
       desc: '接下来 3 个回合开始时，各获得 2 金币。',
       apply: s => { s.hexEarlyGold = 3; }
@@ -1139,6 +1150,7 @@
       hexArrow: false,
       hexDaggerHits: false,
       hexLowTier: false,
+      hexElement: false,
       hexEarlyGold: 0,
       boughtCount: 0,
       roundSpend: 0,
@@ -1183,6 +1195,7 @@
     const hexArrow = !!opts.hexArrow;
     const hexDaggerHits = !!opts.hexDaggerHits;
     const hexLowTier = !!opts.hexLowTier;
+    const hexElement = !!opts.hexElement;
 
     function isWeapon(def) {
       return !!def && (def.melee || def.special === 'arrow' || (def.dmg > 0 && !def.special));
@@ -1453,6 +1466,8 @@
 
     let meleeTotal = 0;
     let diceTotal = 0;
+    let diceTotalMin = 0;
+    let diceTotalMax = 0;
     let shields = 0;
     let arrowTotal = 0;
     let arrowCount = 0;
@@ -1513,6 +1528,13 @@
           sum += roll * mult + luckBonus + diceFlat;
         }
         if (doubleUid === card.uid) sum *= 2;
+        // 骰子得分区间：预览时同时记录最小/最大可能值
+        const rollMin = heroDiceMax ? diceMax : diceMin;
+        let minSum = (rollMin * mult + luckBonus + diceFlat) * rolls;
+        let maxSum = (diceMax * mult + luckBonus + diceFlat) * rolls;
+        if (doubleUid === card.uid) { minSum *= 2; maxSum *= 2; }
+        diceTotalMin += minSum;
+        diceTotalMax += maxSum;
         dmgByUid[card.uid] = sum;
         diceTotal += sum;
         continue;
@@ -1542,6 +1564,7 @@
         const convDmg = yyjLevel >= 3 ? 20 : (yyjLevel === 2 ? 15 : 0);
         if (convDmg > per) per = convDmg;
         const arrowElement = yyjLevel >= 3 ? 'ice' : (yyjLevel === 2 ? 'burn' : def.element);
+        if (hexElement && arrowElement) per += 2;
         let hits = 1 + twinHits + gemHitsFor(card);
         if (def.adjBowHit && (adjacentToCard(card, 'bow') || adjacentToCard(card, 'short_bow'))) hits += def.adjBowHit;
         const arrowGem = gemEffectOf(card);
@@ -1562,7 +1585,8 @@
       if (def.dmg > 0) {
         const atkBonus = gemAtkFor(card) + (adjMeleeBonus[card.uid] || 0);
         let per = def.dmg * mult + (def.melee && hexMelee ? 1 : 0) + blade + atkBonus +
-          (def.melee ? meleeAuraBonus : 0) + (hexLowTier && def.tier <= 2 ? 1 : 0);
+          (def.melee ? meleeAuraBonus : 0) + (hexLowTier && def.tier <= 2 ? 1 : 0) +
+          (hexElement && def.element ? 2 : 0);
         // 战阵：至少 3 件近战时全体近战 +2；算盘：按金币加伤；锋矢阵：同排 +2；宝石共鸣：按宝石数加伤
         if (def.melee && meleeCount >= 3) per += battleArrayBonus;
         per += abacusBonus;
@@ -1604,6 +1628,8 @@
     if (bannerMult > 1) {
       meleeTotal *= bannerMult;
       diceTotal *= bannerMult;
+      diceTotalMin *= bannerMult;
+      diceTotalMax *= bannerMult;
       arrowTotal *= bannerMult;
       firearmTotal *= bannerMult;
     }
@@ -1620,6 +1646,8 @@
     if (opts.doubleDmg) {
       meleeTotal *= 1.5;
       diceTotal *= 1.5;
+      diceTotalMin *= 1.5;
+      diceTotalMax *= 1.5;
       arrowTotal *= 1.5;
       firearmTotal *= 1.5;
       for (const part of parts) part.dmg = Math.round(part.dmg * 1.5);
@@ -1629,6 +1657,8 @@
     if (hasLastStand && lowHpNow) {
       meleeTotal *= 1.5;
       diceTotal *= 1.5;
+      diceTotalMin *= 1.5;
+      diceTotalMax *= 1.5;
       arrowTotal *= 1.5;
       firearmTotal *= 1.5;
       for (const part of parts) part.dmg = Math.round(part.dmg * 1.5);
@@ -1636,6 +1666,8 @@
 
     return {
       score: Math.round(meleeTotal + diceTotal + arrowTotal + firearmTotal),
+      scoreMin: Math.round(meleeTotal + diceTotalMin + arrowTotal + firearmTotal),
+      scoreMax: Math.round(meleeTotal + diceTotalMax + arrowTotal + firearmTotal),
       melee: Math.round(meleeTotal),
       dice: Math.round(diceTotal),
       arrows: Math.round(arrowTotal),
@@ -2410,6 +2442,7 @@
       doubleDmg: state.hexDoubleDmg,
       hexDiceMin: state.hexDiceMin, hexArrow: state.hexArrow,
       hexDaggerHits: state.hexDaggerHits, hexLowTier: state.hexLowTier,
+      hexElement: state.hexElement,
       gold: state.gold, heroId: state.heroId, heroDiceMax: state.heroDiceMax,
       hp: state.hp, oppHp: state.mode === 'online' ? (state.oppHp || MAX_HP) : state.ai.hp
     });
@@ -2442,7 +2475,9 @@
     }
     els.streakBadge.textContent = '连胜 ' + state.streak;
     els.streakBadge.classList.toggle('hot', state.streak >= 2);
-    els.scorePreview.textContent = pScore.score;
+    const scoreMin = pScore.scoreMin != null ? pScore.scoreMin : pScore.score;
+    const scoreMax = pScore.scoreMax != null ? pScore.scoreMax : pScore.score;
+    els.scorePreview.textContent = scoreMin !== scoreMax ? scoreMin + '~' + scoreMax : String(pScore.score);
     els.slotCount.textContent = state.unlocked.size + ' 格';
 
     // 玩家棋盘
@@ -3809,6 +3844,7 @@
       doubleDmg: state.hexDoubleDmg,
       hexDiceMin: state.hexDiceMin, hexArrow: state.hexArrow,
       hexDaggerHits: state.hexDaggerHits, hexLowTier: state.hexLowTier,
+      hexElement: state.hexElement,
       gold: state.gold, heroId: state.heroId, heroDiceMax: state.heroDiceMax,
       hp: state.hp, oppHp: state.ai.hp
     });
@@ -4043,7 +4079,7 @@
       '<p class="rule-line">第 1~3 回合：<b>5 点</b>　第 4~5 回合：<b>10 点</b>　第 6~9 回合：<b>15 点</b>　第 10 回合起：<b>20 点</b></p>' +
       '<p>血量归零即失败；任意一方血量归零时对局结束。</p>' +
       '<h3>战斗得分</h3>' +
-      '<p>每张武器牌按「伤害 × 攻击次数」计入总分；骰子在准备阶段只显示预估伤害，进入战斗结算时才逐颗单独投掷 1~6；弓发射场上所有箭，连弩只发射相邻的箭；「刀」使相邻近战武器伤害 +1，「羽扇」使相邻武器伤害 +2（箭也吃加成）；「锤子」使全体近战武器伤害 +1，「镰刀」使相邻近战武器攻击次数 +1；「双股剑」使相邻武器攻击次数 +1；幸运骰子让所有骰子点数 +1，爆裂骰子让所有骰子多投一次；火器按「备弹 × 每发伤害」计分，弹匣为相邻火器补充备弹，但火器和子弹都不吃任何增伤；圆盾在受到伤害时抵消 1 点，方盾抵消 2 点。金色卡牌自身效果翻倍。</p>' +
+      '<p>每张武器牌按「伤害 × 攻击次数」计入总分；骰子在准备阶段只显示预估伤害区间，进入战斗结算时才逐颗单独投掷 1~6；弓发射场上所有箭，连弩只发射相邻的箭；「刀」使相邻近战武器伤害 +1，「羽扇」使相邻武器伤害 +2（箭也吃加成）；「锤子」使全体近战武器伤害 +1，「镰刀」使相邻近战武器攻击次数 +1；「双股剑」使相邻武器攻击次数 +1；幸运骰子让所有骰子点数 +1，爆裂骰子让所有骰子多投一次；火器按「备弹 × 每发伤害」计分，弹匣为相邻火器补充备弹，但火器和子弹都不吃任何增伤；圆盾在受到伤害时抵消 1 点，方盾抵消 2 点。金色卡牌自身效果翻倍。</p>' +
       '<p>流派组件：匕首流可用袖剑、磨刀石、刺客大师、淬毒匕首叠加攻击次数；箭流可用箭袋（每 2 支箭全体箭 +3）、箭雨（无需弓即可发射，每支 +5）、穿云箭（邻弓 +1 次）；火器流可用弹药箱（相邻火器 +8 备弹）、军火库（基础备弹 +50%）；骰子流可用灌铅骰子（最小点 +2）、赌神（最大 +2 / 最小 +1）、命运骰（投两次取高）；近战流可用长戟、连枷（邻锤 / 镰 +1 击）、战阵（3 件近战全体 +2）、一骑当千（仅 1 件伤害武器时 ×3）；算盘按金币提供全体加伤，商会每回合提供金币。</p>' +
       '<h3>组牌与库存</h3>' +
       '<p>初始 3×3 组牌栏，可在商店购买组牌栏无限扩建；每次扩建增加的是单个 1×1 格子（+2 格则增加两个小格），棋盘变长后可上下滑动查看，格子尺寸不会缩小。购买的卡牌先进入库存（上限 10 张），可直接拖到组牌栏，也可以点选卡牌后再点格子；点击卡牌覆盖范围内的任意格子即可放下。非正方形卡牌支持旋转 90° 摆放。前 3 回合出售普通卡全额返还售价，第 4 回合起每张回收 1 金币；带有特殊出售效果的棋子仍按自身效果结算。两张相同卡牌可合成金色卡，占格不变、效果翻倍。</p>' +
@@ -4645,6 +4681,7 @@
       doubleDmg: state.hexDoubleDmg,
       hexDiceMin: state.hexDiceMin, hexArrow: state.hexArrow,
       hexDaggerHits: state.hexDaggerHits, hexLowTier: state.hexLowTier,
+      hexElement: state.hexElement,
       gold: state.gold, heroId: state.heroId, heroDiceMax: state.heroDiceMax,
       hp: state.hp, oppHp: state.oppHp || MAX_HP
     });
@@ -4725,6 +4762,7 @@
       hexMelee: state.hexMelee, preview: true, doubleDmg: state.hexDoubleDmg,
       hexDiceMin: state.hexDiceMin, hexArrow: state.hexArrow,
       hexDaggerHits: state.hexDaggerHits, hexLowTier: state.hexLowTier,
+      hexElement: state.hexElement,
       gold: state.gold, heroId: state.heroId, heroDiceMax: state.heroDiceMax,
       hp: state.hp, oppHp: state.oppHp || MAX_HP
     });
