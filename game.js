@@ -41,14 +41,14 @@
       desc: '近战武器。造成 3×2 点伤害（攻击 2 次）。'
     },
     bow: {
-      name: '弓', tier: 1, w: 2, h: 2, price: 2, icon: '🏹',
+      name: '弓', tier: 1, w: 2, h: 2, price: 3, icon: '🏹',
       dmg: 0, special: 'bow',
       desc: '远程武器。本身无伤害；场上有弓时，装备栏里所有箭都能发射。金色弓使箭矢伤害翻倍。'
     },
     arrow: {
       name: '木箭', tier: 1, w: 1, h: 1, price: 1, icon: '➶',
-      dmg: 8, special: 'arrow',
-      desc: '远程弹药。造成 8 点伤害，需要场上有弓或相邻的连弩才能发射。'
+      dmg: 7, special: 'arrow',
+      desc: '远程弹药。造成 7 点伤害，需要场上有弓或相邻的连弩才能发射。'
     },
     axe: {
       name: '斧子', tier: 1, w: 3, h: 1, price: 2, icon: '🪓',
@@ -438,6 +438,12 @@
       stat: '所有骰子投两次取较高',
       desc: '辅助投掷物。所有骰子每次投掷都投两次并取较高点数；多个命运骰不叠加。'
     },
+    dice_cup: {
+      name: '骰盅', tier: 4, w: 1, h: 1, price: 4, icon: '🎰', iconArt: true,
+      special: 'dice_cup',
+      stat: '所有骰子最大点数 +1',
+      desc: '辅助投掷物。所有骰子的最大点数 +1；金色骰盅 +2，多个骰盅可叠加，专门补强四阶以后的骰子伤害。'
+    },
     all_out: {
       name: '全军突击', tier: 4, w: 1, h: 1, price: 5, icon: '🚩', iconArt: true,
       special: 'all_out',
@@ -762,10 +768,10 @@
     },
     gambler: {
       name: '赌徒', icon: '🎲', tag: 'dice',
-      skill: '开局 2 骰子 · 最小点 +1 · 主动：本回合骰子必最大',
-      desc: '开局获得 2 个骰子；骰子最小点数 +1。主动：本回合骰子必定最大。',
+      skill: '开局 2 骰子 · 最小点 +1 · 主动：本回合骰子伤害翻倍',
+      desc: '开局获得 2 个骰子；骰子最小点数 +1。主动：本回合所有骰子造成的伤害翻倍。',
       start: function () { addCardToInv('dice'); addCardToInv('dice'); },
-      active: function (s) { s.heroDiceMax = true; }
+      active: function (s) { s.heroDiceDouble = true; }
     },
     merchant: {
       name: '商人', icon: '💰', tag: 'economy',
@@ -838,7 +844,7 @@
     if (def.special === 'shield' || def.special === 'shield_bash' || def.special === 'guard_mirror' ||
         def.special === 'teng_jia' || def.special === 'empty_fort') tags.push('shield');
     if (def.name.indexOf('匕首') >= 0 || def.special === 'sleeve_dagger' || def.special === 'shadow_strike') tags.push('dagger');
-    if (def.name.indexOf('骰子') >= 0 || ['dice', 'luck', 'boomdice', 'superdice', 'loaded_dice', 'dice_fate', 'dice_god'].indexOf(def.special) >= 0) tags.push('dice');
+    if (def.name.indexOf('骰子') >= 0 || ['dice', 'luck', 'boomdice', 'superdice', 'loaded_dice', 'dice_fate', 'dice_god', 'dice_cup'].indexOf(def.special) >= 0) tags.push('dice');
     if (['grain', 'moneybag', 'merchant_guild', 'black_market'].indexOf(def.special) >= 0) tags.push('economy');
     return tags;
   }
@@ -1140,6 +1146,7 @@
     if (def.special === 'twin') return '攻击+' + ((def.bonus || 1) * (golden ? 2 : 1));
     if (def.special === 'luck') return '骰子+' + (golden ? 2 : 1);
     if (def.special === 'boomdice') return '额外骰';
+    if (def.special === 'dice_cup') return '骰子上限+' + (golden ? 2 : 1);
     if (def.special === 'shield') return '护盾';
     if (def.special === 'guard_mirror' || def.special === 'teng_jia') return '败后减伤';
     if (def.special === 'firearm') {
@@ -1192,6 +1199,7 @@
     if (def.special === 'twin') return '相邻武器攻击次数 +' + ((def.bonus || 1) * (golden ? 2 : 1));
     if (def.special === 'luck') return '所有骰子点数 +' + (golden ? 2 : 1);
     if (def.special === 'boomdice') return '所有骰子额外投掷 ' + (golden ? 2 : 1) + ' 次';
+    if (def.special === 'dice_cup') return '所有骰子最大点数 +' + (golden ? 2 : 1);
     if (def.special === 'firearm') {
       return (def.ammo || 0) * (golden ? 2 : 1) + ' 发 × ' + def.bulletDmg + ' 伤害';
     }
@@ -1234,7 +1242,7 @@
     if (def.special === 'ammo_box') return '火器配件';
     if (def.special === 'element_forge' || def.special === 'ranged_bag') return '辅助装备';
     if (def.special === 'blade' || def.special === 'twin') return '辅助武器';
-    if (def.special === 'dice' || def.special === 'luck' || def.special === 'boomdice') return '投掷物';
+    if (def.special === 'dice' || def.special === 'luck' || def.special === 'boomdice' || def.special === 'dice_cup') return '投掷物';
     return '物品';
   }
   function findCard(uid) {
@@ -1309,7 +1317,7 @@
       heroId: null,
       wishTag: null,
       heroActiveUsed: false,
-      heroDiceMax: false,
+      heroDiceDouble: false,
       // 当前商店等级的升级折扣（每回合 -1，升级后归零）
       levelDiscount: 0,
       auction: null,
@@ -1335,7 +1343,7 @@
     const doubleUid = opts.doubleUid != null ? opts.doubleUid : null;
     const goldNow = opts.gold != null ? opts.gold : 0;
     const heroId = opts.heroId || null;
-    const heroDiceMax = !!opts.heroDiceMax;
+    const heroDiceDouble = !!opts.heroDiceDouble;
     const lowHpNow = opts.hp != null && opts.oppHp != null && opts.hp < opts.oppHp;
     const hexDiceMin = !!opts.hexDiceMin;
     const hexArrow = !!opts.hexArrow;
@@ -1422,6 +1430,7 @@
     let loadedDiceMin = 0;
     let diceGodMin = 0;
     let diceGodMax = 0;
+    let diceCupMax = 0;
     let hasDiceFate = false;
     const adjMeleeHits = {};
     const whetstoneHits = {};
@@ -1490,6 +1499,7 @@
         }
       }
       if (def.special === 'loaded_dice') loadedDiceMin += 2 * g;
+      if (def.special === 'dice_cup') diceCupMax += 1 * g;
       if (def.special === 'dice_god') { diceGodMin += 1 * g; diceGodMax += 2 * g; }
       if (def.special === 'dice_fate') hasDiceFate = true;
     }
@@ -1579,7 +1589,7 @@
       (hasSuperDice ? 6 + diceNameCount : 6) + diceGodMax,
       1 + (heroId === 'gambler' ? 1 : 0) + loadedDiceMin + diceGodMin + (hexDiceMin ? 1 : 0) + (opts.handDiceMin || 0)
     );
-    const diceMax = (hasSuperDice ? 6 + diceNameCount : 6) + diceGodMax;
+    const diceMax = (hasSuperDice ? 6 + diceNameCount : 6) + diceGodMax + diceCupMax;
     const diceFlat = hexLowTier ? 1 : 0;
 
     function bladeBonusFor(card) {
@@ -1676,9 +1686,7 @@
         let sum = 0;
         for (let i = 0; i < rolls; i++) {
           let roll;
-          if (heroDiceMax) {
-            roll = diceMax;
-          } else if (preview) {
+          if (preview) {
             roll = (diceMin + diceMax) / 2;
           } else {
             roll = diceMin + rnd(diceMax - diceMin + 1);
@@ -1691,11 +1699,14 @@
           sum += roll * mult + luckBonus + diceFlat;
         }
         if (doubleUid === card.uid) sum *= 2;
+        // 赌徒主动：本回合骰子伤害翻倍
+        if (heroDiceDouble) sum *= 2;
         // 骰子得分区间：预览时同时记录最小/最大可能值
-        const rollMin = heroDiceMax ? diceMax : diceMin;
+        const rollMin = diceMin;
         let minSum = (rollMin * mult + luckBonus + diceFlat) * rolls;
         let maxSum = (diceMax * mult + luckBonus + diceFlat) * rolls;
         if (doubleUid === card.uid) { minSum *= 2; maxSum *= 2; }
+        if (heroDiceDouble) { minSum *= 2; maxSum *= 2; }
         diceTotalMin += minSum;
         diceTotalMax += maxSum;
         dmgByUid[card.uid] = sum;
@@ -2280,7 +2291,7 @@
     state.roundSpend = 0;
     state.selectedUid = null;
     // 赌徒主动只在本回合生效，进入新回合后失效
-    state.heroDiceMax = false;
+    state.heroDiceDouble = false;
 
     // 商店升级费用只对当前等级生效：每回合当前档位 -1，升级后按新档位基础价重新计算
     if (state.round > 1 && state.shopLevel < 5) {
@@ -2626,7 +2637,7 @@
       hexElement: state.hexElement,
       terrainHigh: state.hexTerrain,
       handDiceMin: handDiceMin(), handMelee: handMeleeBonus(), handLoss: handLossReduction(),
-      gold: state.gold, heroId: state.heroId, heroDiceMax: state.heroDiceMax,
+      gold: state.gold, heroId: state.heroId, heroDiceDouble: state.heroDiceDouble,
       hp: state.hp, oppHp: state.mode === 'online' ? (state.oppHp || MAX_HP) : state.ai.hp
     });
 
@@ -2676,6 +2687,10 @@
     const scoreMin = pScore.scoreMin != null ? pScore.scoreMin : pScore.score;
     const scoreMax = pScore.scoreMax != null ? pScore.scoreMax : pScore.score;
     els.scorePreview.textContent = scoreMin !== scoreMax ? scoreMin + '~' + scoreMax : String(pScore.score);
+    // 准备阶段不显示预计得分，避免提前暴露当回合强度
+    if (els.scorePreview.parentElement) {
+      els.scorePreview.parentElement.classList.toggle('hidden', state.phase === 'prep');
+    }
     els.slotCount.textContent = state.unlocked.size + ' 格';
 
     // 玩家棋盘
@@ -4050,7 +4065,7 @@
       hexElement: state.hexElement,
       terrainHigh: state.hexTerrain,
       handDiceMin: handDiceMin(), handMelee: handMeleeBonus(), handLoss: handLossReduction(),
-      gold: state.gold, heroId: state.heroId, heroDiceMax: state.heroDiceMax,
+      gold: state.gold, heroId: state.heroId, heroDiceDouble: state.heroDiceDouble,
       hp: state.hp, oppHp: state.ai.hp
     });
     const aiFx = applyOpponentEffectsAI();
@@ -4922,7 +4937,7 @@
       hexElement: state.hexElement,
       terrainHigh: state.hexTerrain,
       handDiceMin: handDiceMin(), handMelee: handMeleeBonus(), handLoss: handLossReduction(),
-      gold: state.gold, heroId: state.heroId, heroDiceMax: state.heroDiceMax,
+      gold: state.gold, heroId: state.heroId, heroDiceDouble: state.heroDiceDouble,
       hp: state.hp, oppHp: state.oppHp || MAX_HP
     });
     const hasScope = state.board.some(c => CARD_DB[c.cardId].special === 'scope');
@@ -4960,7 +4975,7 @@
     showModal(
       '<div class="online-wait-icon">⏳</div>' +
       '<h2>等待对手</h2>' +
-      '<div class="modal-sub">第 ' + state.round + ' 回合 · 你已准备，得分 ' + p.score + '</div>' +
+      '<div class="modal-sub">第 ' + state.round + ' 回合 · 你已准备</div>' +
       '<div class="online-status">对手完成准备后自动结算</div>' +
       '<button class="btn btn-ghost" id="cancelReadyBtn">取消准备</button>',
       { dismissible: false }
@@ -5014,7 +5029,7 @@
       hexElement: state.hexElement,
       terrainHigh: state.hexTerrain,
       handDiceMin: handDiceMin(), handMelee: handMeleeBonus(), handLoss: handLossReduction(),
-      gold: state.gold, heroId: state.heroId, heroDiceMax: state.heroDiceMax,
+      gold: state.gold, heroId: state.heroId, heroDiceDouble: state.heroDiceDouble,
       hp: state.hp, oppHp: state.oppHp || MAX_HP
     });
     advanceYangyouji(pv.arrowCount);
