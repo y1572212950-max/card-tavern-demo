@@ -130,6 +130,12 @@
       stat: '2 发 × 4 伤害',
       desc: '火器。初始 2 发备弹，每发 4 点伤害；不受任何增伤效果影响。'
     },
+    poison_arrow: {
+      name: '毒箭', tier: 2, w: 1, h: 1, price: 2, icon: '☠️', iconArt: true,
+      dmg: 12, special: 'arrow', element: 'poison',
+      stat: '伤害 12 · 需弓/连弩 · 毒素',
+      desc: '远程弹药。造成 12 点毒素伤害，需要场上有弓或相邻的连弩才能发射。'
+    },
 
     // ---- 三级卡牌 ----
     fire_arrow: {
@@ -549,14 +555,14 @@
     gem_loss1: {
       name: '败者宝石', tier: 1, w: 1, h: 1, price: 1, icon: '💎', isGem: true,
       gemEffect: { type: 'loseStack', value: 1 },
-      stat: '每次失败后攻击 +1',
-      desc: '镶嵌后，每输掉一场战斗，被镶嵌的武器攻击 +1（永久累计）。宝石不可出售、不可摘除、不可合成。'
+      stat: '每次失败后攻击 +1（最多 +5）',
+      desc: '镶嵌后，每输掉一场战斗，被镶嵌的武器攻击 +1，最多累计 +5。宝石不可出售、不可摘除、不可合成。'
     },
     gem_win1: {
       name: '胜者宝石', tier: 1, w: 1, h: 1, price: 1, icon: '💎', isGem: true,
       gemEffect: { type: 'winStack', value: 1 },
-      stat: '每次胜利后攻击 +1',
-      desc: '镶嵌后，每赢下一场战斗，被镶嵌的武器攻击 +1（永久累计）。宝石不可出售、不可摘除、不可合成。'
+      stat: '每次胜利后攻击 +1（最多 +5）',
+      desc: '镶嵌后，每赢下一场战斗，被镶嵌的武器攻击 +1，最多累计 +5。宝石不可出售、不可摘除、不可合成。'
     },
     gem_copy: {
       name: '繁衍宝石', tier: 2, w: 1, h: 1, price: 2, icon: '💎', isGem: true,
@@ -573,8 +579,8 @@
     gem_gemhits: {
       name: '共鸣宝石', tier: 2, w: 1, h: 1, price: 2, icon: '💎', isGem: true,
       gemEffect: { type: 'gemCountHits', value: 1 },
-      stat: '每件镶宝武器 +1 次攻击',
-      desc: '镶嵌后，装备栏中每有一件镶嵌了宝石的武器，被镶嵌的武器攻击次数 +1。宝石不可出售、不可摘除、不可合成。'
+      stat: '每件镶宝武器 +1 次攻击（最多 +4）',
+      desc: '镶嵌后，装备栏中每有一件镶嵌了宝石的武器，被镶嵌的武器攻击次数 +1，最多 +4。宝石不可出售、不可摘除、不可合成。'
     },
     gem_ice: {
       name: '霜华宝石', tier: 3, w: 1, h: 1, price: 3, icon: '💎', isGem: true,
@@ -602,21 +608,21 @@
     },
     gem_atk20: {
       name: '巨力宝石', tier: 4, w: 1, h: 1, price: 4, icon: '💎', isGem: true,
-      gemEffect: { type: 'atk', value: 20 },
-      stat: '镶嵌武器攻击 +20',
-      desc: '镶嵌后，被镶嵌的武器每次攻击伤害 +20。宝石不可出售、不可摘除、不可合成。'
+      gemEffect: { type: 'atk', value: 10 },
+      stat: '镶嵌武器攻击 +10',
+      desc: '镶嵌后，被镶嵌的武器每次攻击伤害 +10。宝石不可出售、不可摘除、不可合成。'
     },
     gem_fire: {
       name: '火器宝石', tier: 4, w: 1, h: 1, price: 4, icon: '💎', isGem: true,
-      gemEffect: { type: 'gunAura', value: 5 },
-      stat: '相邻火器伤害 +5',
-      desc: '镶嵌后，相邻火器伤害 +5（自身不获得）。宝石不可出售、不可摘除、不可合成。'
+      gemEffect: { type: 'gunAura', value: 10 },
+      stat: '相邻火器伤害 +10',
+      desc: '镶嵌后，相邻火器伤害 +10（自身不获得）。宝石不可出售、不可摘除、不可合成。'
     },
     gem_copy2: {
       name: '万象宝石', tier: 5, w: 1, h: 1, price: 5, icon: '💎', isGem: true,
-      gemEffect: { type: 'mergeCopy', count: 1 },
-      stat: '合成时额外得同名武器',
-      desc: '镶嵌后，合成这把武器时额外获得一张同名普通武器。宝石不可出售、不可摘除、不可合成。'
+      gemEffect: { type: 'mergeCopy', count: 2 },
+      stat: '合成时额外得 2 张同名武器',
+      desc: '镶嵌后，合成这把武器时额外获得 2 张同名普通武器。宝石不可出售、不可摘除、不可合成。'
     },
     gem_double: {
       name: '破军宝石', tier: 5, w: 1, h: 1, price: 5, icon: '💎', isGem: true,
@@ -677,8 +683,8 @@
     },
     blacksmith: {
       name: '铁匠', icon: '🔨', tag: 'melee',
-      desc: '每次合成额外 +1 金币；近战许愿 +20%。主动：复制一张随机手牌。',
-      start: function () { },
+      desc: '开局获得一把短剑；每次合成额外 +1 金币；近战许愿 +20%。主动：复制一张随机手牌。',
+      start: function () { addCardToInv('short_sword'); },
       active: function (s) {
         if (!s.inv.length) return false;
         const t = pick(s.inv);
@@ -699,9 +705,9 @@
     },
     merchant: {
       name: '商人', icon: '💰', tag: 'economy',
-      desc: '开局 +4 金币；每回合额外 +1 金币。主动：立即获得 5 金币。',
-      start: function (s) { s.gold += 4; },
-      active: function (s) { s.gold += 5; }
+      desc: '开局 +3 金币；每回合额外 +1 金币。主动：立即获得 4 金币。',
+      start: function (s) { s.gold += 3; },
+      active: function (s) { s.gold += 4; }
     },
     collector: {
       name: '收藏家', icon: '📚', tag: 'owned',
@@ -880,8 +886,8 @@
       apply: s => { s.hexMergeGold = true; }
     },
     {
-      id: 'amplify', name: '伤害翻倍', icon: '⚡',
-      desc: '你造成的伤害翻倍（50 → 100，500 → 1000）。',
+      id: 'amplify', name: '伤害增幅', icon: '⚡',
+      desc: '你造成的伤害 +50%（50 → 75，500 → 750）。',
       apply: s => { s.hexDoubleDmg = true; }
     },
     {
@@ -1336,14 +1342,14 @@
       const eff = gemEffectOf(card);
       if (!eff) return 0;
       if (eff.type === 'atk') return Math.round((eff.value || 0) * gemMul);
-      if (eff.type === 'winStack') return Math.round((card.gemWin || 0) * (eff.value || 1) * gemMul);
-      if (eff.type === 'loseStack') return Math.round((card.gemLoss || 0) * (eff.value || 1) * gemMul);
+      if (eff.type === 'winStack') return Math.min(5, Math.round((card.gemWin || 0) * (eff.value || 1) * gemMul));
+      if (eff.type === 'loseStack') return Math.min(5, Math.round((card.gemLoss || 0) * (eff.value || 1) * gemMul));
       return 0;
     }
     function gemHitsFor(card) {
       const eff = gemEffectOf(card);
       if (!eff) return 0;
-      if (eff.type === 'gemCountHits') return Math.round(gemWeaponCount * (eff.value || 1) * gemMul);
+      if (eff.type === 'gemCountHits') return Math.min(4, Math.round(gemWeaponCount * (eff.value || 1) * gemMul));
       return 0;
     }
     function applyGemFinal(card, dmg, hits) {
@@ -1612,11 +1618,11 @@
     });
 
     if (opts.doubleDmg) {
-      meleeTotal *= 2;
-      diceTotal *= 2;
-      arrowTotal *= 2;
-      firearmTotal *= 2;
-      for (const part of parts) part.dmg *= 2;
+      meleeTotal *= 1.5;
+      diceTotal *= 1.5;
+      arrowTotal *= 1.5;
+      firearmTotal *= 1.5;
+      for (const part of parts) part.dmg = Math.round(part.dmg * 1.5);
     }
 
     // 背水一战：血量低于对手时全体总伤害 +50%
