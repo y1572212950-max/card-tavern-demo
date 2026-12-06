@@ -543,6 +543,26 @@
       id: 'mirror', name: '镜像复制', icon: '🪞',
       desc: '随机复制你组牌栏中的两张牌到库存。',
       apply: s => { copyBoardCardsToInv(s, 2); }
+    },
+    {
+      id: 'scrap', name: '拆解回收', icon: '🔧',
+      desc: '立即移除装备区所有装备，每移除一件获得 3 点金币。',
+      apply: s => {
+        const count = s.board.length;
+        s.board.splice(0, s.board.length);
+        s.gold += count * 3;
+        if (count > 0) toast('拆解回收：移除 ' + count + ' 件装备，+' + (count * 3) + ' 金币');
+      }
+    },
+    {
+      id: 'artisan', name: '工匠之心', icon: '🔨',
+      desc: '每当你合成一次卡牌，获得 1 点金币。',
+      apply: s => { s.hexMergeGold = true; }
+    },
+    {
+      id: 'amplify', name: '伤害翻倍', icon: '⚡',
+      desc: '你造成的伤害翻倍（50 → 100，500 → 1000）。',
+      apply: s => { s.hexDoubleDmg = true; }
     }
   ];
 
@@ -757,6 +777,8 @@
       hexLoseGold: false,
       hexRoundGoldOrHeal: false,
       hexTierUp: false,
+      hexMergeGold: false,
+      hexDoubleDmg: false,
       hexNextSafe: false,
       boughtCount: 0,
       roundSpend: 0,
@@ -1056,6 +1078,14 @@
         weapon: isWeapon(d) || d.special === 'arrow' || d.special === 'firearm'
       };
     });
+
+    if (opts.doubleDmg) {
+      meleeTotal *= 2;
+      diceTotal *= 2;
+      arrowTotal *= 2;
+      firearmTotal *= 2;
+      for (const part of parts) part.dmg *= 2;
+    }
 
     return {
       score: Math.round(meleeTotal + diceTotal + arrowTotal + firearmTotal),
@@ -1704,7 +1734,8 @@
     if (!state) return;
     els.gameScreen.classList.toggle('mode-ai', state.mode !== 'online');
     const pScore = computeBoardScore(state.board, state.unlocked, {
-      hexMelee: state.hexMelee, preview: true, trinkets: state.trinkets
+      hexMelee: state.hexMelee, preview: true, trinkets: state.trinkets,
+      doubleDmg: state.hexDoubleDmg
     });
 
     els.roundNum.textContent = state.round;
@@ -2375,7 +2406,8 @@
     state.selectedUid = golden.uid;
 
     const def = CARD_DB[golden.cardId];
-    toast('合成成功：' + def.name + '（效果翻倍）');
+    if (state.hexMergeGold) state.gold += 1;
+    toast('合成成功：' + def.name + '（效果翻倍）' + (state.hexMergeGold ? ' · 工匠之心 +1 金币' : ''));
     if (def.chessNext) {
       const nextDef = CARD_DB[def.chessNext];
       if (addCardToInv(def.chessNext)) toast('棋类合成：获得「' + nextDef.name + '」');
@@ -2585,7 +2617,8 @@
     const p = computeBoardScore(state.board, state.unlocked, {
       hexMelee: state.hexMelee,
       trinkets: state.trinkets,
-      doubleUid: state.drumUid
+      doubleUid: state.drumUid,
+      doubleDmg: state.hexDoubleDmg
     });
     const aiFx = applyOpponentEffectsAI();
     const a = computeBoardScore(aiFx.cards, state.ai.unlocked, {});
@@ -3358,7 +3391,8 @@
     const p = computeBoardScore(state.board, state.unlocked, {
       hexMelee: state.hexMelee,
       trinkets: state.trinkets,
-      doubleUid: state.drumUid
+      doubleUid: state.drumUid,
+      doubleDmg: state.hexDoubleDmg
     });
     const hasScope = state.board.some(c => CARD_DB[c.cardId].special === 'scope');
     const stun = state.board.filter(c => CARD_DB[c.cardId].special === 'flashbang').length;
@@ -3431,7 +3465,7 @@
       state.gold += 5;
       removeTrinket('iron_scroll');
     }
-    const pv = computeBoardScore(state.board, state.unlocked, { hexMelee: state.hexMelee, preview: true });
+    const pv = computeBoardScore(state.board, state.unlocked, { hexMelee: state.hexMelee, preview: true, doubleDmg: state.hexDoubleDmg });
     advanceYangyouji(pv.arrowCount);
     render();
     const won = msg.outcome === 'win';
@@ -3709,6 +3743,7 @@
     canPlaceAt: canPlaceAt,
     boardBounds: boardBounds,
     showGameOver: showGameOver,
-    CARD_DB: CARD_DB
+    CARD_DB: CARD_DB,
+    HEX_DB: HEX_DB
   };
 })();
