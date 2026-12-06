@@ -35,7 +35,7 @@
       <button id="startRulesBtn" class="btn btn-ghost">规则说明</button>
       <button id="startGalleryBtn" class="btn btn-ghost">卡牌图鉴</button>
     </div>
-    <div class="start-foot">DEMO v1.1.0 · 竞技场 UI</div>
+    <div class="start-foot">DEMO v1.2.0 · 横屏酒馆 UI</div>
   </div>
 </section>
 
@@ -81,40 +81,37 @@
         <div class="score-preview">预计得分 <b id="scorePreview">0</b></div>
       </div>
       <div class="board-wrap" id="boardWrap"></div>
-      <div class="hint-line" id="hintText">拖动卡牌到格子 · 拖到相同卡牌可合成 · 拖回备战席收回</div>
+      <div class="hint-line" id="hintText">拖动手牌到组牌栏 · 拖到同名卡牌可合成 · 拖回手牌收回</div>
     </section>
 
   </main>
 
-  <!-- 底部操作区：备战席 + 商店 + 回合按钮 -->
+  <!-- 底部手牌区：手牌 + 操作 -->
   <section class="dock">
-
     <div class="bench-panel">
       <div class="dock-head">
-        <div class="dock-title">备战席 <b id="invCount">0</b><span class="dock-total">/ 10</span></div>
+        <div class="dock-title">手牌 <b id="invCount">0</b><span class="dock-total">/ 10</span></div>
         <div class="trinket-head"><span class="trinket-label">饰品</span><div class="trinket-slots" id="trinketSlots"></div></div>
+        <div class="dock-actions">
+          <div class="select-info" id="selectInfo">未选中卡牌</div>
+          <div id="cardActionBar" class="card-action-bar hidden"></div>
+          <button id="endTurnBtn" class="btn btn-primary end-turn">结束回合</button>
+        </div>
       </div>
       <div class="inventory" id="inventory"></div>
     </div>
+  </section>
 
-    <section class="shop-panel">
-      <div class="panel-head">
-        <div class="panel-title"><span id="shopTitle">商店</span> <span class="shop-lv">Lv.<b id="shopLv">1</b></span></div>
-        <div class="shop-actions">
-          <button id="refreshBtn" class="btn btn-small">刷新 🪙<span id="refreshCost">1</span></button>
-          <button id="levelBtn" class="btn btn-small btn-gold">升级 🪙<span id="levelCost">5</span></button>
-        </div>
+  <section class="shop-panel">
+    <div class="panel-head">
+      <div class="panel-title"><span id="shopTitle">商店</span> <span class="shop-lv">Lv.<b id="shopLv">1</b></span></div>
+      <div class="shop-actions">
+        <button id="refreshBtn" class="btn btn-small">刷新 🪙<span id="refreshCost">1</span></button>
+        <button id="levelBtn" class="btn btn-small btn-gold">升级 🪙<span id="levelCost">5</span></button>
       </div>
-      <div class="shop-row" id="shopRow"></div>
-      <div class="shop-foot muted small" id="shopFoot">升级商店可解锁更高等级的卡牌</div>
-    </section>
-
-    <footer class="bottom-bar">
-      <div class="select-info" id="selectInfo">未选中卡牌</div>
-      <div id="cardActionBar" class="card-action-bar hidden"></div>
-      <button id="endTurnBtn" class="btn btn-primary end-turn">结束回合</button>
-    </footer>
-
+    </div>
+    <div class="shop-row" id="shopRow"></div>
+    <div class="shop-foot muted small" id="shopFoot">升级商店可解锁更高等级的卡牌</div>
   </section>
 </section>
 
@@ -123,6 +120,7 @@
   <div class="modal" id="modalBox"></div>
 </div>
 <div id="toastLayer" class="toast-layer"></div>
+<div id="rotateHint" class="rotate-hint"><div class="rotate-inner"><b>↻</b><span>请横屏游玩</span></div></div>
 
 <script src="game.js"></script>
 </body>

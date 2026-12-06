@@ -1702,6 +1702,7 @@
 
   function render() {
     if (!state) return;
+    els.gameScreen.classList.toggle('mode-ai', state.mode !== 'online');
     const pScore = computeBoardScore(state.board, state.unlocked, {
       hexMelee: state.hexMelee, preview: true, trinkets: state.trinkets
     });
@@ -1941,7 +1942,7 @@
   }
 
   function updateHint(sel, pScore) {
-    let hint = '拖到格子放置 · 拖到相同卡牌合成 · 拖回备战席收回 · 双击快速放置';
+    let hint = '拖到格子放置 · 拖到相同卡牌合成 · 拖回手牌收回 · 双击快速放置';
     const hasArrow = state.board.some(c => CARD_DB[c.cardId].special === 'arrow');
     const selDef = sel ? CARD_DB[sel.cardId] : null;
     if (selDef && selDef.isGem) {
@@ -2180,11 +2181,11 @@
     if (!wasMoved) return;
     const onBoard = state.board.indexOf(card) >= 0;
 
-    // 拖回备战席
+    // 拖回手牌
     if (benchEl) {
       if (!onBoard) { state.selectedUid = card.uid; render(); return; }
       if (state.inv.length >= INV_LIMIT) {
-        toast('备战席已满，无法收回');
+        toast('手牌已满，无法收回');
         state.selectedUid = card.uid;
         render();
         return;
@@ -2192,7 +2193,7 @@
       state.board.splice(state.board.indexOf(card), 1);
       state.inv.push(card);
       state.selectedUid = card.uid;
-      toast('已收回备战席');
+      toast('已收回手牌');
       checkTasks();
       render();
       return;
@@ -2436,7 +2437,7 @@
     }
 
     const def = CARD_DB[offer.cardId];
-    if (state.inv.length >= INV_LIMIT) { toast('备战席已满（10 张），先上场或出售卡牌'); return; }
+    if (state.inv.length >= INV_LIMIT) { toast('手牌已满（10 张），先上场或出售卡牌'); return; }
     if (!canPay(def.price)) { toast('金币不足'); return; }
     pay(def.price);
     addCardToInv(offer.cardId);
@@ -2813,7 +2814,7 @@
       '<p>初始 3×3 组牌栏，可在商店购买组牌栏无限扩建；每次扩建增加的是单个 1×1 格子（+2 格则增加两个小格），棋盘变长后可上下滑动查看，格子尺寸不会缩小。购买的卡牌先进入库存（上限 10 张），可直接拖到组牌栏，也可以点选卡牌后再点格子；点击卡牌覆盖范围内的任意格子即可放下。非正方形卡牌支持旋转 90° 摆放。任意卡牌出售都只获得 1 金币。两张相同卡牌可合成金色卡，占格不变、效果翻倍。</p>' +
       '<p class="rule-line">卡牌上的「占格」表示占用空间，「伤害」表示战斗得分。</p>' +
       '<h3>操作</h3>' +
-      '<p>拖动备战席或场上的卡牌到空格放置；拖到同名卡牌上会弹出合成确认；把场上卡牌拖回备战席即可收回。双击备战席卡牌可快速放到第一个空位。选中卡牌后，底部操作条会显示详情 / 旋转 / 合成 / 收回 / 出售。</p>' +
+      '<p>拖动手牌或场上的卡牌到空格放置；拖到同名卡牌上会弹出合成确认；把场上卡牌拖回手牌即可收回。双击手牌卡牌可快速放到第一个空位。选中卡牌后，底部操作条会显示详情 / 旋转 / 合成 / 收回 / 出售。</p>' +
       '<h3>宝石 · 元素 · 棋类</h3>' +
       '<p>所有武器都有 1 格宝石槽。宝石会随机出现在商店里，和武器一样买走后就消失，必须刷新商店才会再次出现；宝石不能出售、不能合成、镶嵌后不能摘除，武器出售时宝石随之消失且不计价值。宝石按等级提供效果，元素宝石会给相邻武器附加 5 点对应元素伤害（自身不获得）。</p>' +
       '<p>元素词条：寒冰（寒冰箭）、燃烧（火矢箭）、毒素（淬毒匕首）、火气。元素伤害独立计入总分，目前不做额外控制效果。淬毒匕首每有一张名称带「匕首」的武器就 +1 次攻击。</p>' +

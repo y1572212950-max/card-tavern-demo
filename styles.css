@@ -1652,6 +1652,216 @@ section.player-panel{padding:8px;margin-bottom:0;}
 .opp-name #oppName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .opp-name .lv-tag{flex:0 0 auto;white-space:nowrap;}
 
+/* ============================================================
+   v1.2 横屏重制 · 酒馆式布局 / 手牌 / 去塑料感
+   ============================================================ */
+
+/* ---------- 横屏开始界面 ---------- */
+.start-screen{max-width:none;}
+.start-inner{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) clamp(240px,32vw,320px);
+  grid-template-rows:auto auto auto auto;
+  column-gap:48px;row-gap:2px;
+  max-width:860px;padding:0 28px;
+}
+.start-hero{grid-column:1;grid-row:1;width:150px;height:110px;margin:0 auto;}
+.start-tag{grid-column:1;grid-row:2;justify-self:center;margin:6px 0 0;font-size:9px;padding:3px 10px 3px 13px;}
+.game-title{grid-column:1;grid-row:3;font-size:46px;text-align:center;letter-spacing:.1em;}
+.game-sub{grid-column:1;grid-row:4;margin:4px 0 0;font-size:11px;text-align:center;}
+.start-cards{display:none;}
+.mode-row{grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column;gap:10px;margin:0;}
+.btn-xl{max-width:none;margin:0;padding:13px;font-size:15px;border-radius:11px;}
+.start-links{grid-column:2;grid-row:3;display:flex;gap:8px;justify-content:center;margin-top:10px;}
+.start-links .btn{flex:1;max-width:none;padding:8px 10px;font-size:11px;}
+.start-foot{grid-column:2;grid-row:4;margin-top:8px;text-align:center;}
+
+/* ---------- 主界面：横屏三区 ---------- */
+.game-screen{
+  max-width:none;width:100vw;height:100dvh;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) clamp(268px,34vw,330px);
+  grid-template-rows:38px minmax(0,1fr) 96px;
+  grid-template-areas:
+    "hud hud"
+    "content shop"
+    "dock shop";
+  background:
+    radial-gradient(ellipse at 50% -10%,rgba(232,198,124,.05),transparent 55%),
+    linear-gradient(180deg,#0b0c10 0%,#07080b 70%,#050609 100%);
+}
+.game-screen::before{opacity:.45;background-size:40px 40px;}
+.game-screen::after{display:none;}
+
+.hud{
+  grid-area:hud;display:flex;align-items:center;justify-content:space-between;
+  padding:0 10px;background:rgba(9,10,13,.95);
+  border-bottom:1px solid rgba(232,198,124,.10);box-shadow:none;
+}
+.hud::before,.hud::after{display:none;}
+.hud-left,.hud-right{display:flex;align-items:center;gap:6px;}
+.round-badge{font-size:10px;padding:3px 8px;border-radius:6px;background:#12141a;border:1px solid #24272f;color:#93a0b4;}
+.round-badge b{font-size:12px;color:var(--gold);}
+.hp-pill,.gold-pill{font-size:11px;padding:3px 9px;border-radius:6px;border:1px solid #2a2c33;background:#111318;}
+.hp-pill{color:#ff9aa2;border-color:rgba(255,107,122,.22);background:rgba(255,107,122,.06);}
+.gold-pill{color:#efd08d;border-color:rgba(232,198,124,.22);background:rgba(232,198,124,.06);}
+.icon-btn{width:28px;height:28px;border-radius:6px;background:#12141a;border:1px solid #262931;font-size:13px;}
+
+/* ---------- 左侧：对手 + 棋盘 ---------- */
+.content{
+  grid-area:content;min-height:0;overflow:hidden;display:flex;flex-direction:column;
+  padding:5px 8px 0;overscroll-behavior:none;
+}
+section.opponent-panel{
+  flex:0 0 auto;min-height:28px;margin:0 0 4px;padding:3px 10px;
+  border:1px solid #1c1f26;border-radius:8px;background:#0e1014;box-shadow:none;
+}
+.opp-head{display:flex;align-items:center;gap:7px;}
+/* 训练模式：只保留对手血量 */
+.mode-ai .opponent-panel{justify-content:center;background:#0d0f13;border-color:#1b1e25;}
+.mode-ai .avatar,.mode-ai .opp-name,.mode-ai .opp-foot,
+.mode-ai .streak-badge,.mode-ai .board-wrap.mini{display:none!important;}
+.mode-ai .opp-main{flex:0 0 auto;max-width:none;}
+.mode-ai .opp-meta{display:flex;align-items:center;gap:8px;}
+.mode-ai .opp-meta::before{content:'对手';font-size:9px;color:#7b8494;letter-spacing:.1em;}
+.mode-ai .hp-bar{width:170px;height:10px;margin:0;background:#080a0d;border:1px solid #24272f;}
+.mode-ai .hp-bar i{background:linear-gradient(90deg,#8c3140,#e35d6d);}
+.mode-ai .hp-bar em{font-size:8px;}
+
+section.player-panel{
+  flex:1;min-height:0;display:flex;flex-direction:column;
+  padding:4px 8px 1px;border-radius:10px;background:#101217;border:1px solid #1b1e25;box-shadow:none;
+}
+.panel-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 2px;flex:0 0 auto;}
+.panel-title{font-size:10px;color:#c9d0dc;}
+.score-preview{font-size:8.5px;color:#7b8494;}
+.score-preview b{font-size:14px;color:var(--gold);}
+.board-wrap{flex:0 0 auto;margin:auto;padding:0;}
+.grid{--cell:clamp(38px,calc((100dvh - 224px) / 3),66px);--gap:5px;}
+.cell{border-radius:5px;background:#0b0d11;border:1px solid #1b1e26;box-shadow:none;}
+.cell.placeable{background:rgba(90,160,220,.09);border-color:rgba(120,190,240,.45);box-shadow:none;}
+.cell.src{background:rgba(232,198,124,.07);border-color:rgba(232,198,124,.4);}
+.cell.drop-hover{background:rgba(232,198,124,.12);border-color:rgba(232,198,124,.6);box-shadow:none;}
+.hint-line{
+  flex:0 0 auto;text-align:center;font-size:8px;color:#596170;
+  margin:2px 0 0;min-height:9px;
+}
+
+/* ---------- 底部：手牌 ---------- */
+.dock{grid-area:dock;display:flex;min-height:0;padding:0 8px 6px;background:transparent;border:0;}
+.bench-panel{
+  flex:1;display:flex;flex-direction:column;min-height:0;
+  padding:5px 7px 6px;border-radius:10px;background:#101217;border:1px solid #1b1e25;box-shadow:none;
+}
+.dock-head{display:flex;align-items:center;gap:8px;margin:0 0 4px;min-height:20px;flex:0 0 auto;}
+.dock-title{font-size:9.5px;letter-spacing:.05em;color:#98a1b0;gap:3px;}
+.dock-title b{font-size:11px;}
+.dock-title b.full{color:#ff8893;}
+.dock-total{font-size:8px;}
+.trinket-label{font-size:8px;color:#7b8494;}
+.trinket-slots{gap:3px;}
+.trinket-slot{width:18px;height:18px;border-radius:4px;font-size:11px;}
+.dock-actions{
+  margin-left:auto;display:flex;align-items:center;gap:6px;
+  flex:0 1 auto;min-width:0;max-width:72%;
+}
+.select-info{
+  flex:1;min-width:0;font-size:8.5px;color:#6f7887;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.card-action-bar{
+  position:static;display:flex;flex:1;align-items:center;justify-content:flex-end;
+  gap:4px;min-width:0;max-width:none;width:auto;margin:0;padding:0;
+  overflow-x:auto;background:none;border:0;box-shadow:none;z-index:auto;
+}
+.card-action-bar .cab-name{flex:0 1 auto;max-width:110px;font-size:8.5px;}
+.act-btn{flex:0 0 auto;font-size:8.5px;padding:3px 6px;border-radius:4px;}
+.end-turn{
+  flex:0 0 auto;padding:5px 12px;font-size:10.5px;border-radius:6px;letter-spacing:.04em;
+  background:linear-gradient(180deg,#e8cd93,#c9a15e);color:#1d1405;
+  border:1px solid rgba(255,240,200,.35);box-shadow:none;
+}
+.inventory{
+  flex:1;min-height:0;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));
+  gap:4px;padding:0;overflow:visible;
+}
+.inv-slot{
+  height:auto;min-height:0;border-radius:5px;
+  border:1px dashed #24272f;background:#0c0e12;color:#3a404c;font-size:11px;
+}
+.inv-card{
+  height:100%;min-height:0;border-radius:5px;padding:2px;
+  justify-content:flex-start;overflow:hidden;background:#151922;border-width:1px;box-shadow:none;
+}
+.inv-card .art{width:100%;height:auto;flex:1 1 auto;min-height:22px;border-radius:4px;}
+.inv-card .name{font-size:7px;line-height:1.1;padding:1px 1px 0;}
+.inv-card .dmg{display:none;}
+.inv-card .gem-slot{width:9px;height:9px;font-size:6px;right:1px;top:1px;}
+.inv-card .gold-mark{font-size:5.5px;line-height:8px;left:1px;top:1px;padding:0 1px;}
+.inv-card .yyj-lv{font-size:5.5px;line-height:8px;right:1px;top:1px;padding:0 1px;}
+.bench-panel.drop-hover{border-color:rgba(108,224,176,.5);box-shadow:none;background:#111820;}
+
+/* ---------- 右侧：商店 ---------- */
+section.shop-panel{
+  grid-area:shop;display:flex;flex-direction:column;min-height:0;
+  margin:6px 8px 6px 0;padding:6px 7px;border-radius:10px;
+  background:#101217;border:1px solid #1b1e25;box-shadow:none;overflow:hidden;
+}
+.shop-panel .panel-head{margin:0 0 5px;flex:0 0 auto;}
+.shop-panel .panel-title{font-size:10px;}
+.shop-lv{font-size:8px;padding:1px 4px;}
+.shop-actions{gap:4px;}
+.btn-small{padding:3px 7px;font-size:8.5px;border-radius:4px;}
+.shop-row{
+  flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-auto-rows:100px;align-content:start;gap:5px;
+  overflow-y:auto;overflow-x:hidden;padding:0;scroll-snap-type:none;
+}
+.shop-row::-webkit-scrollbar{width:4px;}
+.shop-row::-webkit-scrollbar-thumb{background:#2a2d36;border-radius:2px;}
+.shop-card{
+  width:auto;min-width:0;min-height:0;flex:none;border-radius:6px;
+  padding:3px 4px;gap:1px;background:#151922;border-width:1px;box-shadow:none;
+}
+.shop-card .art{height:24px;flex:0 0 24px;border-radius:4px;}
+.shop-card .name{font-size:8.5px;line-height:1.1;}
+.shop-card .tags{gap:2px;margin:0;overflow:hidden;}
+.shop-card .tags .tag{font-size:5.5px;line-height:8px;padding:0 2px;border-radius:2px;}
+.shop-card .stat-line{font-size:7px;line-height:1.1;max-height:8px;}
+.shop-card .buy-btn{height:14px;font-size:7.5px;border-radius:3px;margin-top:auto;}
+.shop-card .desc,.shop-foot{display:none;}
+
+/* ---------- 去塑料感：平面化质感 ---------- */
+.btn{border-radius:7px;box-shadow:none;transition:background .12s,filter .12s,transform .1s;}
+.btn::before,.btn::after{display:none!important;}
+.btn:active{transform:scale(.97);filter:brightness(.94);}
+.btn-primary{
+  background:linear-gradient(180deg,#e6c98d,#c9a25f);color:#1c1304;
+  border:1px solid rgba(255,240,200,.28);box-shadow:none;
+}
+.btn-ghost{background:#14161b;border:1px solid #272a32;color:#c6ccd6;}
+.btn-gold{background:#15181f;border:1px solid rgba(232,198,124,.24);color:var(--gold);}
+.btn-online{background:#121820;border:1px solid rgba(121,200,255,.24);color:#bfe6ff;box-shadow:none;}
+.bcard,.inv-card,.shop-card{background:#151922;}
+.bcard{background:linear-gradient(180deg,#171b23,#111419);}
+.modal{background:#15181f;border:1px solid #2a2d36;box-shadow:0 18px 50px rgba(0,0,0,.6);}
+
+/* ---------- 竖屏提示 ---------- */
+.toast-layer{
+  top:auto;bottom:calc(106px + env(safe-area-inset-bottom));
+}
+.toast{font-size:10px;padding:5px 12px;background:rgba(20,22,28,.97);border-color:#2b2e37;box-shadow:0 8px 20px rgba(0,0,0,.5);}
+.rotate-hint{display:none;}
+@media (orientation:portrait){
+  .rotate-hint{
+    display:flex;position:fixed;inset:0;z-index:9999;
+    align-items:center;justify-content:center;background:#07080b;color:#e8c67c;
+  }
+  .rotate-inner{display:flex;flex-direction:column;align-items:center;gap:10px;}
+  .rotate-inner b{font-size:46px;font-weight:400;line-height:1;}
+  .rotate-inner span{font-size:13px;letter-spacing:.22em;color:#98a1b0;}
+}
+
 
 
 
