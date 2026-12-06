@@ -259,6 +259,12 @@
       stat: '拳法武器攻击 +1 次',
       desc: '辅助装备。所有拳法武器攻击次数 +1；金色拳谱 +2，每件拳法武器最多从拳谱获得 +2 次攻击。'
     },
+    blind_box: {
+      name: '盲盒', tier: 3, w: 1, h: 1, price: 4, icon: '🎁', iconArt: true,
+      special: 'blind_box',
+      stat: '随机四级卡',
+      desc: '购买后立即随机获得一张四级卡牌，开出后盲盒本身消失。'
+    },
     whet_cloth: {
       name: '磨刀布', tier: 3, w: 1, h: 1, price: 3, icon: '🪥', iconArt: true, handOnly: true,
       handEffect: { type: 'melee', value: 1 },
@@ -1177,6 +1183,7 @@
     if (def.special === 'blade') return '武器+' + ((def.bonus || 1) * (golden ? 2 : 1));
     if (def.special === 'twin') return '攻击+' + ((def.bonus || 1) * (golden ? 2 : 1));
     if (def.special === 'fist_manual') return '拳法攻击+' + (golden ? 2 : 1);
+    if (def.special === 'blind_box') return '随机四级卡';
     if (def.special === 'luck') return '骰子+' + (golden ? 2 : 1);
     if (def.special === 'boomdice') return '额外骰';
     if (def.special === 'dice_cup') return '骰子上限+' + (golden ? 2 : 1);
@@ -1231,6 +1238,7 @@
     if (def.special === 'blade') return '相邻武器伤害 +' + ((def.bonus || 1) * (golden ? 2 : 1));
     if (def.special === 'twin') return '相邻武器攻击次数 +' + ((def.bonus || 1) * (golden ? 2 : 1));
     if (def.special === 'fist_manual') return '所有拳法武器攻击次数 +' + (golden ? 2 : 1);
+    if (def.special === 'blind_box') return '获得一张随机四级卡牌' + (golden ? '（金色）' : '');
     if (def.special === 'luck') return '所有骰子点数 +' + (golden ? 2 : 1);
     if (def.special === 'boomdice') return '所有骰子额外投掷 ' + (golden ? 2 : 1) + ' 次';
     if (def.special === 'dice_cup') return '所有骰子最大点数 +' + (golden ? 2 : 1);
@@ -1276,6 +1284,7 @@
     if (def.special === 'ammo_box') return '火器配件';
     if (def.special === 'element_forge' || def.special === 'ranged_bag') return '辅助装备';
     if (def.special === 'blade' || def.special === 'twin' || def.special === 'fist_manual') return '辅助武器';
+    if (def.special === 'blind_box') return '神秘道具';
     if (def.special === 'dice' || def.special === 'luck' || def.special === 'boomdice' || def.special === 'dice_cup') return '投掷物';
     return '物品';
   }
@@ -2191,7 +2200,10 @@
 
   function addCardToInv(cardId, golden) {
     if (state.inv.length >= INV_LIMIT) return false;
-    state.inv.push({ uid: uidSeq++, cardId: cardId, golden: !!golden, x: 0, y: 0, rot: 0 });
+    // 盲盒：获得时立即随机变成一张四级卡，金色盲盒保留金色
+    let actualId = cardId;
+    if (cardId === 'blind_box') actualId = randomCardOfTier(4);
+    state.inv.push({ uid: uidSeq++, cardId: actualId, golden: !!golden, x: 0, y: 0, rot: 0 });
     return true;
   }
 
@@ -3531,7 +3543,12 @@
     addCardToInv(offer.cardId);
     state.boughtCount++;
     state.shop.splice(idx, 1);
-    toast('购买「' + def.name + '」已放入库存');
+    if (offer.cardId === 'blind_box') {
+      const opened = state.inv[state.inv.length - 1];
+      toast('盲盒开出了「' + CARD_DB[opened.cardId].name + '」');
+    } else {
+      toast('购买「' + def.name + '」已放入库存');
+    }
     state.selectedUid = null;
     checkTasks();
   }
@@ -3951,7 +3968,12 @@
         const cost = Math.max(0, Number(res.yourPrice) || 0);
         state.gold = Math.max(0, state.gold - cost);
         addCardToInv(yourCard);
-        lines.push('你以 ' + cost + ' 金币获得「' + yourDef.name + '」，已放入手牌。');
+        if (yourCard === 'blind_box') {
+          const opened = state.inv[state.inv.length - 1];
+          lines.push('你以 ' + cost + ' 金币拍下盲盒，开出了「' + CARD_DB[opened.cardId].name + '」，已放入手牌。');
+        } else {
+          lines.push('你以 ' + cost + ' 金币获得「' + yourDef.name + '」，已放入手牌。');
+        }
       }
     }
     if (oppCard) {
@@ -4361,7 +4383,7 @@
       '<h3>商店</h3>' +
       '<p>商店等级 1~5，升级花费：1→2 为 5，2→3 为 7，3→4 为 8，4→5 为 10。每次刷新按商店等级的概率抽取各阶卡牌，高阶牌概率更低：</p>' +
       '<p class="rule-line">1级 1阶100%；2级 1阶75% / 2阶25%；3级 55% / 30% / 15%；4级 40% / 32% / 22% / 6%；5级 30% / 30% / 25% / 10% / 5%。</p>' +
-      '<p>每回合首次刷新免费，之后第 2 次刷新 1 金币、第 3 次 2 金币，依此类推。点击商品左上角的 🔒 可以锁定，锁定后本回合刷新与下回合都不会被刷掉。商店初始 4 个栏位，2 级增加到 5 个，4 级增加到 6 个；升级商店不会自动刷新商品。商店升到 5 级时会触发一次特殊刷新，变成饰品商店；饰品不能被锁定，在饰品商店按「刷新」会消耗金币并直接回到普通商店，进入下一回合也会恢复普通商店。</p>' +
+      '<p>每回合首次刷新免费，之后第 2 次刷新 1 金币、第 3 次 2 金币，依此类推。点击商品左上角的 🔒 可以锁定，锁定后本回合刷新与下回合都不会被刷掉。商店初始 4 个栏位，2 级增加到 5 个，4 级增加到 6 个；升级商店不会自动刷新商品。商店升到 5 级时会触发一次特殊刷新，变成饰品商店；饰品不能被锁定，在饰品商店按「刷新」会消耗金币并直接回到普通商店，进入下一回合也会恢复普通商店。商店中会出现盲盒（3 阶，4 金）：购买后立即随机开出一张四级卡牌，盲盒本身消失。</p>' +
       '<p>商店升级费用只对当前待升级的档位每回合 -1，降到 0 时会自动升级；升级后新档位按自己的基础费用重新计算，不会继承上一档的折扣。第 5、10 回合开始时会举办拍卖会：展示 6 张 3 阶以上的随机卡牌，双方各自选择一张并暗中出价，出价更高者支付金币并获得所选卡牌；同价流拍。</p>' +
       '<h3>饰品</h3>' +
       '<p>饰品栏最多装备 3 个饰品，可在升到 5 级时出现的一次性饰品商店购买。饰品不能锁定，按刷新或进入下一回合后该商店恢复为普通商店。一次性饰品使用后消失，同一饰品本期只能获得一次。当前饰品：弹药库（弹匣备弹加成翻倍）、医疗箱（每回合恢复 3 血）、丹书铁卷（免疫一次致命伤害并获得 5 金币）、玉佩（购买时消耗当前全部金币，下回合获得双倍返还）、战鼓（每回合随机一件装备伤害翻倍）、玉玺（每回合 +2 金币）、利刃（胜利时装备区每有一件 4 阶及以上装备，额外造成 2 点伤害）。</p>' +

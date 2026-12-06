@@ -159,7 +159,7 @@ const AUCTION_CARDS = [
   { id: 'moneybag', price: 3 }, { id: 'sickle', price: 5 }, { id: 'sleeve_dagger', price: 2 },
   { id: 'whetstone', price: 2 }, { id: 'quiver', price: 2 }, { id: 'ammo_box', price: 2 },
   { id: 'powder_flask', price: 2 }, { id: 'nunchaku', price: 2 }, { id: 'iron_fist', price: 2 },
-  { id: 'fist_manual', price: 3 }, { id: 'element_crucible', price: 3 },
+  { id: 'fist_manual', price: 3 }, { id: 'blind_box', price: 4 }, { id: 'element_crucible', price: 3 },
   { id: 'ranged_pouch', price: 3 }, { id: 'shield_bash', price: 3 }, { id: 'dice_cup', price: 4 },
   { id: 'long_halberd', price: 3 }, { id: 'loaded_dice', price: 2 }, { id: 'bounty_hunter', price: 3 },
   { id: 'abacus', price: 3 }, { id: 'hand_cannon', price: 3 }, { id: 'empty_fort', price: 2 },
