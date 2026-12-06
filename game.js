@@ -760,6 +760,7 @@
       shopLevel: 1,
       refreshCount: 0,
       shop: [],
+      trinketShop: false,
       unlocked: baseCells(),
       board: [],
       inv: [],
@@ -1296,24 +1297,26 @@
     return { kind: 'card', cardId: cardId, locked: false };
   }
 
+  // 五级特殊刷新：一次性饰品商店，刷新后回到普通商店
+  function rollTrinketShop() {
+    const slots = shopSlots();
+    const offers = [];
+    const used = new Set();
+    let guard = 0;
+    while (offers.length < slots && guard++ < 60) {
+      const offer = makeTrinketOffer(used);
+      if (!offer) break;
+      used.add(offer.trinketId);
+      offers.push(offer);
+    }
+    state.shop = offers;
+    state.trinketShop = true;
+  }
+
   function rollShop() {
     const slots = shopSlots();
-
-    // 5 级商店：饰品商店
-    if (state.shopLevel >= 5) {
-      const locked = (state.shop || []).filter(o => o.locked && o.kind === 'trinket');
-      const offers = locked.slice(0, slots);
-      const used = new Set(offers.map(o => o.trinketId));
-      let guard = 0;
-      while (offers.length < slots && guard++ < 60) {
-        const offer = makeTrinketOffer(used);
-        if (!offer) break;
-        used.add(offer.trinketId);
-        offers.push(offer);
-      }
-      state.shop = offers;
-      return;
-    }
+    // 饰品商店只存在一次，刷新或进入下一回合都回到普通商店
+    state.trinketShop = false;
 
     const locked = (state.shop || []).filter(o => o.locked && o.kind !== 'trinket');
     const offers = locked.slice(0, slots);
@@ -1847,7 +1850,7 @@
 
   function renderShop() {
     els.shopLv.textContent = state.shopLevel;
-    if (els.shopTitle) els.shopTitle.textContent = state.shopLevel >= 5 ? '饰品商店' : '商店';
+    if (els.shopTitle) els.shopTitle.textContent = state.trinketShop ? '饰品商店' : '商店';
     const refreshCost = state.refreshCount + REFRESH_BASE;
     els.refreshCost.textContent = refreshCost;
     els.refreshBtn.disabled = !canPay(refreshCost);
@@ -1869,7 +1872,7 @@
       if (offer.kind === 'trinket') {
         const tr = TRINKET_DB[offer.trinketId];
         if (!tr) return '';
-        return '<div class="shop-card trinket-shop' + lockedCls + '" data-info="' + idx + '">' + lockHTML +
+        return '<div class="shop-card trinket-shop" data-info="' + idx + '">' +
           '<div class="art icon-art trinket-art"><span class="icon-core">' + tr.icon + '</span></div>' +
           '<div class="name">' + tr.name + '</div>' +
           '<div class="tags"><span class="tag trinket">饰品</span>' +
@@ -1916,8 +1919,14 @@
         '</div>';
     }).join('');
 
+    if (state.trinketShop) {
+      els.shopFoot.textContent = '特殊刷新 · 饰品不可锁定 · 按「刷新」回到普通商店 · 最多装备 3 个饰品';
+      return;
+    }
     if (state.shopLevel >= 5) {
-      els.shopFoot.textContent = '饰品商店 · 最多装备 3 个饰品 · 一次性饰品使用后消失 · 刷新 ' +
+      const odds = SHOP_ODDS[state.shopLevel] || SHOP_ODDS[1];
+      const oddsText = odds.map((p, i) => p > 0 ? (i + 1) + '阶 ' + p + '%' : '').filter(Boolean).join(' · ');
+      els.shopFoot.textContent = '商店已满级 · ' + oddsText + ' · 宝石/组牌栏随机出现 · 刷新 ' +
         (state.refreshCount + 1) + ' 金币起 · 🔒 锁定保留';
       return;
     }
@@ -2483,6 +2492,7 @@
   function toggleShopLock(idx) {
     const offer = state.shop[idx];
     if (!offer) return;
+    if (offer.kind === 'trinket') { toast('饰品不可锁定'); return; }
     offer.locked = !offer.locked;
     toast(offer.locked ? '已锁定：刷新和下回合都会保留' : '已解锁');
     render();
@@ -2507,8 +2517,8 @@
     pay(cost);
     state.shopLevel++;
     if (state.shopLevel >= 5) {
-      rollShop();
-      toast('商店升级至 Lv.5 · 已刷新为饰品商店');
+      rollTrinketShop();
+      toast('商店升级至 Lv.5 · 特殊刷新：饰品商店（刷新后回到普通商店）');
     } else {
       const target = shopSlots();
       while (state.shop.length < target) state.shop.push(makeOffer());
@@ -2859,9 +2869,9 @@
       '<h3>商店</h3>' +
       '<p>商店等级 1~5，升级花费：1→2 为 5，2→3 为 7，3→4 为 8，4→5 为 10。每次刷新按商店等级的概率抽取各阶卡牌，高阶牌概率更低：</p>' +
       '<p class="rule-line">1级 1阶100%；2级 1阶75% / 2阶25%；3级 55% / 30% / 15%；4级 40% / 32% / 22% / 6%；5级 30% / 30% / 25% / 10% / 5%。</p>' +
-      '<p>每回合首次刷新 1 金币，本回合第 N 次刷新花费 N 金币。点击商品左上角的 🔒 可以锁定，锁定后本回合刷新与下回合都不会被刷掉。商店初始 4 个栏位，2 级增加到 5 个，4 级增加到 6 个；升级商店不会自动刷新商品。商店升到 5 级时会自动刷新成饰品商店。</p>' +
+      '<p>每回合首次刷新 1 金币，本回合第 N 次刷新花费 N 金币。点击商品左上角的 🔒 可以锁定，锁定后本回合刷新与下回合都不会被刷掉。商店初始 4 个栏位，2 级增加到 5 个，4 级增加到 6 个；升级商店不会自动刷新商品。商店升到 5 级时会触发一次特殊刷新，变成饰品商店；饰品不能被锁定，在饰品商店按「刷新」会消耗金币并直接回到普通商店，进入下一回合也会恢复普通商店。</p>' +
       '<h3>饰品</h3>' +
-      '<p>饰品栏最多装备 3 个饰品，可在商店升到 5 级后的饰品商店购买。一次性饰品使用后消失，同一饰品本期只能获得一次。当前饰品：弹药库（弹匣备弹加成翻倍）、医疗箱（每回合恢复 3 血）、丹书铁卷（免疫一次致命伤害并获得 5 金币）、玉佩（购买时消耗当前全部金币，下回合获得双倍返还）、战鼓（每回合随机一件装备伤害翻倍）、玉玺（每回合 +2 金币）、利刃（胜利时装备区每有一件 4 阶及以上装备，额外造成 2 点伤害）。</p>' +
+      '<p>饰品栏最多装备 3 个饰品，可在升到 5 级时出现的一次性饰品商店购买。饰品不能锁定，按刷新或进入下一回合后该商店恢复为普通商店。一次性饰品使用后消失，同一饰品本期只能获得一次。当前饰品：弹药库（弹匣备弹加成翻倍）、医疗箱（每回合恢复 3 血）、丹书铁卷（免疫一次致命伤害并获得 5 金币）、玉佩（购买时消耗当前全部金币，下回合获得双倍返还）、战鼓（每回合随机一件装备伤害翻倍）、玉玺（每回合 +2 金币）、利刃（胜利时装备区每有一件 4 阶及以上装备，额外造成 2 点伤害）。</p>' +
       '<h3>任务</h3>' +
       '<p>第 2、3、4 回合各解锁一个一阶任务，完成一阶任务后解锁一个二阶任务，奖励自动发放。</p>' +
       '<h3>海克斯</h3>' +
