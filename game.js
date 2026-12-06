@@ -61,6 +61,12 @@
       stat: '伤害 4',
       desc: '近战武器。造成 4 点伤害，占地小，开局势头好。'
     },
+    knuckle: {
+      name: '拳套', tier: 1, w: 1, h: 1, price: 1, icon: '🥊', iconArt: true,
+      dmg: 2, hits: 2, melee: true, fist: true,
+      stat: '伤害 2×2',
+      desc: '近战武器 · 拳法。造成 2×2 点伤害；装备区每有 1 件其他拳法武器，每段伤害 +1（最多 +3）。'
+    },
     wood_shield: {
       name: '木盾', tier: 1, w: 1, h: 2, price: 1, icon: '🛡️', iconArt: true,
       dmg: 0, special: 'shield', shield: 1,
@@ -96,6 +102,18 @@
       name: '匕首', tier: 2, w: 1, h: 2, price: 2, icon: '🔪',
       dmg: 3, hits: 3, melee: true,
       desc: '近战武器。造成 3×3 点伤害（攻击 3 次）。'
+    },
+    nunchaku: {
+      name: '双节棍', tier: 2, w: 2, h: 1, price: 2, icon: '🥋', iconArt: true,
+      dmg: 2, hits: 4, melee: true, fist: true,
+      stat: '伤害 2×4',
+      desc: '近战武器 · 拳法。造成 2×4 点伤害；装备区每有 1 件其他拳法武器，每段伤害 +1（最多 +3）。'
+    },
+    iron_fist: {
+      name: '铁拳套', tier: 2, w: 1, h: 2, price: 2, icon: '🤜', iconArt: true,
+      dmg: 3, hits: 3, melee: true, fist: true,
+      stat: '伤害 3×3',
+      desc: '近战武器 · 拳法。造成 3×3 点伤害；装备区每有 1 件其他拳法武器，每段伤害 +1（最多 +3）。'
     },
     dice: {
       name: '骰子', tier: 2, w: 1, h: 1, price: 1, icon: '🎲',
@@ -234,6 +252,12 @@
       special: 'whetstone',
       stat: '相邻匕首攻击 +1 次',
       desc: '辅助装备。相邻的匕首攻击次数 +1；每把匕首最多从磨刀石获得 +1 次攻击。'
+    },
+    fist_manual: {
+      name: '拳谱', tier: 3, w: 1, h: 1, price: 3, icon: '📜', iconArt: true,
+      special: 'fist_manual',
+      stat: '拳法武器攻击 +1 次',
+      desc: '辅助装备。所有拳法武器攻击次数 +1；金色拳谱 +2，每件拳法武器最多从拳谱获得 +2 次攻击。'
     },
     whet_cloth: {
       name: '磨刀布', tier: 3, w: 1, h: 1, price: 3, icon: '🪥', iconArt: true, handOnly: true,
@@ -829,6 +853,13 @@
       desc: '开局获得一把飞刀；远程投掷类许愿 +20%。主动：获得 2 把飞刀。',
       start: function () { addCardToInv('throwing_knife'); },
       active: function () { addCardToInv('throwing_knife'); addCardToInv('throwing_knife'); }
+    },
+    monk: {
+      name: '武僧', icon: '🥋', tag: 'fist',
+      skill: '开局拳套 · 主动：获得 2 个拳套',
+      desc: '开局获得一个拳套；拳法类许愿 +20%。主动：获得 2 个拳套。',
+      start: function () { addCardToInv('knuckle'); },
+      active: function () { addCardToInv('knuckle'); addCardToInv('knuckle'); }
     }
   };
   Object.keys(HERO_DB).forEach(function (id) { HERO_DB[id].id = id; });
@@ -839,6 +870,7 @@
     if (def.special === 'arrow') tags.push('arrow');
     if (def.special === 'firearm') tags.push('firearm');
     if (def.melee) tags.push('melee');
+    if (def.fist) tags.push('fist');
     if (def.ranged) tags.push('ranged');
     if (def.element) tags.push('element');
     if (def.special === 'shield' || def.special === 'shield_bash' || def.special === 'guard_mirror' ||
@@ -1144,6 +1176,7 @@
     if (def.special === 'scope') return '侦察';
     if (def.special === 'blade') return '武器+' + ((def.bonus || 1) * (golden ? 2 : 1));
     if (def.special === 'twin') return '攻击+' + ((def.bonus || 1) * (golden ? 2 : 1));
+    if (def.special === 'fist_manual') return '拳法攻击+' + (golden ? 2 : 1);
     if (def.special === 'luck') return '骰子+' + (golden ? 2 : 1);
     if (def.special === 'boomdice') return '额外骰';
     if (def.special === 'dice_cup') return '骰子上限+' + (golden ? 2 : 1);
@@ -1197,6 +1230,7 @@
     if (def.special === 'scope') return '揭露对手上一回合布阵（用后消失）';
     if (def.special === 'blade') return '相邻武器伤害 +' + ((def.bonus || 1) * (golden ? 2 : 1));
     if (def.special === 'twin') return '相邻武器攻击次数 +' + ((def.bonus || 1) * (golden ? 2 : 1));
+    if (def.special === 'fist_manual') return '所有拳法武器攻击次数 +' + (golden ? 2 : 1);
     if (def.special === 'luck') return '所有骰子点数 +' + (golden ? 2 : 1);
     if (def.special === 'boomdice') return '所有骰子额外投掷 ' + (golden ? 2 : 1) + ' 次';
     if (def.special === 'dice_cup') return '所有骰子最大点数 +' + (golden ? 2 : 1);
@@ -1241,7 +1275,7 @@
     if (def.special === 'shield') return '防御装备';
     if (def.special === 'ammo_box') return '火器配件';
     if (def.special === 'element_forge' || def.special === 'ranged_bag') return '辅助装备';
-    if (def.special === 'blade' || def.special === 'twin') return '辅助武器';
+    if (def.special === 'blade' || def.special === 'twin' || def.special === 'fist_manual') return '辅助武器';
     if (def.special === 'dice' || def.special === 'luck' || def.special === 'boomdice' || def.special === 'dice_cup') return '投掷物';
     return '物品';
   }
@@ -1437,6 +1471,8 @@
     const daggerMasterHits = {};
     let daggerMasterCount = 0;
     let arrowCardsCount = 0;
+    let fistCount = 0;
+    let fistManualCount = 0;
     let hasAllOut = false;
     let hasLastStand = false;
     let hasGemResonance = false;
@@ -1446,6 +1482,8 @@
       const def = CARD_DB[card.cardId];
       const g = card.golden ? 2 : 1;
       if (def.melee) meleeCount++;
+      if (def.fist) fistCount++;
+      if (def.special === 'fist_manual') fistManualCount += g;
       if (def.meleeAura) meleeAuraBonus += def.meleeAura * g;
       if (def.special === 'all_out') hasAllOut = true;
       if (def.special === 'last_stand') hasLastStand = true;
@@ -1762,14 +1800,16 @@
         let per = def.dmg * mult + (def.melee && hexMelee ? 1 : 0) + blade + atkBonus +
           (def.melee ? meleeAuraBonus : 0) + (hexLowTier && def.tier <= 2 ? 1 : 0) +
           (hexElement && def.element ? 2 : 0) + (onHighGround ? 2 : 0) + (def.melee ? handMelee : 0) +
-          (def.element ? elementForgeBonus : 0) + (def.ranged ? (rangedBagFor[card.uid] || 0) : 0);
+          (def.element ? elementForgeBonus : 0) + (def.ranged ? (rangedBagFor[card.uid] || 0) : 0) +
+          (def.fist ? Math.min(3, Math.max(0, fistCount - 1)) : 0);
         // 战阵：至少 3 件近战时全体近战 +2；算盘：按金币加伤；锋矢阵：同排 +2；宝石共鸣：按宝石数加伤
         if (def.melee && meleeCount >= 3) per += battleArrayBonus;
         per += abacusBonus;
         per += (wedgeRows[card.y] || 0);
         if (hasGemResonance) per += gemWeaponCount * 2 * mult;
         let hits = (def.hits || 1) + twinHits + gemHitsFor(card) + (adjMeleeHits[card.uid] || 0) +
-          (whetstoneHits[card.uid] || 0) + (daggerMasterHits[card.uid] || 0);
+          (whetstoneHits[card.uid] || 0) + (daggerMasterHits[card.uid] || 0) +
+          (def.fist ? Math.min(2, fistManualCount) : 0);
         if (hasAllOut) hits += 1;
         // 袖剑：每有 1 把其他匕首攻击次数 +1（最多 +3）
         if (def.special === 'sleeve_dagger') hits += Math.min(3, Math.max(0, daggerCount - 1));
@@ -4300,7 +4340,7 @@
       '<p>血量归零即失败；任意一方血量归零时对局结束。</p>' +
       '<h3>战斗得分</h3>' +
       '<p>每张武器牌按「伤害 × 攻击次数」计入总分；骰子在准备阶段只显示预估伤害区间，进入战斗结算时才逐颗单独投掷 1~6；弓发射场上所有箭，连弩只发射相邻的箭；「刀」使相邻近战武器伤害 +1，「羽扇」使相邻武器伤害 +2（箭也吃加成）；「锤子」使全体近战武器伤害 +1，「镰刀」使相邻近战武器攻击次数 +1；「双股剑」使相邻武器攻击次数 +1；幸运骰子让所有骰子点数 +1，爆裂骰子让所有骰子多投一次；火器按「备弹 × 每发伤害」计分，弹匣为相邻火器补充备弹，但火器和子弹都不吃任何增伤；圆盾在受到伤害时抵消 1 点，方盾抵消 2 点。金色卡牌自身效果翻倍。</p>' +
-      '<p>流派组件：匕首流可用袖剑、磨刀石、刺客大师、淬毒匕首叠加攻击次数；箭流可用箭袋（每 2 支箭全体箭 +3）、箭雨（无需弓即可发射，每支 +5）、穿云箭（邻弓 +1 次）；火器流可用弹药箱（相邻火器 +8 备弹）、军火库（基础备弹 +50%）；骰子流可用灌铅骰子（最小点 +2）、赌神（最大 +2 / 最小 +1）、命运骰（投两次取高）；近战流可用长戟、连枷（邻锤 / 镰 +1 击）、战阵（3 件近战全体 +2）、一骑当千（仅 1 件伤害武器时 ×3）；算盘按金币提供全体加伤，商会每回合提供金币；元素流可用元素坩埚（所有元素武器每段 +2），远程投掷流可用镖囊（相邻远程每段 +2），火器前期可用火药罐（相邻火器 +4 备弹），防御过渡可用盾击（近战伤害同时提供护盾）。匕首占格为 1×2，仍然造成 3×3 伤害。</p>' +
+      '<p>流派组件：匕首流可用袖剑、磨刀石、刺客大师、淬毒匕首叠加攻击次数；箭流可用箭袋（每 2 支箭全体箭 +3）、箭雨（无需弓即可发射，每支 +5）、穿云箭（邻弓 +1 次）；火器流可用弹药箱（相邻火器 +8 备弹）、军火库（基础备弹 +50%）；骰子流可用灌铅骰子（最小点 +2）、赌神（最大 +2 / 最小 +1）、命运骰（投两次取高）；近战流可用长戟、连枷（邻锤 / 镰 +1 击）、战阵（3 件近战全体 +2）、一骑当千（仅 1 件伤害武器时 ×3）；算盘按金币提供全体加伤，商会每回合提供金币；元素流可用元素坩埚（所有元素武器每段 +2），远程投掷流可用镖囊（相邻远程每段 +2），火器前期可用火药罐（相邻火器 +4 备弹），防御过渡可用盾击（近战伤害同时提供护盾）。匕首占格为 1×2，仍然造成 3×3 伤害。拳法流依靠拳套、双节棍、铁拳套的多段近战，装备区每有 1 件其他拳法武器每段 +1（最多 +3），拳谱再提升拳法攻击次数，前期用 1~2 费拳套即可平滑过渡。</p>' +
       '<h3>组牌与库存</h3>' +
       '<p>初始 3×3 组牌栏，可在商店购买组牌栏无限扩建；每次扩建增加的是单个 1×1 格子（+2 格则增加两个小格），棋盘变长后可上下滑动查看，格子尺寸不会缩小。购买的卡牌先进入库存（上限 10 张），可直接拖到组牌栏，也可以点选卡牌后再点格子；点击卡牌覆盖范围内的任意格子即可放下。非正方形卡牌支持旋转 90° 摆放。前 3 回合出售普通卡全额返还售价，第 4 回合起每张回收 1 金币；带有特殊出售效果的棋子仍按自身效果结算。两张相同卡牌可合成金色卡，占格不变、效果翻倍。</p>' +
       '<p class="rule-line">卡牌上的「占格」表示占用空间，「伤害」表示战斗得分。</p>' +
@@ -4317,7 +4357,7 @@
       '<h3>经济</h3>' +
       '<p>每个回合开始自动获得金币：第 1 回合 4 金币，之后每回合 +1，最多 10 金币。金币只能用于商店。</p>' +
       '<h3>棋手与许愿</h3>' +
-      '<p>开局可选择一位棋手：猎人（开局弓 + 1 木箭）、铁匠（开局短剑，合成额外 +1 金币）、军火商（开局旧左轮 3×5）、赌徒（开局 2 骰子，骰子最小点数 +1）、商人（开局 +3 金币，每回合额外 +1 金币）、收藏家（开局随机 1 阶卡，商店更容易出现已拥有的卡）、刺客（开局匕首，主动磨刀石）、阵法师（开局飞刀，中间一排为高地）、盾卫（开局木盾，主动圆盾）、炼金师（开局火油瓶，主动火油瓶 +2 金币）、镖师（开局飞刀，主动 2 把飞刀）。每位棋手对应一个流派，商店有 20% 概率出现该流派的卡牌。棋手主动技能每局一次，点击顶部计时器旁的棋手图标发动。</p>' +
+      '<p>开局可选择一位棋手：猎人（开局弓 + 1 木箭）、铁匠（开局短剑，合成额外 +1 金币）、军火商（开局旧左轮 3×5）、赌徒（开局 2 骰子，骰子最小点数 +1）、商人（开局 +3 金币，每回合额外 +1 金币）、收藏家（开局随机 1 阶卡，商店更容易出现已拥有的卡）、刺客（开局匕首，主动磨刀石）、阵法师（开局飞刀，中间一排为高地）、盾卫（开局木盾，主动圆盾）、炼金师（开局火油瓶，主动火油瓶 +2 金币）、镖师（开局飞刀，主动 2 把飞刀）、武僧（开局拳套，主动 2 个拳套）。每位棋手对应一个流派，商店有 20% 概率出现该流派的卡牌。棋手主动技能每局一次，点击顶部计时器旁的棋手图标发动。</p>' +
       '<h3>商店</h3>' +
       '<p>商店等级 1~5，升级花费：1→2 为 5，2→3 为 7，3→4 为 8，4→5 为 10。每次刷新按商店等级的概率抽取各阶卡牌，高阶牌概率更低：</p>' +
       '<p class="rule-line">1级 1阶100%；2级 1阶75% / 2阶25%；3级 55% / 30% / 15%；4级 40% / 32% / 22% / 6%；5级 30% / 30% / 25% / 10% / 5%。</p>' +
