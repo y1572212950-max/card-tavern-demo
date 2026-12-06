@@ -7,7 +7,7 @@
 
   // ------------------------- 常量 -------------------------
   const INV_LIMIT = 10;
-  const MAX_HP = 80;
+  const MAX_HP = 60;
   const ROUND_TIME = 60;
   const REFRESH_BASE = 1;
   const ONLINE_DEFAULT_WS = 'wss://shiny-meme-69j5xvv7p97x39r4-3000.app.github.dev/ws';
@@ -139,6 +139,72 @@
       stat: '伤害 10 · 全体近战 +1',
       desc: '近战武器。造成 10 点伤害；装备区所有近战武器伤害 +1（包含自身）。'
     },
+    sleeve_dagger: {
+      name: '袖剑', tier: 3, w: 1, h: 1, price: 2, icon: '🗡️', iconArt: true,
+      dmg: 4, hits: 2, melee: true, daggerEngine: true,
+      stat: '伤害 4×2 · 每把其他匕首 +1 次',
+      desc: '近战武器。造成 4×2 点伤害；装备区每有 1 把其他匕首，攻击次数 +1（最多 +3）。'
+    },
+    whetstone: {
+      name: '磨刀石', tier: 3, w: 1, h: 1, price: 2, icon: '🔧', iconArt: true,
+      special: 'whetstone',
+      stat: '相邻匕首攻击 +1 次',
+      desc: '辅助装备。相邻的匕首攻击次数 +1；每把匕首最多从磨刀石获得 +1 次攻击。'
+    },
+    quiver: {
+      name: '箭袋', tier: 3, w: 1, h: 1, price: 2, icon: '🎒', iconArt: true,
+      special: 'quiver',
+      stat: '每 2 支箭，所有箭 +3（最多 +12）',
+      desc: '辅助装备。装备区每有 2 支箭，所有箭伤害 +3，最多 +12。'
+    },
+    ammo_box: {
+      name: '弹药箱', tier: 3, w: 1, h: 1, price: 2, icon: '🗃️', iconArt: true,
+      special: 'ammo_box',
+      stat: '相邻火器 +8 备弹',
+      desc: '火器配件。为相邻的一个火器增加 8 发备弹（加算，不受弹鼓倍率影响）。'
+    },
+    long_halberd: {
+      name: '长戟', tier: 3, w: 1, h: 3, price: 3, icon: '🔱', iconArt: true,
+      dmg: 10, hits: 2, melee: true, adjHammerHit: 1,
+      stat: '伤害 10×2 · 邻锤子 +1 击',
+      desc: '近战武器。造成 10×2 点伤害；若与锤子相邻，攻击次数 +1。'
+    },
+    loaded_dice: {
+      name: '灌铅骰子', tier: 3, w: 1, h: 1, price: 2, icon: '🎲', iconArt: true,
+      special: 'loaded_dice',
+      stat: '所有骰子最小点数 +2',
+      desc: '辅助投掷物。所有骰子的最小点数 +2；多个灌铅骰子可叠加。'
+    },
+    bounty_hunter: {
+      name: '赏金猎人', tier: 3, w: 1, h: 2, price: 3, icon: '🤠', iconArt: true,
+      dmg: 8, hits: 2, melee: true, winGold: 2,
+      stat: '伤害 8×2 · 获胜 +2 金币',
+      desc: '近战武器。造成 8×2 点伤害；本回合获胜时获得 2 金币。'
+    },
+    abacus: {
+      name: '算盘', tier: 3, w: 1, h: 1, price: 3, icon: '🧮', iconArt: true,
+      special: 'abacus',
+      stat: '每 5 金币，全体 +1（最多 +8）',
+      desc: '辅助装备。战斗时每有 5 金币，所有武器伤害 +1，最多 +8。'
+    },
+    hand_cannon: {
+      name: '火铳', tier: 3, w: 2, h: 2, price: 3, icon: '💥', iconArt: true,
+      special: 'firearm', ammo: 4, bulletDmg: 6,
+      stat: '4 发 × 6 伤害',
+      desc: '火器。初始 4 发备弹，每发 6 点伤害；不受任何增伤效果影响。'
+    },
+    empty_fort: {
+      name: '空城计', tier: 3, w: 1, h: 1, price: 2, icon: '🏯', iconArt: true,
+      special: 'empty_fort',
+      stat: '没有其他近战时 +5 护盾',
+      desc: '防御装备。若装备区没有其他近战武器，战斗时获得 5 点护盾。'
+    },
+    black_market: {
+      name: '黑市藏品', tier: 3, w: 1, h: 1, price: 2, icon: '💼', iconArt: true,
+      special: 'black_market', goldPerRound: 1, sellGold: 3,
+      stat: '每回合 +1 金币 · 出售 +3',
+      desc: '物资。每个回合开始时获得 1 金币；出售时获得 3 金币。'
+    },
 
     // ---- 四级卡牌 ----
     serpent_spear: {
@@ -191,6 +257,98 @@
       desc: '近战武器。造成 5 点伤害；相邻的近战武器攻击次数 +1。'
     },
 
+    // ---- 四级扩展 ----
+    lone_hero: {
+      name: '一骑当千', tier: 4, w: 1, h: 1, price: 4, icon: '⚔️', iconArt: true,
+      special: 'lone_hero',
+      stat: '仅 1 件武器时伤害 ×3',
+      desc: '辅助装备。若装备区只有 1 件会造成伤害的武器，它的最终伤害 ×3。'
+    },
+    battle_array: {
+      name: '战阵', tier: 4, w: 1, h: 1, price: 4, icon: '🎖️', iconArt: true,
+      special: 'battle_array',
+      stat: '至少 3 件近战时，全体近战 +2',
+      desc: '辅助装备。若装备区至少有 3 件近战武器，所有近战武器伤害 +2（每段攻击）。'
+    },
+    dagger_master: {
+      name: '刺客大师', tier: 4, w: 1, h: 2, price: 5, icon: '🥷', iconArt: true,
+      special: 'dagger_master',
+      stat: '所有匕首攻击 +1 次（最多 +2）',
+      desc: '辅助装备。所有匕首攻击次数 +1；每把匕首最多从刺客大师获得 +2 次攻击。'
+    },
+    arrow_rain: {
+      name: '箭雨', tier: 4, w: 2, h: 2, price: 5, icon: '🌧️', iconArt: true,
+      special: 'arrow_rain',
+      stat: '无需弓射出所有箭，每支 +5',
+      desc: '辅助装备。战斗时不需要弓或连弩也能射出所有箭，每支箭额外造成 5 点伤害。'
+    },
+    double_barrel: {
+      name: '双管猎枪', tier: 4, w: 2, h: 2, price: 5, icon: '🔫', iconArt: true,
+      special: 'firearm', ammo: 8, bulletDmg: 7,
+      stat: '8 发 × 7 伤害',
+      desc: '火器。初始 8 发备弹，每发 7 点伤害；不受任何增伤效果影响。'
+    },
+    flail: {
+      name: '连枷', tier: 4, w: 1, h: 3, price: 5, icon: '⛓️', iconArt: true,
+      dmg: 12, hits: 3, melee: true, adjHammerOrSickleHit: 1,
+      stat: '伤害 12×3 · 邻锤/镰 +1 击',
+      desc: '近战武器。造成 12×3 点伤害；若与锤子或镰刀相邻，攻击次数 +1。'
+    },
+    piercing_arrow: {
+      name: '穿云箭', tier: 4, w: 1, h: 1, price: 4, icon: '➶', iconArt: true,
+      dmg: 25, special: 'arrow', adjBowHit: 1,
+      stat: '伤害 25 · 邻弓 +1 击',
+      desc: '远程弹药。造成 25 点伤害；若与弓相邻，攻击次数 +1。需要弓或相邻连弩发射。'
+    },
+    merchant_guild: {
+      name: '商会', tier: 4, w: 1, h: 2, price: 5, icon: '🏦', iconArt: true,
+      special: 'merchant_guild', goldPerRound: 2,
+      stat: '每回合 +2 金币',
+      desc: '物资。放在组牌栏时，每个回合开始时获得 2 金币。'
+    },
+    gem_cutter: {
+      name: '宝石切割器', tier: 4, w: 1, h: 1, price: 5, icon: '💎', iconArt: true,
+      special: 'gem_cutter',
+      stat: '宝石效果 +25%',
+      desc: '辅助装备。所有宝石提供的数值效果 +25%（取整）；多个切割器不叠加。'
+    },
+    dice_fate: {
+      name: '命运骰', tier: 4, w: 1, h: 1, price: 4, icon: '🎲', iconArt: true,
+      special: 'dice_fate',
+      stat: '所有骰子投两次取较高',
+      desc: '辅助投掷物。所有骰子每次投掷都投两次并取较高点数；多个命运骰不叠加。'
+    },
+    all_out: {
+      name: '全军突击', tier: 4, w: 1, h: 1, price: 5, icon: '🚩', iconArt: true,
+      special: 'all_out',
+      stat: '所有近战攻击次数 +1',
+      desc: '辅助装备。装备区所有近战武器的攻击次数 +1。'
+    },
+    wedge: {
+      name: '锋矢阵', tier: 4, w: 2, h: 1, price: 4, icon: '🔺', iconArt: true,
+      special: 'wedge',
+      stat: '同一横排近战伤害 +2',
+      desc: '辅助装备。与锋矢阵处于同一横排的所有近战武器伤害 +2。'
+    },
+    last_stand: {
+      name: '背水一战', tier: 4, w: 1, h: 1, price: 4, icon: '🔥', iconArt: true,
+      special: 'last_stand',
+      stat: '血量低于对手时全体伤害 +50%',
+      desc: '辅助装备。若你的血量低于对手，本回合所有武器总伤害 +50%。'
+    },
+    shadow_strike: {
+      name: '影袭', tier: 4, w: 1, h: 2, price: 5, icon: '🌑', iconArt: true,
+      dmg: 20, hits: 1, melee: true, element: 'poison', daggerScaling: true, special: 'shadow_strike',
+      stat: '伤害 20 · 每把匕首 +1 次',
+      desc: '近战武器。造成 20 点毒素伤害；装备栏中每有一张匕首类武器，攻击次数 +1。'
+    },
+    gem_resonance: {
+      name: '宝石共鸣', tier: 4, w: 1, h: 1, price: 5, icon: '💠', iconArt: true,
+      special: 'gem_resonance',
+      stat: '每颗已镶宝石，全体武器 +2',
+      desc: '辅助装备。装备区每有一件镶嵌了宝石的武器，所有武器伤害 +2。'
+    },
+
     // ---- 四级火器 ----
     revolver: {
       name: '左轮', tier: 4, w: 2, h: 2, price: 5, icon: '🔫',
@@ -219,12 +377,26 @@
       desc: '火器。初始 5 发备弹，每发 20 点伤害；不受任何增伤效果影响。'
     },
 
+    // ---- 五级扩展 ----
+    dice_god: {
+      name: '赌神', tier: 5, w: 1, h: 2, price: 7, icon: '🎲', iconArt: true,
+      special: 'dice_god',
+      stat: '骰子最大 +2、最小 +1',
+      desc: '辅助投掷物。所有骰子的最大点数 +2、最小点数 +1；多个赌神可叠加。'
+    },
+    arsenal: {
+      name: '军火库', tier: 5, w: 2, h: 2, price: 8, icon: '🏭', iconArt: true,
+      special: 'arsenal',
+      stat: '火器基础备弹 +50%',
+      desc: '火器配件。所有火器的基础备弹 +50%（加算，不与弹鼓乘算）；多个军火库可叠加。'
+    },
+
     // ---- 五级卡牌 ----
     super_dice: {
       name: '超级骰子', tier: 5, w: 1, h: 1, price: 7, icon: '🎲',
       special: 'superdice', noMerge: true, iconArt: true,
-      stat: '骰子最大点数 = 骰子卡数量',
-      desc: '辅助投掷物。所有骰子的最大点数变为装备栏中名称带「骰子」的卡牌数量（最少 1 点）。不可合成。'
+      stat: '骰子最大点数 + 骰子卡数量',
+      desc: '辅助投掷物。所有骰子的最大点数 + 装备栏中名称带「骰子」的卡牌数量。不可合成。'
     },
     banner: {
       name: '战旗', tier: 5, w: 3, h: 1, price: 10, icon: '🚩',
@@ -435,6 +607,63 @@
   };
   Object.keys(TRINKET_DB).forEach(function (id) { TRINKET_DB[id].id = id; });
 
+  // ------------------------- 棋手 -------------------------
+  const HERO_DB = {
+    hunter: {
+      name: '猎人', icon: '🏹', tag: 'arrow',
+      desc: '开局获得弓和 2 支木箭；箭类许愿 +20%。主动：获得 2 支木箭。',
+      start: function () { addCardToInv('bow'); addCardToInv('arrow'); addCardToInv('arrow'); },
+      active: function () { addCardToInv('arrow'); addCardToInv('arrow'); }
+    },
+    blacksmith: {
+      name: '铁匠', icon: '🔨', tag: 'melee',
+      desc: '每次合成额外 +1 金币；近战许愿 +20%。主动：复制一张随机手牌。',
+      start: function () { },
+      active: function (s) {
+        if (!s.inv.length) return false;
+        const t = pick(s.inv);
+        return addCardToInv(t.cardId, t.golden);
+      }
+    },
+    gunsmith: {
+      name: '军火商', icon: '🔫', tag: 'firearm',
+      desc: '开局获得左轮；火器许愿 +20%。主动：获得一个弹匣。',
+      start: function () { addCardToInv('revolver'); },
+      active: function () { addCardToInv('magazine'); }
+    },
+    gambler: {
+      name: '赌徒', icon: '🎲', tag: 'dice',
+      desc: '开局获得 2 个骰子；骰子最小点数 +1。主动：本回合骰子必定最大。',
+      start: function () { addCardToInv('dice'); addCardToInv('dice'); },
+      active: function (s) { s.heroDiceMax = true; }
+    },
+    merchant: {
+      name: '商人', icon: '💰', tag: 'economy',
+      desc: '开局 +4 金币；每回合额外 +1 金币。主动：立即获得 5 金币。',
+      start: function (s) { s.gold += 4; },
+      active: function (s) { s.gold += 5; }
+    },
+    collector: {
+      name: '收藏家', icon: '📚', tag: 'owned',
+      desc: '商店更容易出现你已拥有的卡；主动：获得一张当前等级的随机卡。',
+      start: function () { },
+      active: function (s) { addCardToInv(randomCardOfTier(s.shopLevel)); }
+    }
+  };
+  Object.keys(HERO_DB).forEach(function (id) { HERO_DB[id].id = id; });
+
+  function cardTags(def) {
+    if (!def) return [];
+    const tags = [];
+    if (def.special === 'arrow') tags.push('arrow');
+    if (def.special === 'firearm') tags.push('firearm');
+    if (def.melee) tags.push('melee');
+    if (def.name.indexOf('匕首') >= 0 || def.special === 'sleeve_dagger' || def.special === 'shadow_strike') tags.push('dagger');
+    if (def.name.indexOf('骰子') >= 0 || ['dice', 'luck', 'boomdice', 'superdice', 'loaded_dice', 'dice_fate', 'dice_god'].indexOf(def.special) >= 0) tags.push('dice');
+    if (['grain', 'moneybag', 'merchant_guild', 'black_market'].indexOf(def.special) >= 0) tags.push('economy');
+    return tags;
+  }
+
   function hasTrinket(id) {
     return !!(state && state.trinkets && state.trinkets.indexOf(id) >= 0);
   }
@@ -584,6 +813,8 @@
   const $ = sel => document.querySelector(sel);
   let uidSeq = 1;
   let state = null;
+  // 开始界面选中的棋手，默认猎人
+  let selectedHeroId = 'hunter';
 
   function rnd(n) { return Math.floor(Math.random() * n); }
   function pick(arr) { return arr[rnd(arr.length)]; }
@@ -769,7 +1000,7 @@
       round: 0,
       phase: 'prep',
       hp: MAX_HP,
-      gold: 0,
+      gold: 4,
       streak: 0,
       shopLevel: 1,
       refreshCount: 0,
@@ -805,6 +1036,10 @@
       trinketSpent: [],
       jadePending: 0,
       drumUid: null,
+      heroId: null,
+      wishTag: null,
+      heroActiveUsed: false,
+      heroDiceMax: false,
       auction: null,
       pendingAuction: null,
       pendingAuctionResult: null,
@@ -825,6 +1060,10 @@
     const trinkets = opts.trinkets || [];
     const ammoDepot = trinkets.indexOf('ammo_depot') >= 0;
     const doubleUid = opts.doubleUid != null ? opts.doubleUid : null;
+    const goldNow = opts.gold != null ? opts.gold : 0;
+    const heroId = opts.heroId || null;
+    const heroDiceMax = !!opts.heroDiceMax;
+    const lowHpNow = opts.hp != null && opts.oppHp != null && opts.hp < opts.oppHp;
 
     function isWeapon(def) {
       return !!def && (def.melee || def.special === 'arrow' || (def.dmg > 0 && !def.special));
@@ -852,10 +1091,14 @@
     const gunAura = {};
     const elementAura = {};
     let daggerCount = 0;
+    const hasGemCutter = cards.some(c => CARD_DB[c.cardId].special === 'gem_cutter');
+    const gemMul = hasGemCutter ? 1.25 : 1;
 
     for (const card of cards) {
       const def = CARD_DB[card.cardId];
       if (def.name && def.name.indexOf('匕首') >= 0) daggerCount++;
+      if (def.special === 'sleeve_dagger') daggerCount++;
+      if (def.special === 'shadow_strike') daggerCount++;
       if (card.gemId && isWeaponDef(def)) gemWeaponCount++;
       const eff = gemEffectOf(card);
       if (!eff) continue;
@@ -863,13 +1106,13 @@
         for (const other of cards) {
           const od = CARD_DB[other.cardId];
           if (other.uid === card.uid || !od.melee || !cardsAdjacent(card, other)) continue;
-          adjMeleeBonus[other.uid] = (adjMeleeBonus[other.uid] || 0) + (eff.value || 1);
+          adjMeleeBonus[other.uid] = (adjMeleeBonus[other.uid] || 0) + Math.round((eff.value || 1) * gemMul);
         }
       } else if (eff.type === 'gunAura') {
         for (const other of cards) {
           const od = CARD_DB[other.cardId];
           if (other.uid === card.uid || od.special !== 'firearm' || !cardsAdjacent(card, other)) continue;
-          gunAura[other.uid] = (gunAura[other.uid] || 0) + (eff.value || 5);
+          gunAura[other.uid] = (gunAura[other.uid] || 0) + Math.round((eff.value || 5) * gemMul);
         }
       } else if (eff.type === 'elementAura') {
         for (const other of cards) {
@@ -877,18 +1120,46 @@
           if (other.uid === card.uid || !isWeaponDef(od) || !cardsAdjacent(card, other)) continue;
           if (od.special === 'firearm') continue;
           if (!elementAura[other.uid]) elementAura[other.uid] = { ice: 0, burn: 0, poison: 0, fire: 0 };
-          elementAura[other.uid][eff.element] += (eff.value || 5);
+          elementAura[other.uid][eff.element] += Math.round((eff.value || 5) * gemMul);
         }
       }
     }
 
     // 锤子：全体近战伤害光环；镰刀：相邻近战攻击次数
     let meleeAuraBonus = 0;
+    let meleeCount = 0;
+    let battleArrayBonus = 0;
+    let hasLoneHero = false;
+    let abacusBonus = 0;
+    let hasArrowRain = false;
+    let hasQuiver = false;
+    let quiverBonus = 0;
+    let ammoBoxBonus = 0;
+    const ammoBoxFor = {};
+    let arsenalBonus = 0;
+    let loadedDiceMin = 0;
+    let diceGodMin = 0;
+    let diceGodMax = 0;
+    let hasDiceFate = false;
     const adjMeleeHits = {};
+    const whetstoneHits = {};
+    const daggerMasterHits = {};
+    let daggerMasterCount = 0;
+    let arrowCardsCount = 0;
+    let hasAllOut = false;
+    let hasLastStand = false;
+    let hasGemResonance = false;
+    const wedgeRows = {};
+    for (const card of cards) if (CARD_DB[card.cardId].special === 'arrow') arrowCardsCount++;
     for (const card of cards) {
       const def = CARD_DB[card.cardId];
       const g = card.golden ? 2 : 1;
+      if (def.melee) meleeCount++;
       if (def.meleeAura) meleeAuraBonus += def.meleeAura * g;
+      if (def.special === 'all_out') hasAllOut = true;
+      if (def.special === 'last_stand') hasLastStand = true;
+      if (def.special === 'gem_resonance') hasGemResonance = true;
+      if (def.special === 'wedge') wedgeRows[card.y] = (wedgeRows[card.y] || 0) + 2 * g;
       if (def.adjMeleeHits) {
         const add = def.adjMeleeHits * g;
         for (const other of cards) {
@@ -898,20 +1169,68 @@
           adjMeleeHits[other.uid] = (adjMeleeHits[other.uid] || 0) + add;
         }
       }
+      if (def.special === 'whetstone') {
+        for (const other of cards) {
+          if (other.uid === card.uid) continue;
+          const od = CARD_DB[other.cardId];
+          if (!(od.name.indexOf('匕首') >= 0 || od.special === 'sleeve_dagger' || od.special === 'shadow_strike') || !cardsAdjacent(card, other)) continue;
+          whetstoneHits[other.uid] = Math.min(1, (whetstoneHits[other.uid] || 0) + 1);
+        }
+      }
+      if (def.special === 'dagger_master') daggerMasterCount += g;
+      if (def.special === 'battle_array') battleArrayBonus += 2 * g;
+      if (def.special === 'lone_hero') hasLoneHero = true;
+      if (def.special === 'abacus') abacusBonus = Math.min(8, Math.floor(goldNow / 5));
+      if (def.special === 'arrow_rain') hasArrowRain = true;
+      if (def.special === 'quiver') {
+        hasQuiver = true;
+        // 装备区每 2 支箭，所有箭 +3，单箭袋最多 +12
+        quiverBonus += Math.min(12, Math.floor(arrowCardsCount / 2) * 3) * g;
+      }
+      if (def.special === 'ammo_box') {
+        for (const other of cards) {
+          if (other.uid === card.uid) continue;
+          const od = CARD_DB[other.cardId];
+          if (od.special !== 'firearm' || !cardsAdjacent(card, other)) continue;
+          ammoBoxFor[other.uid] = (ammoBoxFor[other.uid] || 0) + 8 * g;
+        }
+      }
+      if (def.special === 'arsenal') arsenalBonus += 0.5 * g;
+      if (def.special === 'loaded_dice') loadedDiceMin += 2 * g;
+      if (def.special === 'dice_god') { diceGodMin += 1 * g; diceGodMax += 2 * g; }
+      if (def.special === 'dice_fate') hasDiceFate = true;
+    }
+    if (daggerMasterCount > 0) {
+      for (const card of cards) {
+        const def = CARD_DB[card.cardId];
+        if (def.name.indexOf('匕首') >= 0 || def.special === 'sleeve_dagger' || def.special === 'shadow_strike') {
+          daggerMasterHits[card.uid] = Math.min(2, daggerMasterCount);
+        }
+      }
+    }
+
+    // 一骑当千：装备区只有 1 件会造成伤害的武器时，它的最终伤害 ×3
+    let loneHeroTargetUid = null;
+    if (hasLoneHero) {
+      const damageWeapons = cards.filter(c => {
+        const d = CARD_DB[c.cardId];
+        return d.dmg > 0 || d.special === 'arrow' || d.special === 'firearm';
+      });
+      if (damageWeapons.length === 1) loneHeroTargetUid = damageWeapons[0].uid;
     }
 
     function gemAtkFor(card) {
       const eff = gemEffectOf(card);
       if (!eff) return 0;
-      if (eff.type === 'atk') return eff.value || 0;
-      if (eff.type === 'winStack') return (card.gemWin || 0) * (eff.value || 1);
-      if (eff.type === 'loseStack') return (card.gemLoss || 0) * (eff.value || 1);
+      if (eff.type === 'atk') return Math.round((eff.value || 0) * gemMul);
+      if (eff.type === 'winStack') return Math.round((card.gemWin || 0) * (eff.value || 1) * gemMul);
+      if (eff.type === 'loseStack') return Math.round((card.gemLoss || 0) * (eff.value || 1) * gemMul);
       return 0;
     }
     function gemHitsFor(card) {
       const eff = gemEffectOf(card);
       if (!eff) return 0;
-      if (eff.type === 'gemCountHits') return gemWeaponCount * (eff.value || 1);
+      if (eff.type === 'gemCountHits') return Math.round(gemWeaponCount * (eff.value || 1) * gemMul);
       return 0;
     }
     function applyGemFinal(card, dmg, hits) {
@@ -961,7 +1280,11 @@
       if (def.special === 'banner') hasBanner = true;
       if (def.special === 'drum') drumFactor *= (card.golden ? 4 : 2);
     }
-    const diceMax = hasSuperDice ? Math.max(1, diceNameCount) : 6;
+    const diceMin = Math.min(
+      (hasSuperDice ? 6 + diceNameCount : 6) + diceGodMax,
+      1 + (heroId === 'gambler' ? 1 : 0) + loadedDiceMin + diceGodMin
+    );
+    const diceMax = (hasSuperDice ? 6 + diceNameCount : 6) + diceGodMax;
 
     function bladeBonusFor(card) {
       const def = CARD_DB[card.cardId];
@@ -1029,11 +1352,19 @@
         shields += (def.shield || 1) * mult;
         continue;
       }
+      if (def.special === 'empty_fort') {
+        // 空城计：没有其他近战时获得护盾
+        if (meleeCount === 0) shields += 5 * mult;
+        continue;
+      }
       if (def.special === 'bow' || def.special === 'crossbow') continue;
 
       if (def.special === 'firearm') {
-        const ammo = ((def.ammo || 0) * mult + magBonusFor(card)) * drumFactor;
+        // 军火库：备弹按比例增加；弹药箱：额外备弹加算，不受弹鼓倍率影响
+        const ammo = ((def.ammo || 0) * mult * (1 + arsenalBonus) + magBonusFor(card)) * drumFactor +
+          (ammoBoxFor[card.uid] || 0);
         let fdmg = ammo * (def.bulletDmg || 0) + (gunAura[card.uid] || 0);
+        if (loneHeroTargetUid === card.uid) fdmg *= 3;
         if (doubleUid === card.uid) fdmg *= 2;
         dmgByUid[card.uid] = fdmg;
         firearmTotal += fdmg;
@@ -1044,7 +1375,20 @@
         const rolls = 1 + extraRolls;
         let sum = 0;
         for (let i = 0; i < rolls; i++) {
-          sum += (preview ? (1 + diceMax) / 2 : (1 + rnd(diceMax))) * mult + luckBonus;
+          let roll;
+          if (heroDiceMax) {
+            roll = diceMax;
+          } else if (preview) {
+            roll = (diceMin + diceMax) / 2;
+          } else {
+            roll = diceMin + rnd(diceMax - diceMin + 1);
+            // 命运骰：投两次取较高
+            if (hasDiceFate) {
+              const again = diceMin + rnd(diceMax - diceMin + 1);
+              if (again > roll) roll = again;
+            }
+          }
+          sum += roll * mult + luckBonus;
         }
         if (doubleUid === card.uid) sum *= 2;
         dmgByUid[card.uid] = sum;
@@ -1059,23 +1403,29 @@
         arrowCount++;
         const crossbowNear = crossbows.some(x => cardsAdjacent(card, x));
         const goldenCrossbowNear = crossbows.some(x => x.golden && cardsAdjacent(card, x));
-        if (!hasBow && !crossbowNear) {
+        if (!hasBow && !hasArrowRain && !crossbowNear) {
           unfired++;
           continue;
         }
         const atkBonus = gemAtkFor(card) + (adjMeleeBonus[card.uid] || 0);
-        let per = def.dmg * mult + blade + iceBonusFor(card) + atkBonus;
+        let per = def.dmg * mult + blade + iceBonusFor(card) + atkBonus + quiverBonus + abacusBonus;
+        // 宝石共鸣：按已镶嵌宝石数加伤
+        if (hasGemResonance) per += gemWeaponCount * 2 * mult;
+        // 箭雨：每支箭额外 +5
+        if (hasArrowRain) per += 5;
         // 养由基弓：二级视为火矢箭，三级视为寒冰箭
         const convDmg = yyjLevel >= 3 ? 20 : (yyjLevel === 2 ? 15 : 0);
         if (convDmg > per) per = convDmg;
         const arrowElement = yyjLevel >= 3 ? 'ice' : (yyjLevel === 2 ? 'burn' : def.element);
         let hits = 1 + twinHits + gemHitsFor(card);
+        if (def.adjBowHit && adjacentToCard(card, 'bow')) hits += def.adjBowHit;
         const arrowGem = gemEffectOf(card);
         if (arrowGem && arrowGem.type === 'doubleHits') hits *= 2;
         let dmg = per * hits;
         if (hasBow && goldenBow) dmg *= 2;
         if (goldenCrossbowNear) dmg *= 2;
         dmg = applyGemFinal(card, dmg, hits);
+        if (loneHeroTargetUid === card.uid) dmg *= 3;
         if (doubleUid === card.uid) dmg *= 2;
         if (arrowElement) elements[arrowElement] += (convDmg ? per : def.dmg * mult) * hits;
         dmgByUid[card.uid] = dmg;
@@ -1085,10 +1435,24 @@
 
       if (def.dmg > 0) {
         const atkBonus = gemAtkFor(card) + (adjMeleeBonus[card.uid] || 0);
-        const per = def.dmg * mult + (def.melee && hexMelee ? 1 : 0) + blade + atkBonus +
+        let per = def.dmg * mult + (def.melee && hexMelee ? 1 : 0) + blade + atkBonus +
           (def.melee ? meleeAuraBonus : 0);
-        let hits = (def.hits || 1) + twinHits + gemHitsFor(card) + (adjMeleeHits[card.uid] || 0);
+        // 战阵：至少 3 件近战时全体近战 +2；算盘：按金币加伤；锋矢阵：同排 +2；宝石共鸣：按宝石数加伤
+        if (def.melee && meleeCount >= 3) per += battleArrayBonus;
+        per += abacusBonus;
+        per += (wedgeRows[card.y] || 0);
+        if (hasGemResonance) per += gemWeaponCount * 2 * mult;
+        let hits = (def.hits || 1) + twinHits + gemHitsFor(card) + (adjMeleeHits[card.uid] || 0) +
+          (whetstoneHits[card.uid] || 0) + (daggerMasterHits[card.uid] || 0);
+        if (hasAllOut) hits += 1;
+        // 袖剑：每有 1 把其他匕首攻击次数 +1（最多 +3）
+        if (def.special === 'sleeve_dagger') hits += Math.min(3, Math.max(0, daggerCount - 1));
         if (def.daggerScaling) hits += daggerCount;
+        if (def.adjHammerHit && adjacentToCard(card, 'hammer')) hits += def.adjHammerHit;
+        if (def.adjHammerOrSickleHit &&
+            (adjacentToCard(card, 'hammer') || adjacentToCard(card, 'sickle'))) {
+          hits += def.adjHammerOrSickleHit;
+        }
         if (def.adjacentExtraHits && adjacentToCard(card, def.adjacentExtraHits.cardId)) {
           hits += def.adjacentExtraHits.hits || 1;
         }
@@ -1100,6 +1464,7 @@
         }
         let dmg = per * hits + flat;
         dmg = applyGemFinal(card, dmg, hits);
+        if (loneHeroTargetUid === card.uid) dmg *= 3;
         if (doubleUid === card.uid) dmg *= 2;
         if (def.element) elements[def.element] += def.dmg * mult * hits;
         dmgByUid[card.uid] = dmg;
@@ -1130,6 +1495,15 @@
       arrowTotal *= 2;
       firearmTotal *= 2;
       for (const part of parts) part.dmg *= 2;
+    }
+
+    // 背水一战：血量低于对手时全体总伤害 +50%
+    if (hasLastStand && lowHpNow) {
+      meleeTotal *= 1.5;
+      diceTotal *= 1.5;
+      arrowTotal *= 1.5;
+      firearmTotal *= 1.5;
+      for (const part of parts) part.dmg = Math.round(part.dmg * 1.5);
     }
 
     return {
@@ -1318,6 +1692,20 @@
     return { kind: 'trinket', trinketId: pick(pool), locked: false };
   }
 
+  function maxTierForLevel(level) {
+    const odds = SHOP_ODDS[level] || SHOP_ODDS[1];
+    let t = 1;
+    for (let i = 0; i < odds.length; i++) if (odds[i] > 0) t = i + 1;
+    return t;
+  }
+
+  function ownCardIds(s) {
+    const owned = new Set();
+    for (const c of s.board || []) owned.add(c.cardId);
+    for (const c of s.inv || []) owned.add(c.cardId);
+    return owned;
+  }
+
   function makeOffer() {
     // 宝石和组牌栏作为普通商品出现，买走后就消失，刷新才会再出现
     if (Math.random() < 0.12) return makeGemOffer();
@@ -1329,14 +1717,35 @@
     if (state.hexArrowBias && Math.random() < 0.38) {
       cardId = 'arrow';
     } else {
-      let tier = rollShopTier(state.shopLevel);
-      let pool = cardPoolOfTier(tier);
-      while (!pool.length && tier > 1) {
-        tier--;
-        pool = cardPoolOfTier(tier);
+      const maxTier = maxTierForLevel(state.shopLevel);
+      // 收藏家：20% 概率出现已拥有的卡
+      if (state.heroId === 'collector' && Math.random() < 0.2) {
+        const owned = ownCardIds(state);
+        const ownedPool = Object.keys(CARD_DB).filter(id => {
+          const d = CARD_DB[id];
+          return owned.has(id) && d.tier <= maxTier && !d.isGem && !d.noShop && !d.placeholder;
+        });
+        if (ownedPool.length) cardId = pick(ownedPool);
       }
-      if (!pool.length) pool = cardPoolOfTier(1);
-      cardId = pick(pool);
+      // 流派许愿：20% 概率出现许愿流派的卡
+      if (!cardId && state.wishTag && Math.random() < 0.2) {
+        const wishPool = Object.keys(CARD_DB).filter(id => {
+          const d = CARD_DB[id];
+          return d.tier <= maxTier && !d.isGem && !d.noShop && !d.placeholder &&
+            cardTags(d).indexOf(state.wishTag) >= 0;
+        });
+        if (wishPool.length) cardId = pick(wishPool);
+      }
+      if (!cardId) {
+        let tier = rollShopTier(state.shopLevel);
+        let pool = cardPoolOfTier(tier);
+        while (!pool.length && tier > 1) {
+          tier--;
+          pool = cardPoolOfTier(tier);
+        }
+        if (!pool.length) pool = cardPoolOfTier(1);
+        cardId = pick(pool);
+      }
     }
     return { kind: 'card', cardId: cardId, locked: false };
   }
@@ -1542,6 +1951,8 @@
     state.refreshCount = 0;
     state.roundSpend = 0;
     state.selectedUid = null;
+    // 赌徒主动只在本回合生效，进入新回合后失效
+    state.heroDiceMax = false;
 
     // 商店升级费用每回合 -1，降到 0 时自动升级
     let autoLevels = 0;
@@ -1550,9 +1961,14 @@
       autoLevels += 1;
     }
 
-    const income = Math.min(2 + state.round, 10);
+    const income = Math.min(3 + state.round, 10);
     state.gold += income;
     let extraCoins = 0;
+    // 棋手：商人每回合额外 +1 金币
+    if (state.heroId === 'merchant') {
+      extraCoins += 1;
+      state.gold += 1;
+    }
     if (state.pendingGold > 0) {
       extraCoins += state.pendingGold;
       state.pendingGold = 0;
@@ -1560,6 +1976,9 @@
     for (const card of state.board) {
       const def = CARD_DB[card.cardId];
       if (def.special === 'moneybag') extraCoins += card.golden ? 2 : 1;
+      // 商会 / 黑市藏品：每回合额外金币
+      if (def.special === 'merchant_guild') extraCoins += (def.goldPerRound || 2) * (card.golden ? 2 : 1);
+      if (def.special === 'black_market') extraCoins += (def.goldPerRound || 1) * (card.golden ? 2 : 1);
       const eff = gemEffectOf(card);
       if (eff && eff.type === 'goldPerRound') extraCoins += (eff.value || 1);
     }
@@ -1675,6 +2094,7 @@
     els.endTurnBtn = $('#endTurnBtn');
     els.recallAllBtn = $('#recallAllBtn');
     els.roundTimer = $('#roundTimer');
+    els.heroActiveBtn = $('#heroActiveBtn');
     els.homeBtn = $('#homeBtn');
     els.selectInfo = $('#selectInfo');
     els.cardActionBar = $('#cardActionBar');
@@ -1842,12 +2262,25 @@
     els.gameScreen.classList.add('mode-ai');
     const pScore = computeBoardScore(state.board, state.unlocked, {
       hexMelee: state.hexMelee, preview: true, trinkets: state.trinkets,
-      doubleDmg: state.hexDoubleDmg
+      doubleDmg: state.hexDoubleDmg,
+      gold: state.gold, heroId: state.heroId, heroDiceMax: state.heroDiceMax,
+      hp: state.hp, oppHp: state.mode === 'online' ? (state.oppHp || MAX_HP) : state.ai.hp
     });
 
     els.roundNum.textContent = state.round;
     els.playerHp.textContent = state.hp;
     els.goldNum.textContent = state.gold;
+    if (els.heroActiveBtn) {
+      const hero = state.heroId ? HERO_DB[state.heroId] : null;
+      if (hero) {
+        els.heroActiveBtn.classList.remove('hidden');
+        els.heroActiveBtn.textContent = hero.icon;
+        els.heroActiveBtn.title = '棋手主动 · ' + hero.name + (state.heroActiveUsed ? '（已使用）' : '');
+        els.heroActiveBtn.disabled = !!state.heroActiveUsed;
+      } else {
+        els.heroActiveBtn.classList.add('hidden');
+      }
+    }
     const oppHp = state.mode === 'online' ? (state.oppHp || 0) : state.ai.hp;
     els.aiHpText.textContent = oppHp + ' / ' + MAX_HP;
     els.aiHpBar.style.width = Math.max(0, (oppHp / MAX_HP) * 100) + '%';
@@ -1956,7 +2389,7 @@
   function renderShop() {
     els.shopLv.textContent = state.shopLevel;
     if (els.shopTitle) els.shopTitle.textContent = state.trinketShop ? '饰品商店' : '商店';
-    const refreshCost = state.refreshCount + REFRESH_BASE;
+    const refreshCost = state.refreshCount;
     els.refreshCost.textContent = refreshCost;
     els.refreshBtn.disabled = !canPay(refreshCost);
 
@@ -2390,7 +2823,11 @@
     const ii = state.inv.indexOf(sel);
     if (ii >= 0) state.inv.splice(ii, 1);
 
-    const gold = (def.sellGold != null ? def.sellGold : 1) * (def.sellGold != null ? mult : 1);
+    // 前 3 回合出售普通卡全额返还，之后按 1 金币回收
+    let gold;
+    if (def.sellGold != null) gold = def.sellGold * mult;
+    else if (state.round <= 3 && def.price != null) gold = Math.max(1, def.price) * mult;
+    else gold = 1;
     state.gold += gold;
     let note = '';
     if (def.sellPendingGold) {
@@ -2672,12 +3109,13 @@
 
   function refreshShop() {
     if (!state || state.phase !== 'prep') return;
-    const cost = state.refreshCount + REFRESH_BASE;
+    // 每回合第一次刷新免费
+    const cost = state.refreshCount;
     if (!canPay(cost)) { toast('金币不足，无法刷新'); return; }
-    pay(cost);
+    if (cost > 0) pay(cost);
     state.refreshCount++;
     rollShop();
-    toast('刷新商店 · 花费 ' + cost + ' 金币');
+    toast(cost > 0 ? '刷新商店 · 花费 ' + cost + ' 金币' : '刷新商店 · 首次免费');
     checkTasks();
   }
 
@@ -2940,7 +3378,9 @@
       hexMelee: state.hexMelee,
       trinkets: state.trinkets,
       doubleUid: state.drumUid,
-      doubleDmg: state.hexDoubleDmg
+      doubleDmg: state.hexDoubleDmg,
+      gold: state.gold, heroId: state.heroId, heroDiceMax: state.heroDiceMax,
+      hp: state.hp, oppHp: state.ai.hp
     });
     const aiFx = applyOpponentEffectsAI();
     const a = computeBoardScore(aiFx.cards, state.ai.unlocked, {});
@@ -2970,6 +3410,15 @@
       if (state.hexWinGold) {
         bonusGold = Math.min(8, Math.pow(2, state.streak - 1));
         state.gold += bonusGold;
+      }
+      // 赏金猎人：胜利时按卡牌获得金币
+      for (const bc of state.board) {
+        const bd = CARD_DB[bc.cardId];
+        if (bd && bd.winGold) {
+          const g2 = bd.winGold * (bc.golden ? 2 : 1);
+          state.gold += g2;
+          bonusGold += g2;
+        }
       }
       result = { type: 'win', dmg: dmg, base: baseDmg, blocked: blocked, bonusGold: bonusGold, negated: false, bladeExtra: bladeExtra };
     } else if (p.score < a.score && !protectedThisFight) {
@@ -3160,13 +3609,14 @@
       '<h2>规则说明 · DEMO</h2>' +
       '<div class="modal-sub">1V1 回合制组牌对决 · 当前为本地 AI 训练模式</div>' +
       '<h3>基础目标</h3>' +
-      '<p>双方各 80 点血量。每回合准备阶段有 60 秒倒计时，时间结束后自动结算战斗，得分高的一方获胜，败方按回合扣血：</p>' +
+      '<p>双方各 60 点血量。每回合准备阶段有 60 秒倒计时，时间结束后自动结算战斗，得分高的一方获胜，败方按回合扣血：</p>' +
       '<p class="rule-line">第 1~3 回合：<b>5 点</b>　第 4~5 回合：<b>10 点</b>　第 6~9 回合：<b>15 点</b>　第 10 回合起：<b>20 点</b></p>' +
       '<p>血量归零即失败；任意一方血量归零时对局结束。</p>' +
       '<h3>战斗得分</h3>' +
       '<p>每张武器牌按「伤害 × 攻击次数」计入总分；骰子在准备阶段只显示预估伤害，进入战斗结算时才逐颗单独投掷 1~6；弓发射场上所有箭，连弩只发射相邻的箭；「刀」使相邻近战武器伤害 +1，「羽扇」使相邻武器伤害 +2（箭也吃加成）；「锤子」使全体近战武器伤害 +1，「镰刀」使相邻近战武器攻击次数 +1；「双股剑」使相邻武器攻击次数 +1；幸运骰子让所有骰子点数 +1，爆裂骰子让所有骰子多投一次；火器按「备弹 × 每发伤害」计分，弹匣为相邻火器补充备弹，但火器和子弹都不吃任何增伤；圆盾在受到伤害时抵消 1 点，方盾抵消 2 点。金色卡牌自身效果翻倍。</p>' +
+      '<p>流派组件：匕首流可用袖剑、磨刀石、刺客大师、淬毒匕首叠加攻击次数；箭流可用箭袋（每 2 支箭全体箭 +3）、箭雨（无需弓即可发射，每支 +5）、穿云箭（邻弓 +1 次）；火器流可用弹药箱（相邻火器 +8 备弹）、军火库（基础备弹 +50%）；骰子流可用灌铅骰子（最小点 +2）、赌神（最大 +2 / 最小 +1）、命运骰（投两次取高）；近战流可用长戟、连枷（邻锤 / 镰 +1 击）、战阵（3 件近战全体 +2）、一骑当千（仅 1 件伤害武器时 ×3）；算盘按金币提供全体加伤，商会每回合提供金币。</p>' +
       '<h3>组牌与库存</h3>' +
-      '<p>初始 3×3 组牌栏，可在商店购买组牌栏无限扩建；每次扩建增加的是单个 1×1 格子（+2 格则增加两个小格），棋盘变长后可上下滑动查看，格子尺寸不会缩小。购买的卡牌先进入库存（上限 10 张），可直接拖到组牌栏，也可以点选卡牌后再点格子；点击卡牌覆盖范围内的任意格子即可放下。非正方形卡牌支持旋转 90° 摆放。任意卡牌出售都只获得 1 金币。两张相同卡牌可合成金色卡，占格不变、效果翻倍。</p>' +
+      '<p>初始 3×3 组牌栏，可在商店购买组牌栏无限扩建；每次扩建增加的是单个 1×1 格子（+2 格则增加两个小格），棋盘变长后可上下滑动查看，格子尺寸不会缩小。购买的卡牌先进入库存（上限 10 张），可直接拖到组牌栏，也可以点选卡牌后再点格子；点击卡牌覆盖范围内的任意格子即可放下。非正方形卡牌支持旋转 90° 摆放。前 3 回合出售普通卡全额返还售价，第 4 回合起每张回收 1 金币；带有特殊出售效果的棋子仍按自身效果结算。两张相同卡牌可合成金色卡，占格不变、效果翻倍。</p>' +
       '<p class="rule-line">卡牌上的「占格」表示占用空间，「伤害」表示战斗得分。</p>' +
       '<h3>操作</h3>' +
       '<p>拖动手牌或场上的卡牌到空格放置；在装备区内拖动可移动位置，拖到其他装备上会交换位置；拖到同名卡牌上会弹出合成确认；把场上卡牌拖回手牌即可收回。双击手牌卡牌可快速放到第一个空位。选中卡牌后，底部操作条会显示详情 / 旋转 / 合成 / 收回 / 出售；「收回全部」会把装备区所有卡牌收回手牌（需手牌有足够空位）。右上角 🏠 可返回主菜单。</p>' +
@@ -3174,14 +3624,16 @@
       '<p>所有武器都有 1 格宝石槽。宝石会随机出现在商店里，和武器一样买走后就消失，必须刷新商店才会再次出现；宝石不能出售、不能合成、镶嵌后不能摘除，武器出售时宝石随之消失且不计价值。宝石按等级提供效果，元素宝石会给相邻武器附加 5 点对应元素伤害（自身不获得）。</p>' +
       '<p>元素词条：寒冰（寒冰箭）、燃烧（火矢箭）、毒素（淬毒匕首）。元素伤害独立计入总分，目前不做额外控制效果。淬毒匕首每有一张名称带「匕首」的武器就 +1 次攻击。</p>' +
       '<p>养由基弓（1×3）射出装备栏中所有的箭；本局每有 10 支箭被它射出就升级一次：二级所有箭视为火矢箭（燃烧，每箭至少 15 伤害），三级所有箭视为寒冰箭（寒冰，每箭至少 20 伤害，相邻箭 +10）。</p>' +
-      '<p>五级卡：超级骰子让骰子的最大点数等于名称带「骰子」的卡牌数量；战旗让本回合总伤害翻倍后消失；弹鼓让所有火器备弹翻倍；手雷造成 100 点伤害；闪光弹眩晕对手一件武器；冰霜法杖每回合冰冻对手一件武器；狙击瞄准镜查看对手上一回合布阵。战旗 / 闪光弹 / 瞄准镜为消耗品，结算后消失。</p>' +
+      '<p>五级卡：超级骰子让骰子的最大点数 + 名称带「骰子」的卡牌数量；战旗让本回合总伤害翻倍后消失；弹鼓让所有火器备弹翻倍；手雷造成 100 点伤害；闪光弹眩晕对手一件武器；冰霜法杖每回合冰冻对手一件武器；狙击瞄准镜查看对手上一回合布阵。战旗 / 闪光弹 / 瞄准镜为消耗品，结算后消失。</p>' +
       '<p>棋类：兵棋 → 马棋 → 炮棋 → 车棋 → 帅棋。两张同名棋合成时获得下一枚棋子；马棋出售 +3 金币，炮棋出售恢复 10 血，车棋出售三选一海克斯，帅棋出售直接获胜。</p>' +
       '<h3>经济</h3>' +
-      '<p>每个回合开始自动获得金币：第 1 回合 3 金币，之后每回合 +1，最多 10 金币。金币只能用于商店。</p>' +
+      '<p>每个回合开始自动获得金币：第 1 回合 4 金币，之后每回合 +1，最多 10 金币。金币只能用于商店。</p>' +
+      '<h3>棋手与许愿</h3>' +
+      '<p>开局可选择一位棋手：猎人（开局弓 + 2 木箭）、铁匠（合成额外 +1 金币）、军火商（开局左轮）、赌徒（开局 2 骰子，骰子最小点数 +1）、商人（开局 +4 金币，每回合额外 +1 金币）、收藏家（商店更容易出现已拥有的卡）。每位棋手对应一个流派，商店有 20% 概率出现该流派的卡牌。棋手主动技能每局一次，点击顶部计时器旁的棋手图标发动。</p>' +
       '<h3>商店</h3>' +
       '<p>商店等级 1~5，升级花费：1→2 为 5，2→3 为 7，3→4 为 8，4→5 为 10。每次刷新按商店等级的概率抽取各阶卡牌，高阶牌概率更低：</p>' +
       '<p class="rule-line">1级 1阶100%；2级 1阶75% / 2阶25%；3级 55% / 30% / 15%；4级 40% / 32% / 22% / 6%；5级 30% / 30% / 25% / 10% / 5%。</p>' +
-      '<p>每回合首次刷新 1 金币，本回合第 N 次刷新花费 N 金币。点击商品左上角的 🔒 可以锁定，锁定后本回合刷新与下回合都不会被刷掉。商店初始 4 个栏位，2 级增加到 5 个，4 级增加到 6 个；升级商店不会自动刷新商品。商店升到 5 级时会触发一次特殊刷新，变成饰品商店；饰品不能被锁定，在饰品商店按「刷新」会消耗金币并直接回到普通商店，进入下一回合也会恢复普通商店。</p>' +
+      '<p>每回合首次刷新免费，之后第 2 次刷新 1 金币、第 3 次 2 金币，依此类推。点击商品左上角的 🔒 可以锁定，锁定后本回合刷新与下回合都不会被刷掉。商店初始 4 个栏位，2 级增加到 5 个，4 级增加到 6 个；升级商店不会自动刷新商品。商店升到 5 级时会触发一次特殊刷新，变成饰品商店；饰品不能被锁定，在饰品商店按「刷新」会消耗金币并直接回到普通商店，进入下一回合也会恢复普通商店。</p>' +
       '<p>商店升级费用每回合降低 1 金币，降到 0 时会自动升级。第 5、10 回合开始时会举办拍卖会：展示 6 张 3 阶以上的随机卡牌，双方各自选择一张并暗中出价，出价更高者支付金币并获得所选卡牌；同价流拍。</p>' +
       '<h3>饰品</h3>' +
       '<p>饰品栏最多装备 3 个饰品，可在升到 5 级时出现的一次性饰品商店购买。饰品不能锁定，按刷新或进入下一回合后该商店恢复为普通商店。一次性饰品使用后消失，同一饰品本期只能获得一次。当前饰品：弹药库（弹匣备弹加成翻倍）、医疗箱（每回合恢复 3 血）、丹书铁卷（免疫一次致命伤害并获得 5 金币）、玉佩（购买时消耗当前全部金币，下回合获得双倍返还）、战鼓（每回合随机一件装备伤害翻倍）、玉玺（每回合 +2 金币）、利刃（胜利时装备区每有一件 4 阶及以上装备，额外造成 2 点伤害）。</p>' +
@@ -3517,9 +3969,40 @@
   }
 
   // ------------------------- 启动与事件 -------------------------
+  function renderHeroPick() {
+    const wrap = $('#heroPick');
+    if (!wrap) return;
+    wrap.innerHTML = Object.keys(HERO_DB).map(function (id) {
+      const h = HERO_DB[id];
+      return '<button class="hero-chip' + (id === selectedHeroId ? ' sel' : '') +
+        '" data-hero="' + id + '" title="' + escapeAttr(h.name + '：' + h.desc) + '">' +
+        h.icon + '<b>' + h.name + '</b></button>';
+    }).join('');
+  }
+
+  // 棋手主动技能：每局一次，准备阶段可用
+  function useHeroActive() {
+    if (!state || state.phase !== 'prep') return;
+    if (!state.heroId || state.heroActiveUsed) return;
+    const hero = HERO_DB[state.heroId];
+    if (!hero || typeof hero.active !== 'function') return;
+    const ok = hero.active(state);
+    if (ok === false) { toast('主动技能无法发动'); return; }
+    state.heroActiveUsed = true;
+    toast('棋手主动 · ' + hero.name + '：已发动');
+    render();
+  }
+
   function startGame(mode) {
     state = newState();
     state.mode = mode || 'ai';
+    // 应用开局棋手：设置流派许愿与开局卡牌
+    const hero = HERO_DB[selectedHeroId];
+    if (hero) {
+      state.heroId = selectedHeroId;
+      state.wishTag = hero.tag === 'owned' ? null : hero.tag;
+      if (typeof hero.start === 'function') hero.start(state);
+    }
     els.startScreen.classList.add('hidden');
     els.gameScreen.classList.remove('hidden');
     els.content && (els.content.scrollTop = 0);
@@ -3718,7 +4201,9 @@
       hexMelee: state.hexMelee,
       trinkets: state.trinkets,
       doubleUid: state.drumUid,
-      doubleDmg: state.hexDoubleDmg
+      doubleDmg: state.hexDoubleDmg,
+      gold: state.gold, heroId: state.heroId, heroDiceMax: state.heroDiceMax,
+      hp: state.hp, oppHp: state.oppHp || MAX_HP
     });
     const hasScope = state.board.some(c => CARD_DB[c.cardId].special === 'scope');
     const stun = state.board.filter(c => CARD_DB[c.cardId].special === 'flashbang').length;
@@ -3792,7 +4277,11 @@
       state.gold += 5;
       removeTrinket('iron_scroll');
     }
-    const pv = computeBoardScore(state.board, state.unlocked, { hexMelee: state.hexMelee, preview: true, doubleDmg: state.hexDoubleDmg });
+    const pv = computeBoardScore(state.board, state.unlocked, {
+      hexMelee: state.hexMelee, preview: true, doubleDmg: state.hexDoubleDmg,
+      gold: state.gold, heroId: state.heroId, heroDiceMax: state.heroDiceMax,
+      hp: state.hp, oppHp: state.oppHp || MAX_HP
+    });
     advanceYangyouji(pv.arrowCount);
     render();
     const won = msg.outcome === 'win';
@@ -3929,6 +4418,16 @@
 
     $('#startBtn').addEventListener('click', function () { startGame('ai'); });
     $('#onlineBtn').addEventListener('click', showOnlineLobby);
+    const heroPickEl = $('#heroPick');
+    if (heroPickEl) {
+      heroPickEl.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-hero]');
+        if (!btn) return;
+        selectedHeroId = btn.getAttribute('data-hero');
+        renderHeroPick();
+      });
+    }
+    if (els.heroActiveBtn) els.heroActiveBtn.addEventListener('click', useHeroActive);
     $('#startRulesBtn').addEventListener('click', showRules);
     $('#rulesBtn').addEventListener('click', showRules);
     $('#startGalleryBtn').addEventListener('click', function () { showGallery('all'); });
@@ -4062,6 +4561,7 @@
     cacheEls();
     els.content = $('#content');
     bindEvents();
+    renderHeroPick();
     fitStage();
     window.addEventListener('resize', fitStage);
     window.addEventListener('orientationchange', fitStage);

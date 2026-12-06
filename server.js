@@ -1,4 +1,4 @@
-const http = require('http');
+﻿const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
@@ -66,7 +66,7 @@ function roomCode() {
 
 function newPlayer(ws) {
   return {
-    ws, score: 0, shields: 0, safe: false, negate: false, submitted: false, hp: 80,
+    ws, score: 0, shields: 0, safe: false, negate: false, submitted: false, hp: 60,
     stun: 0, freeze: 0, parts: [], board: [], prevBoard: [],
     bonus: 0, lethalShield: false, certUsed: false
   };
@@ -150,7 +150,13 @@ const AUCTION_CARD_IDS = [
   'shadow_dagger', 'catapult', 'hammer', 'serpent_spear', 'twin_swords', 'halberd',
   'ice_arrow', 'yangyouji', 'poison_dagger', 'explosive_dice', 'revolver', 'magazine',
   'gatling', 'sniper', 'super_dice', 'banner', 'drum', 'grenade', 'flashbang',
-  'frost_staff', 'scope', 'moneybag'
+  'frost_staff', 'scope', 'moneybag', 'sickle',
+  'sleeve_dagger', 'whetstone', 'quiver', 'ammo_box', 'long_halberd', 'loaded_dice',
+  'bounty_hunter', 'abacus', 'hand_cannon', 'empty_fort', 'black_market',
+  'lone_hero', 'battle_array', 'dagger_master', 'arrow_rain', 'double_barrel',
+  'flail', 'piercing_arrow', 'merchant_guild', 'gem_cutter', 'dice_fate',
+  'all_out', 'wedge', 'last_stand', 'shadow_strike', 'gem_resonance',
+  'dice_god', 'arsenal'
 ];
 
 function auctionPool() {
@@ -338,7 +344,7 @@ function handleMessage(ws, msg) {
         code,
         you: i,
         round: 1,
-        hp: 80,
+        hp: 60,
         opponentName: '玩家' + (i === 0 ? 2 : 1)
       });
     });
@@ -353,7 +359,7 @@ function handleMessage(ws, msg) {
 
   if (msg.type === 'syncHp') {
     const hp = Number(msg.hp);
-    if (Number.isFinite(hp)) player.hp = Math.max(1, Math.min(80, Math.round(hp)));
+    if (Number.isFinite(hp)) player.hp = Math.max(1, Math.min(60, Math.round(hp)));
     return;
   }
 

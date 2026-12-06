@@ -2000,3 +2000,36 @@ body{display:block;background:#04050a;}
 
 
 
+
+/* ============================================================
+   v1.9 棋手选择 / 主动技能
+   ============================================================ */
+.hero-label{
+  grid-column:1;grid-row:5;justify-self:center;
+  font-size:9px;color:var(--muted);letter-spacing:.24em;margin-top:10px;
+}
+.hero-pick{
+  grid-column:1;grid-row:6;display:flex;gap:6px;justify-content:center;
+  flex-wrap:wrap;margin-top:5px;max-width:340px;
+}
+.hero-chip{
+  width:46px;height:46px;border-radius:10px;
+  background:#141827;border:1px solid var(--line);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:1px;font-size:15px;line-height:1;color:#c8cddb;
+  transition:transform .12s ease,border-color .16s ease,background .16s ease;
+}
+.hero-chip:active{transform:scale(.94);}
+.hero-chip b{font-size:8px;font-weight:600;letter-spacing:.02em;}
+.hero-chip.sel{
+  border-color:rgba(242,200,121,.75);background:rgba(242,200,121,.12);
+  color:var(--gold);box-shadow:0 0 12px rgba(242,200,121,.22);
+}
+.hero-active-btn{
+  font-size:12px;padding:3px 9px;border-radius:6px;
+  color:#ffe0a3;background:rgba(242,200,121,.12);
+  border:1px solid rgba(242,200,121,.4);
+  box-shadow:0 0 10px rgba(242,200,121,.18);
+}
+.hero-active-btn:active{transform:scale(.95);}
+.hero-active-btn[disabled]{opacity:.35;pointer-events:none;}

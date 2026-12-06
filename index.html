@@ -30,6 +30,9 @@
       <div class="fcard f3"><img src="assets/cards/catapult.jpg" alt="" onerror="this.style.display='none'"><i>投石车</i><b>伤害 50</b></div>
     </div>
 
+    <div class="hero-label">选择棋手</div>
+    <div class="hero-pick" id="heroPick"></div>
+
     <div class="mode-row">
       <button id="startBtn" class="btn btn-primary btn-xl">打人机</button>
       <button id="onlineBtn" class="btn btn-online btn-xl">联机对战</button>
@@ -38,7 +41,7 @@
       <button id="startRulesBtn" class="btn btn-ghost">规则说明</button>
       <button id="startGalleryBtn" class="btn btn-ghost">卡牌图鉴</button>
     </div>
-    <div class="start-foot">DEMO v1.8.0 · 横屏酒馆 UI</div>
+    <div class="start-foot">DEMO v1.9.0 · 横屏酒馆 UI</div>
   </div>
 </section>
 
@@ -48,9 +51,10 @@
   <header class="hud">
     <div class="hud-left">
       <div class="round-badge">回合 <b id="roundNum">1</b></div>
-      <div class="hp-pill" title="你的血量">❤️ <span id="playerHp">80</span></div>
+      <div class="hp-pill" title="你的血量">❤️ <span id="playerHp">60</span></div>
       <div class="gold-pill" title="金币">🪙 <span id="goldNum">3</span></div>
       <div class="timer-pill" id="roundTimer" title="本回合准备时间">⏱ 1:00</div>
+      <button class="hero-active-btn hidden" id="heroActiveBtn" title="棋手主动技能">✨</button>
     </div>
     <div class="hud-right">
       <button class="icon-btn" id="homeBtn" title="返回主菜单">🏠</button>
