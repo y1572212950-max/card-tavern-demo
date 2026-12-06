@@ -67,7 +67,8 @@ function roomCode() {
 function newPlayer(ws) {
   return {
     ws, score: 0, shields: 0, safe: false, negate: false, submitted: false, hp: 100,
-    stun: 0, freeze: 0, parts: [], board: [], prevBoard: []
+    stun: 0, freeze: 0, parts: [], board: [], prevBoard: [],
+    bonus: 0, lethalShield: false, certUsed: false
   };
 }
 
@@ -149,7 +150,8 @@ function resolveRoom(room) {
   const disabled2 = pickDisabled(p1, p2);
   const score1 = Math.max(0, p1.score - disabled1.reduce((s, x) => s + x.dmg, 0));
   const score2 = Math.max(0, p2.score - disabled2.reduce((s, x) => s + x.dmg, 0));
-  const base = room.round <= 3 ? 5 : (room.round <= 6 ? 10 : 15);
+  // 伤害节奏：1~3 回合 5；4~5 回合 10；6~9 回合 15；10 回合起 20
+  const base = room.round <= 3 ? 5 : (room.round <= 5 ? 10 : (room.round <= 9 ? 15 : 20));
   let outcome = score1 > score2 ? 'p1' : (score2 > score1 ? 'p2' : 'tie');
   let damage1 = 0;
   let damage2 = 0;
@@ -157,24 +159,39 @@ function resolveRoom(room) {
   let safe2 = false;
   let negated1 = false;
   let negated2 = false;
+  let cert1 = false;
+  let cert2 = false;
+
+  // 结算失败方受到的伤害（含利刃追加、护盾抵消、护身符、丹书铁卷）
+  function takeDamage(target, bonus, negate, lethalShield) {
+    let dmg = Math.max(0, base - target.shields) + Math.max(0, bonus || 0);
+    let negated = false;
+    if (dmg > 0 && negate) { dmg = 0; negated = true; }
+    let cert = false;
+    if (dmg > 0 && dmg >= target.hp && lethalShield && target.lethalShield && !target.certUsed) {
+      dmg = 0;
+      cert = true;
+      target.certUsed = true;
+    }
+    target.hp = Math.max(0, target.hp - dmg);
+    return { dmg: dmg, negated: negated, cert: cert };
+  }
 
   if (outcome === 'p1') {
     if (p2.safe) {
       outcome = 'tie';
       safe2 = true;
     } else {
-      damage2 = Math.max(0, base - p2.shields);
-      if (damage2 > 0 && p2.negate) { damage2 = 0; negated2 = true; }
-      p2.hp = Math.max(0, p2.hp - damage2);
+      const r = takeDamage(p2, p1.bonus, p2.negate, p2.lethalShield);
+      damage2 = r.dmg; negated2 = r.negated; cert2 = r.cert;
     }
   } else if (outcome === 'p2') {
     if (p1.safe) {
       outcome = 'tie';
       safe1 = true;
     } else {
-      damage1 = Math.max(0, base - p1.shields);
-      if (damage1 > 0 && p1.negate) { damage1 = 0; negated1 = true; }
-      p1.hp = Math.max(0, p1.hp - damage1);
+      const r = takeDamage(p1, p2.bonus, p1.negate, p1.lethalShield);
+      damage1 = r.dmg; negated1 = r.negated; cert1 = r.cert;
     }
   }
 
@@ -205,6 +222,7 @@ function resolveRoom(room) {
       oppHp: opp.hp,
       safeUsed: i === 0 ? safe1 : safe2,
       negatedByYou: i === 0 ? negated1 : negated2,
+      certSaved: i === 0 ? cert1 : cert2,
       gameOver,
       winner: gameOver ? (winner === 'draw' ? 'draw' : (winner === 'p1') === (i === 0) ? 'you' : 'opponent') : null
     };
@@ -220,6 +238,8 @@ function resolveRoom(room) {
     p.safe = false;
     p.negate = false;
     p.submitted = false;
+    p.bonus = 0;
+    p.lethalShield = false;
     p.stun = 0;
     p.freeze = 0;
     p.parts = [];
@@ -303,6 +323,8 @@ function handleMessage(ws, msg) {
     player.shields = Math.max(0, Math.min(999, Number(msg.shields) || 0));
     player.safe = !!msg.safe;
     player.negate = !!msg.negate;
+    player.bonus = Math.max(0, Math.min(999, Math.round(Number(msg.bonus) || 0)));
+    player.lethalShield = !!msg.lethalShield;
     player.stun = Math.max(0, Math.min(20, Math.round(Number(msg.stun) || 0)));
     player.freeze = Math.max(0, Math.min(20, Math.round(Number(msg.freeze) || 0)));
     player.parts = cleanParts(msg.parts);

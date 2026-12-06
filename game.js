@@ -94,6 +94,12 @@
       stat: '相邻武器 +2',
       desc: '辅助武器。相邻武器伤害 +2（木箭也吃加成，弓本身无伤害不生效）。'
     },
+    square_shield: {
+      name: '方盾', tier: 3, w: 2, h: 3, price: 3, icon: '🛡️',
+      dmg: 0, special: 'shield', shield: 2, iconArt: true,
+      stat: '受伤减免 2',
+      desc: '防御装备。你受到伤害时，抵消 2 点伤害。'
+    },
     lucky_dice: {
       name: '幸运骰子', tier: 3, w: 1, h: 1, price: 1, icon: '🍀',
       dmg: 0, special: 'luck',
@@ -381,6 +387,50 @@
   };
 
   Object.keys(CARD_DB).forEach(function (id) { CARD_DB[id].id = id; });
+
+  // ------------------------- 饰品 -------------------------
+  const TRINKET_DB = {
+    ammo_depot: {
+      name: '弹药库', icon: '📦', price: 5, stat: '弹匣备弹加成 ×2',
+      desc: '所有弹匣提供的备弹翻倍。'
+    },
+    medkit: {
+      name: '医疗箱', icon: '🧰', price: 5, stat: '每回合恢复 3 血',
+      desc: '每回合开始时恢复 3 点生命值。'
+    },
+    iron_scroll: {
+      name: '丹书铁卷', icon: '📜', price: 8, once: true, stat: '免疫致命伤害 · +5 金币',
+      desc: '受到致命伤害时免疫本次伤害，并获得 5 金币（仅一次，使用后消失）。'
+    },
+    jade: {
+      name: '玉佩', icon: '🔮', price: 3, instant: true, stat: '下回合获得消耗金币双倍',
+      desc: '购买后消耗当前所有金币，下回合获得消耗数量的双倍金币（仅一次）。'
+    },
+    war_drum: {
+      name: '战鼓', icon: '🥁', price: 6, stat: '随机一件装备伤害翻倍',
+      desc: '每回合使装备区随机一件装备的伤害翻倍。'
+    },
+    seal: {
+      name: '玉玺', icon: '🪙', price: 7, stat: '每回合 +2 金币',
+      desc: '每回合开始时获得 2 金币。'
+    },
+    blade: {
+      name: '利刃', icon: '🗡️', price: 6, stat: '胜利时每件 4 阶+装备 +2 伤害',
+      desc: '当你胜利时，装备区每有一件四级及以上装备，额外造成对方 2 点生命值伤害。'
+    }
+  };
+  Object.keys(TRINKET_DB).forEach(function (id) { TRINKET_DB[id].id = id; });
+
+  function hasTrinket(id) {
+    return !!(state && state.trinkets && state.trinkets.indexOf(id) >= 0);
+  }
+  function removeTrinket(id) {
+    if (!state || !state.trinkets) return;
+    const i = state.trinkets.indexOf(id);
+    if (i >= 0) state.trinkets.splice(i, 1);
+    state.trinketSpent = state.trinketSpent || [];
+    if (state.trinketSpent.indexOf(id) < 0) state.trinketSpent.push(id);
+  }
 
   // ------------------------- 宝石 / 元素 -------------------------
   const ELEMENT_LABEL = { ice: '寒冰', burn: '燃烧', poison: '毒素', fire: '火气' };
@@ -714,6 +764,10 @@
       lastRoundDamage: 0,
       bestDamage: 0,
       lastOppBoard: [],
+      trinkets: [],
+      trinketSpent: [],
+      jadePending: 0,
+      drumUid: null,
       mode: 'ai',
       code: null,
       you: null,
@@ -727,6 +781,9 @@
     opts = opts || {};
     const hexMelee = !!opts.hexMelee;
     const preview = !!opts.preview;
+    const trinkets = opts.trinkets || [];
+    const ammoDepot = trinkets.indexOf('ammo_depot') >= 0;
+    const doubleUid = opts.doubleUid != null ? opts.doubleUid : null;
 
     function isWeapon(def) {
       return !!def && (def.melee || def.special === 'arrow' || (def.dmg > 0 && !def.special));
@@ -877,7 +934,7 @@
           .filter(c => CARD_DB[c.cardId].special === 'firearm' && cardsAdjacent(other, c))
           .sort((a, b) => a.y - b.y || a.x - b.x || a.uid - b.uid);
         if (targets.length && targets[0].uid === firearm.uid) {
-          bonus += (od.ammoBonus || 0) * (other.golden ? 2 : 1);
+          bonus += (od.ammoBonus || 0) * (other.golden ? 2 : 1) * (ammoDepot ? 2 : 1);
         }
       }
       return bonus;
@@ -910,7 +967,8 @@
 
       if (def.special === 'firearm') {
         const ammo = ((def.ammo || 0) * mult + magBonusFor(card)) * drumFactor;
-        const fdmg = ammo * (def.bulletDmg || 0);
+        let fdmg = ammo * (def.bulletDmg || 0);
+        if (doubleUid === card.uid) fdmg *= 2;
         dmgByUid[card.uid] = fdmg;
         firearmTotal += fdmg;
         continue;
@@ -922,6 +980,7 @@
         for (let i = 0; i < rolls; i++) {
           sum += (preview ? (1 + diceMax) / 2 : (1 + rnd(diceMax))) * mult + luckBonus;
         }
+        if (doubleUid === card.uid) sum *= 2;
         dmgByUid[card.uid] = sum;
         diceTotal += sum;
         continue;
@@ -951,6 +1010,7 @@
         if (hasBow && goldenBow) dmg *= 2;
         if (goldenCrossbowNear) dmg *= 2;
         dmg = applyGemFinal(card, dmg, hits);
+        if (doubleUid === card.uid) dmg *= 2;
         if (arrowElement) elements[arrowElement] += (convDmg ? per : def.dmg * mult) * hits;
         dmgByUid[card.uid] = dmg;
         arrowTotal += dmg;
@@ -973,6 +1033,7 @@
         }
         let dmg = per * hits + flat;
         dmg = applyGemFinal(card, dmg, hits);
+        if (doubleUid === card.uid) dmg *= 2;
         if (def.element) elements[def.element] += def.dmg * mult * hits;
         dmgByUid[card.uid] = dmg;
         meleeTotal += dmg;
@@ -1167,23 +1228,25 @@
     return { kind: 'gem', cardId: pick(pool), locked: false };
   }
 
-  // 每轮商店保证有且只有 1 个宝石商品
-  function ensureGemOffer() {
-    const gemIdxs = state.shop.map((o, i) => o.kind === 'gem' ? i : -1).filter(i => i >= 0);
-    if (gemIdxs.length === 1) return;
-    if (gemIdxs.length > 1) {
-      for (let k = 1; k < gemIdxs.length; k++) {
-        if (!state.shop[gemIdxs[k]].locked) state.shop[gemIdxs[k]] = makeOffer();
-      }
-    }
-    if (state.shop.some(o => o.kind === 'gem')) return;
-    let idx = state.shop.findIndex(o => !o.locked);
-    if (idx < 0) idx = state.shop.length - 1;
-    if (idx >= 0) state.shop[idx] = makeGemOffer();
+  function shopSlots() {
+    return state.shopLevel >= 4 ? 6 : (state.shopLevel >= 2 ? 5 : 4);
+  }
+
+  function trinketPool() {
+    const owned = new Set((state.trinkets || []).concat(state.trinketSpent || []));
+    return Object.keys(TRINKET_DB).filter(id => !owned.has(id));
+  }
+
+  function makeTrinketOffer(exclude) {
+    const pool = trinketPool().filter(id => !exclude || !exclude.has(id));
+    if (!pool.length) return null;
+    return { kind: 'trinket', trinketId: pick(pool), locked: false };
   }
 
   function makeOffer() {
-    if (Math.random() < 0.13) {
+    // 宝石和组牌栏作为普通商品出现，买走后就消失，刷新才会再出现
+    if (Math.random() < 0.12) return makeGemOffer();
+    if (Math.random() < 0.12) {
       const big = Math.random() < 0.35;
       return { kind: 'slot', slots: big ? 2 : 1, price: big ? 5 : 3, locked: false };
     }
@@ -1204,11 +1267,29 @@
   }
 
   function rollShop() {
-    const locked = (state.shop || []).filter(o => o.locked);
-    const offers = locked.slice(0, 5);
-    while (offers.length < 5) offers.push(makeOffer());
+    const slots = shopSlots();
+
+    // 5 级商店：饰品商店
+    if (state.shopLevel >= 5) {
+      const locked = (state.shop || []).filter(o => o.locked && o.kind === 'trinket');
+      const offers = locked.slice(0, slots);
+      const used = new Set(offers.map(o => o.trinketId));
+      let guard = 0;
+      while (offers.length < slots && guard++ < 60) {
+        const offer = makeTrinketOffer(used);
+        if (!offer) break;
+        used.add(offer.trinketId);
+        offers.push(offer);
+      }
+      state.shop = offers;
+      return;
+    }
+
+    const locked = (state.shop || []).filter(o => o.locked && o.kind !== 'trinket');
+    const offers = locked.slice(0, slots);
+    while (offers.length < slots) offers.push(makeOffer());
     if (state.hexTierUp && state.shopLevel < 5) {
-      const idx = offers.findIndex(o => !o.locked && o.kind !== 'gem');
+      const idx = offers.findIndex(o => !o.locked && o.kind === 'card');
       if (idx >= 0) {
         const pool = cardPoolOfTier(state.shopLevel + 1);
         if (pool.length) {
@@ -1217,7 +1298,6 @@
       }
     }
     state.shop = offers;
-    ensureGemOffer();
   }
 
   function canPay(cost) {
@@ -1371,6 +1451,18 @@
       if (eff && eff.type === 'goldPerRound') extraCoins += (eff.value || 1);
     }
     if (extraCoins > 0) state.gold += extraCoins;
+    // 饰品：玉玺每回合 +2 金币
+    if (hasTrinket('seal')) {
+      extraCoins += 2;
+      state.gold += 2;
+    }
+    // 饰品：玉佩下回合返还
+    let jadeNote = '';
+    if (state.jadePending > 0) {
+      state.gold += state.jadePending;
+      jadeNote = ' · 玉佩 +' + state.jadePending + ' 金币';
+      state.jadePending = 0;
+    }
     let coinNote = extraCoins > 0 ? ' · 额外 +' + extraCoins + ' 金币' : '';
     let hexStartNote = '';
     if (state.hexRoundGoldOrHeal) {
@@ -1382,6 +1474,12 @@
         hexStartNote = ' · 海克斯 +1 血量';
         if (state.mode === 'online') syncOnlineHp();
       }
+    }
+    // 饰品：医疗箱每回合恢复 3 血
+    if (hasTrinket('medkit')) {
+      state.hp = Math.min(MAX_HP, state.hp + 3);
+      hexStartNote += ' · 医疗箱 +3 血量';
+      if (state.mode === 'online') syncOnlineHp();
     }
 
     if (state.round >= 2 && state.round <= 4) unlockTier1Task();
@@ -1399,7 +1497,7 @@
 
     rollShop();
     render();
-    toast('第 ' + state.round + ' 回合开始 · 收入 +' + income + ' 金币' + coinNote + hexStartNote);
+    toast('第 ' + state.round + ' 回合开始 · 收入 +' + income + ' 金币' + coinNote + jadeNote + hexStartNote);
 
     if (state.round === 3 || state.round === 6) {
       state.phase = 'hex';
@@ -1430,9 +1528,10 @@
     els.slotCount = $('#slotCount');
     els.invCount = $('#invCount');
     els.inventory = $('#inventory');
-    els.benchHint = $('#benchHint');
+    els.trinketSlots = $('#trinketSlots');
     els.hintText = $('#hintText');
     els.shopLv = $('#shopLv');
+    els.shopTitle = $('#shopTitle');
     els.refreshBtn = $('#refreshBtn');
     els.refreshCost = $('#refreshCost');
     els.levelBtn = $('#levelBtn');
@@ -1603,7 +1702,9 @@
 
   function render() {
     if (!state) return;
-    const pScore = computeBoardScore(state.board, state.unlocked, { hexMelee: state.hexMelee, preview: true });
+    const pScore = computeBoardScore(state.board, state.unlocked, {
+      hexMelee: state.hexMelee, preview: true, trinkets: state.trinkets
+    });
 
     els.roundNum.textContent = state.round;
     els.playerHp.textContent = state.hp;
@@ -1645,6 +1746,7 @@
     }
     // 库存
     renderInventory();
+    renderTrinkets();
     // 商店
     renderShop();
     // 选中操作条
@@ -1692,15 +1794,28 @@
     }
     els.inventory.innerHTML = slots.join('');
     els.invCount.textContent = state.inv.length;
-    if (els.benchHint) {
-      const full = state.inv.length >= INV_LIMIT;
-      els.benchHint.textContent = full ? '备战席已满 · 先上场或出售' : '拖回卡牌可收回 · 出售 = 1 金币';
-      els.benchHint.classList.toggle('warn', full);
+    if (els.invCount) els.invCount.classList.toggle('full', state.inv.length >= INV_LIMIT);
+  }
+
+  function renderTrinkets() {
+    if (!els.trinketSlots) return;
+    const slots = [];
+    for (let i = 0; i < 3; i++) {
+      const id = state.trinkets[i];
+      if (!id) {
+        slots.push('<div class="trinket-slot empty">+</div>');
+        continue;
+      }
+      const tr = TRINKET_DB[id];
+      slots.push('<div class="trinket-slot filled" data-trinket="' + i + '" title="' + tr.name + '">' +
+        tr.icon + '</div>');
     }
+    els.trinketSlots.innerHTML = slots.join('');
   }
 
   function renderShop() {
     els.shopLv.textContent = state.shopLevel;
+    if (els.shopTitle) els.shopTitle.textContent = state.shopLevel >= 5 ? '饰品商店' : '商店';
     const refreshCost = state.refreshCount + REFRESH_BASE;
     els.refreshCost.textContent = refreshCost;
     els.refreshBtn.disabled = !canPay(refreshCost);
@@ -1719,6 +1834,18 @@
       const lockHTML = '<button class="lock-btn' + (offer.locked ? ' on' : '') + '" data-lock="' + idx + '" title="锁定后刷新保留">' +
         (offer.locked ? '🔒' : '🔓') + '</button>';
       const lockedCls = offer.locked ? ' locked' : '';
+      if (offer.kind === 'trinket') {
+        const tr = TRINKET_DB[offer.trinketId];
+        if (!tr) return '';
+        return '<div class="shop-card trinket-shop' + lockedCls + '" data-info="' + idx + '">' + lockHTML +
+          '<div class="art icon-art trinket-art"><span class="icon-core">' + tr.icon + '</span></div>' +
+          '<div class="name">' + tr.name + '</div>' +
+          '<div class="tags"><span class="tag trinket">饰品</span>' +
+          '<span class="tag">' + (tr.once ? '一次性' : '永久') + '</span></div>' +
+          '<div class="stat-line">' + tr.stat + '</div>' +
+          '<button class="buy-btn" data-buy="' + idx + '" ' + (!canPay(tr.price) ? 'disabled' : '') + '>🪙' + tr.price + '</button>' +
+          '</div>';
+      }
       if (offer.kind === 'slot') {
         return '<div class="shop-card slot' + lockedCls + '" data-info="' + idx + '">' + lockHTML +
           slotArtHTML() +
@@ -1757,12 +1884,16 @@
         '</div>';
     }).join('');
 
-    const nextTier = state.shopLevel < 5
-      ? '下一级解锁 ' + (state.shopLevel + 1) + ' 阶卡池 · 升级花费 ' + LEVEL_COSTS[state.shopLevel] + ' 金币'
-      : '商店已满级';
+    if (state.shopLevel >= 5) {
+      els.shopFoot.textContent = '饰品商店 · 最多装备 3 个饰品 · 一次性饰品使用后消失 · 刷新 ' +
+        (state.refreshCount + 1) + ' 金币起 · 🔒 锁定保留';
+      return;
+    }
+    const nextTier = '下一级解锁 ' + (state.shopLevel + 1) + ' 阶卡池 · 升级花费 ' +
+      LEVEL_COSTS[state.shopLevel] + ' 金币 · 当前 ' + shopSlots() + ' 栏位';
     const odds = SHOP_ODDS[state.shopLevel] || SHOP_ODDS[1];
     const oddsText = odds.map((p, i) => p > 0 ? (i + 1) + '阶 ' + p + '%' : '').filter(Boolean).join(' · ');
-    els.shopFoot.textContent = nextTier + ' · ' + oddsText + ' · 每轮固定 1 颗宝石 · 刷新 ' +
+    els.shopFoot.textContent = nextTier + ' · ' + oddsText + ' · 宝石/组牌栏随机出现 · 刷新 ' +
       (state.refreshCount + 1) + ' 金币起 · 🔒 锁定保留';
   }
 
@@ -2280,6 +2411,30 @@
       return;
     }
 
+    if (offer.kind === 'trinket') {
+      const tr = TRINKET_DB[offer.trinketId];
+      if (!tr) return;
+      if (!canPay(tr.price)) { toast('金币不足'); return; }
+      if (!tr.instant && state.trinkets.length >= 3) { toast('饰品栏已满（3 个）'); return; }
+      pay(tr.price);
+      state.shop.splice(idx, 1);
+      state.boughtCount++;
+      if (tr.id === 'jade') {
+        const spent = state.gold;
+        state.gold = 0;
+        state.jadePending = spent * 2;
+        state.trinketSpent = state.trinketSpent || [];
+        if (state.trinketSpent.indexOf('jade') < 0) state.trinketSpent.push('jade');
+        toast('玉佩生效：消耗 ' + spent + ' 金币，下回合获得 ' + (spent * 2) + ' 金币');
+      } else {
+        state.trinkets.push(tr.id);
+        toast('获得饰品「' + tr.name + '」');
+      }
+      state.selectedUid = null;
+      checkTasks();
+      return;
+    }
+
     const def = CARD_DB[offer.cardId];
     if (state.inv.length >= INV_LIMIT) { toast('备战席已满（10 张），先上场或出售卡牌'); return; }
     if (!canPay(def.price)) { toast('金币不足'); return; }
@@ -2287,8 +2442,6 @@
     addCardToInv(offer.cardId);
     state.boughtCount++;
     state.shop.splice(idx, 1);
-    // 商店始终保留 1 个宝石位：买走宝石后立即补一颗新品
-    if (offer.kind === 'gem') state.shop.splice(idx, 0, makeGemOffer());
     toast('购买「' + def.name + '」已放入库存');
     state.selectedUid = null;
     checkTasks();
@@ -2320,7 +2473,14 @@
     if (!canPay(cost)) { toast('金币不足，无法升级'); return; }
     pay(cost);
     state.shopLevel++;
-    toast('商店升级至 Lv.' + state.shopLevel + ' · 商品保持不变');
+    if (state.shopLevel >= 5) {
+      rollShop();
+      toast('商店升级至 Lv.5 · 已刷新为饰品商店');
+    } else {
+      const target = shopSlots();
+      while (state.shop.length < target) state.shop.push(makeOffer());
+      toast('商店升级至 Lv.' + state.shopLevel + ' · 商店 ' + target + ' 栏位');
+    }
     checkTasks();
   }
 
@@ -2396,6 +2556,15 @@
     take('scope', 1);
   }
 
+  // 战鼓：从装备区选出本回合伤害翻倍的目标
+  function pickDrumTarget(cards) {
+    const pool = cards.filter(function (c) {
+      const d = CARD_DB[c.cardId];
+      return d && (d.dmg > 0 || d.special === 'firearm' || d.special === 'dice' || d.special === 'arrow');
+    });
+    return pool.length ? pool[rnd(pool.length)] : null;
+  }
+
   function endTurn() {
     if (!state || state.phase !== 'prep') return;
     if (state.mode === 'online') {
@@ -2408,10 +2577,19 @@
     const protectedThisFight = !!state.hexNextSafe;
     if (protectedThisFight) state.hexNextSafe = false;
 
-    const p = computeBoardScore(state.board, state.unlocked, { hexMelee: state.hexMelee });
+    // 饰品：战鼓随机让一件造成伤害的装备本回合伤害翻倍
+    const drumUid = hasTrinket('war_drum') ? (pickDrumTarget(state.board) || {}).uid : null;
+    state.drumUid = drumUid != null ? drumUid : null;
+
+    const p = computeBoardScore(state.board, state.unlocked, {
+      hexMelee: state.hexMelee,
+      trinkets: state.trinkets,
+      doubleUid: state.drumUid
+    });
     const aiFx = applyOpponentEffectsAI();
     const a = computeBoardScore(aiFx.cards, state.ai.unlocked, {});
-    const baseDmg = state.round <= 3 ? 5 : (state.round <= 6 ? 10 : 15);
+    // 伤害节奏：1~3 回合 5；4~5 回合 10；6~9 回合 15；10 回合起 20
+    const baseDmg = state.round <= 3 ? 5 : (state.round <= 5 ? 10 : (state.round <= 9 ? 15 : 20));
 
     state.lastRoundDamage = p.score;
     state.bestDamage = Math.max(state.bestDamage, p.score);
@@ -2420,15 +2598,24 @@
 
     if (p.score > a.score) {
       const blocked = Math.min(baseDmg, a.shields);
-      const dmg = Math.max(0, baseDmg - blocked);
+      let dmg = Math.max(0, baseDmg - blocked);
       state.ai.hp = Math.max(0, state.ai.hp - dmg);
+      // 饰品：利刃，装备区每有一件 4 阶及以上装备额外造成 2 点伤害
+      let bladeExtra = 0;
+      if (hasTrinket('blade')) {
+        bladeExtra = state.board.filter(c => CARD_DB[c.cardId].tier >= 4).length * 2;
+        if (bladeExtra > 0) {
+          state.ai.hp = Math.max(0, state.ai.hp - bladeExtra);
+          dmg += bladeExtra;
+        }
+      }
       state.streak += 1;
       let bonusGold = 0;
       if (state.hexWinGold) {
         bonusGold = Math.min(8, Math.pow(2, state.streak - 1));
         state.gold += bonusGold;
       }
-      result = { type: 'win', dmg: dmg, base: baseDmg, blocked: blocked, bonusGold: bonusGold, negated: false };
+      result = { type: 'win', dmg: dmg, base: baseDmg, blocked: blocked, bonusGold: bonusGold, negated: false, bladeExtra: bladeExtra };
     } else if (p.score < a.score && !protectedThisFight) {
       let dmg = baseDmg;
       const blocked = Math.min(baseDmg, p.shields);
@@ -2439,6 +2626,14 @@
         negated = true;
         state.hexNegate = false;
       }
+      // 饰品：丹书铁卷，致命伤害免疫一次并获得 5 金币
+      let certSaved = false;
+      if (!negated && dmg > 0 && dmg >= state.hp && hasTrinket('iron_scroll')) {
+        dmg = 0;
+        certSaved = true;
+        state.gold += 5;
+        removeTrinket('iron_scroll');
+      }
       state.hp = Math.max(0, state.hp - dmg);
       state.streak = 0;
       let loseGold = 0;
@@ -2446,7 +2641,7 @@
         loseGold = 2;
         state.gold += loseGold;
       }
-      result = { type: 'lose', dmg: dmg, base: baseDmg, blocked: blocked, bonusGold: 0, negated: negated, loseGold: loseGold };
+      result = { type: 'lose', dmg: dmg, base: baseDmg, blocked: blocked, bonusGold: 0, negated: negated, loseGold: loseGold, certSaved: certSaved };
     } else {
       state.streak = 0;
       result.safe = protectedThisFight;
@@ -2610,17 +2805,17 @@
       '<div class="modal-sub">1V1 回合制组牌对决 · 当前为本地 AI 训练模式</div>' +
       '<h3>基础目标</h3>' +
       '<p>双方各 100 点血量。每回合准备阶段结束后自动结算战斗，得分高的一方获胜，败方按回合扣血：</p>' +
-      '<p class="rule-line">第 1~3 回合：<b>5 点</b>　第 4~6 回合：<b>10 点</b>　第 7 回合起：<b>15 点</b></p>' +
+      '<p class="rule-line">第 1~3 回合：<b>5 点</b>　第 4~5 回合：<b>10 点</b>　第 6~9 回合：<b>15 点</b>　第 10 回合起：<b>20 点</b></p>' +
       '<p>血量归零即失败；任意一方血量归零时对局结束。</p>' +
       '<h3>战斗得分</h3>' +
-      '<p>每张武器牌按「伤害 × 攻击次数」计入总分；骰子战斗时随机 1~6；弓发射场上所有箭，连弩只发射相邻的箭；「刀 / 羽扇」使相邻武器伤害 +1 / +2（箭也吃加成）；「双股剑」使相邻武器攻击次数 +1；幸运骰子让所有骰子点数 +1，爆裂骰子让所有骰子多投一次；火器按「备弹 × 每发伤害」计分，弹匣为相邻火器补充备弹，但火器和子弹都不吃任何增伤；圆盾在受到伤害时抵消 1 点。金色卡牌自身效果翻倍。</p>' +
+      '<p>每张武器牌按「伤害 × 攻击次数」计入总分；骰子战斗时随机 1~6；弓发射场上所有箭，连弩只发射相邻的箭；「刀 / 羽扇」使相邻武器伤害 +1 / +2（箭也吃加成）；「双股剑」使相邻武器攻击次数 +1；幸运骰子让所有骰子点数 +1，爆裂骰子让所有骰子多投一次；火器按「备弹 × 每发伤害」计分，弹匣为相邻火器补充备弹，但火器和子弹都不吃任何增伤；圆盾在受到伤害时抵消 1 点，方盾抵消 2 点。金色卡牌自身效果翻倍。</p>' +
       '<h3>组牌与库存</h3>' +
       '<p>初始 3×3 组牌栏，可在商店购买组牌栏无限扩建；每次扩建增加的是单个 1×1 格子（+2 格则增加两个小格），棋盘变长后可上下滑动查看，格子尺寸不会缩小。购买的卡牌先进入库存（上限 10 张），可直接拖到组牌栏，也可以点选卡牌后再点格子；点击卡牌覆盖范围内的任意格子即可放下。非正方形卡牌支持旋转 90° 摆放。任意卡牌出售都只获得 1 金币。两张相同卡牌可合成金色卡，占格不变、效果翻倍。</p>' +
       '<p class="rule-line">卡牌上的「占格」表示占用空间，「伤害」表示战斗得分。</p>' +
       '<h3>操作</h3>' +
       '<p>拖动备战席或场上的卡牌到空格放置；拖到同名卡牌上会弹出合成确认；把场上卡牌拖回备战席即可收回。双击备战席卡牌可快速放到第一个空位。选中卡牌后，底部操作条会显示详情 / 旋转 / 合成 / 收回 / 出售。</p>' +
       '<h3>宝石 · 元素 · 棋类</h3>' +
-      '<p>所有武器都有 1 格宝石槽。商店每轮固定有且只有 1 颗宝石；宝石不能出售、不能合成、镶嵌后不能摘除，武器出售时宝石随之消失且不计价值。宝石按等级提供效果，元素宝石会给相邻武器附加 5 点对应元素伤害（自身不获得）。</p>' +
+      '<p>所有武器都有 1 格宝石槽。宝石会随机出现在商店里，和武器一样买走后就消失，必须刷新商店才会再次出现；宝石不能出售、不能合成、镶嵌后不能摘除，武器出售时宝石随之消失且不计价值。宝石按等级提供效果，元素宝石会给相邻武器附加 5 点对应元素伤害（自身不获得）。</p>' +
       '<p>元素词条：寒冰（寒冰箭）、燃烧（火矢箭）、毒素（淬毒匕首）、火气。元素伤害独立计入总分，目前不做额外控制效果。淬毒匕首每有一张名称带「匕首」的武器就 +1 次攻击。</p>' +
       '<p>养由基弓（1×3）射出装备栏中所有的箭；本局每有 10 支箭被它射出就升级一次：二级所有箭视为火矢箭（燃烧，每箭至少 15 伤害），三级所有箭视为寒冰箭（寒冰，每箭至少 20 伤害，相邻箭 +10）。</p>' +
       '<p>五级卡：超级骰子让骰子的最大点数等于名称带「骰子」的卡牌数量；战旗让本回合总伤害翻倍后消失；弹鼓让所有火器备弹翻倍；手雷造成 100 点伤害；闪光弹眩晕对手一件武器；冰霜法杖每回合冰冻对手一件武器；狙击瞄准镜查看对手上一回合布阵。战旗 / 闪光弹 / 瞄准镜为消耗品，结算后消失。</p>' +
@@ -2630,7 +2825,9 @@
       '<h3>商店</h3>' +
       '<p>商店等级 1~5，升级花费：1→2 为 5，2→3 为 7，3→4 为 8，4→5 为 10。每次刷新按商店等级的概率抽取各阶卡牌，高阶牌概率更低：</p>' +
       '<p class="rule-line">1级 1阶100%；2级 1阶75% / 2阶25%；3级 55% / 30% / 15%；4级 40% / 32% / 22% / 6%；5级 30% / 30% / 25% / 10% / 5%。</p>' +
-      '<p>每回合首次刷新 1 金币，本回合第 N 次刷新花费 N 金币。点击商品左上角的 🔒 可以锁定，锁定后本回合刷新与下回合都不会被刷掉。升级商店不会自动刷新商品。</p>' +
+      '<p>每回合首次刷新 1 金币，本回合第 N 次刷新花费 N 金币。点击商品左上角的 🔒 可以锁定，锁定后本回合刷新与下回合都不会被刷掉。商店初始 4 个栏位，2 级增加到 5 个，4 级增加到 6 个；升级商店不会自动刷新商品。商店升到 5 级时会自动刷新成饰品商店。</p>' +
+      '<h3>饰品</h3>' +
+      '<p>饰品栏最多装备 3 个饰品，可在商店升到 5 级后的饰品商店购买。一次性饰品使用后消失，同一饰品本期只能获得一次。当前饰品：弹药库（弹匣备弹加成翻倍）、医疗箱（每回合恢复 3 血）、丹书铁卷（免疫一次致命伤害并获得 5 金币）、玉佩（购买时消耗当前全部金币，下回合获得双倍返还）、战鼓（每回合随机一件装备伤害翻倍）、玉玺（每回合 +2 金币）、利刃（胜利时装备区每有一件 4 阶及以上装备，额外造成 2 点伤害）。</p>' +
       '<h3>任务</h3>' +
       '<p>第 2、3、4 回合各解锁一个一阶任务，完成一阶任务后解锁一个二阶任务，奖励自动发放。</p>' +
       '<h3>海克斯</h3>' +
@@ -2699,6 +2896,32 @@
       (def.placeholder ? '<span class="cd-tag">占位卡</span>' : '') +
       '</div>' +
       '<div class="cd-desc">' + def.desc + (def.w !== def.h && !def.isGem ? ' 可旋转 90° 摆放。' : '') + '</div>' +
+      '</div></div>' +
+      '<div style="margin-top:12px">' +
+      rows.map(r => '<div class="cd-row"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') +
+      '</div>' +
+      closeButton(),
+      { dismissible: true }
+    );
+  }
+
+  function showTrinketInfo(id) {
+    const tr = TRINKET_DB[id];
+    if (!tr) return;
+    const rows = [
+      ['类型', '饰品'],
+      ['持续', (tr.once || tr.instant) ? '一次性' : '永久'],
+      ['商店售价', tr.price + ' 金币']
+    ];
+    showModal(
+      '<div class="card-detail trinket-detail">' +
+      '<div class="art icon-art trinket-big"><span class="icon-core">' + tr.icon + '</span></div>' +
+      '<div class="cd-main">' +
+      '<h2>' + tr.name + '</h2>' +
+      '<div class="cd-tags"><span class="cd-tag">饰品</span>' +
+      '<span class="cd-tag">' + ((tr.once || tr.instant) ? '一次性' : '永久') + '</span>' +
+      '<span class="cd-tag">🪙' + tr.price + '</span></div>' +
+      '<div class="cd-desc">' + tr.desc + '</div>' +
       '</div></div>' +
       '<div style="margin-top:12px">' +
       rows.map(r => '<div class="cd-row"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') +
@@ -2827,12 +3050,14 @@
     if (result.type === 'win') {
       resultHTML = '<div class="combat-result win"><span class="cr-icon">🏆</span>你获胜！对手损失 <b>' + result.dmg + '</b> 点血量' +
         (result.blocked ? '<br>对手护盾抵消 ' + result.blocked + ' 点' : '') +
+        (result.bladeExtra ? '<br>利刃追加 ' + result.bladeExtra + ' 点伤害' : '') +
         (result.bonusGold ? '<br>连胜赏金：+' + result.bonusGold + ' 金币' : '') +
         '</div>';
     } else if (result.type === 'lose') {
       resultHTML = '<div class="combat-result lose"><span class="cr-icon">💥</span>你落败，损失 <b>' + result.dmg + '</b> 点血量' +
-        (result.blocked ? '<br>你的圆盾抵消 ' + result.blocked + ' 点' : '') +
+        (result.blocked ? '<br>你的盾牌抵消 ' + result.blocked + ' 点' : '') +
         (result.negated ? '<br>护身符抵消了本次伤害' : '') +
+        (result.certSaved ? '<br>丹书铁卷：免疫致命伤害，+5 金币' : '') +
         (result.loseGold ? '<br>败者补贴：+' + result.loseGold + ' 金币' : '') +
         '</div>';
     } else {
@@ -3127,10 +3352,20 @@
 
   function submitOnlineTurn() {
     if (!online.connected) { toast('联机已断开，无法提交'); return; }
-    const p = computeBoardScore(state.board, state.unlocked, { hexMelee: state.hexMelee });
+    const drumUid = hasTrinket('war_drum') ? (pickDrumTarget(state.board) || {}).uid : null;
+    state.drumUid = drumUid != null ? drumUid : null;
+    const p = computeBoardScore(state.board, state.unlocked, {
+      hexMelee: state.hexMelee,
+      trinkets: state.trinkets,
+      doubleUid: state.drumUid
+    });
     const hasScope = state.board.some(c => CARD_DB[c.cardId].special === 'scope');
     const stun = state.board.filter(c => CARD_DB[c.cardId].special === 'flashbang').length;
     const freeze = state.board.filter(c => CARD_DB[c.cardId].special === 'frost').length;
+    // 饰品：利刃获胜额外伤害
+    const bonus = hasTrinket('blade')
+      ? state.board.filter(c => CARD_DB[c.cardId].tier >= 4).length * 2
+      : 0;
     const board = state.board.map(c => ({
       cardId: c.cardId, golden: !!c.golden, x: c.x, y: c.y, rot: c.rot || 0
     }));
@@ -3144,7 +3379,10 @@
       stun: stun,
       freeze: freeze,
       parts: p.parts,
-      board: board
+      board: board,
+      trinkets: state.trinkets.slice(),
+      bonus: bonus,
+      lethalShield: hasTrinket('iron_scroll')
     })) {
       toast('提交失败，连接已断开');
       return;
@@ -3188,6 +3426,10 @@
     }
     if (msg.outcome === 'win') applyGemOutcome(true);
     else if (msg.outcome === 'lose') applyGemOutcome(false);
+    if (msg.certSaved) {
+      state.gold += 5;
+      removeTrinket('iron_scroll');
+    }
     const pv = computeBoardScore(state.board, state.unlocked, { hexMelee: state.hexMelee, preview: true });
     advanceYangyouji(pv.arrowCount);
     render();
@@ -3198,7 +3440,8 @@
       resultText = '你获胜！对手损失 <b>' + msg.damageDealt + '</b> 点血量';
     } else if (lost) {
       resultText = '你落败，损失 <b>' + msg.damageTaken + '</b> 点血量' +
-        (msg.negatedByYou ? '<br>护身符抵消了本次伤害' : '');
+        (msg.negatedByYou ? '<br>护身符抵消了本次伤害' : '') +
+        (msg.certSaved ? '<br>丹书铁卷：免疫致命伤害，+5 金币' : '');
     } else {
       resultText = msg.safeUsed ? '免战牌生效：本次至少平局，不掉血' : '双方得分相同 · 平局，不掉血';
     }
@@ -3400,9 +3643,20 @@
       const info = e.target.closest('[data-info]');
       if (info) {
         const offer = state.shop[Number(info.getAttribute('data-info'))];
-        if (offer && (offer.kind === 'card' || offer.kind === 'gem')) showCardInfo(offer.cardId);
+        if (offer && offer.kind === 'trinket') showTrinketInfo(offer.trinketId);
+        else if (offer && (offer.kind === 'card' || offer.kind === 'gem')) showCardInfo(offer.cardId);
       }
     });
+
+    // 饰品栏
+    if (els.trinketSlots) {
+      els.trinketSlots.addEventListener('click', function (e) {
+        const el = e.target.closest('[data-trinket]');
+        if (!el) return;
+        const id = state.trinkets[Number(el.getAttribute('data-trinket'))];
+        if (id) showTrinketInfo(id);
+      });
+    }
 
     // 卡牌操作条
     els.cardActionBar.addEventListener('click', function (e) {
