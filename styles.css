@@ -2057,7 +2057,7 @@ body{display:block;background:#04050a;}
   font-size:9px;color:var(--muted);letter-spacing:.24em;margin-top:10px;
 }
 .hero-pick{
-  grid-column:1;grid-row:6;display:grid;grid-template-columns:repeat(7,40px);
+  grid-column:1;grid-row:6;display:grid;grid-template-columns:repeat(8,40px);
   gap:5px;justify-content:center;margin-top:5px;
 }
 .hero-chip{
@@ -2073,6 +2073,11 @@ body{display:block;background:#04050a;}
   border-color:rgba(242,200,121,.75);background:rgba(242,200,121,.12);
   color:var(--gold);box-shadow:0 0 12px rgba(242,200,121,.22);
 }
+.hero-chip.hero-random{
+  border-style:dashed;border-color:rgba(160,200,255,.42);color:#a9c7ef;
+  background:rgba(90,150,220,.06);
+}
+.hero-chip.hero-random:active{transform:scale(.94);}
 .hero-active-btn{
   font-size:12px;padding:3px 9px;border-radius:6px;
   color:#ffe0a3;background:rgba(242,200,121,.12);

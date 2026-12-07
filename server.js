@@ -64,9 +64,11 @@ function roomCode() {
   return code;
 }
 
-function newPlayer(ws) {
+function newPlayer(ws, maxHp) {
+  const cap = Math.max(1, Math.min(200, Math.round(Number(maxHp) || 60)));
   return {
-    ws, score: 0, shields: 0, lossReduction: 0, safe: false, negate: false, submitted: false, hp: 60,
+    ws, score: 0, shields: 0, lossReduction: 0, safe: false, negate: false, submitted: false,
+    hp: cap, maxHp: cap,
     stun: 0, freeze: 0, parts: [], board: [], prevBoard: [],
     bonus: 0, lethalShield: false, certUsed: false
   };
@@ -463,7 +465,7 @@ function handleMessage(ws, msg) {
   if (msg.type === 'create') {
     leaveRoom(ws, true);
     const code = roomCode();
-    const room = { code, players: [newPlayer(ws)], round: 1, started: false, ended: false };
+    const room = { code, players: [newPlayer(ws, msg.maxHp)], round: 1, started: false, ended: false };
     rooms.set(code, room);
     ws.roomCode = code;
     send(ws, { type: 'created', code });
@@ -478,16 +480,18 @@ function handleMessage(ws, msg) {
       return;
     }
     leaveRoom(ws, true);
-    room.players.push(newPlayer(ws));
+    room.players.push(newPlayer(ws, msg.maxHp));
     ws.roomCode = code;
     room.started = true;
     room.players.forEach((p, i) => {
+      const other = room.players[1 - i];
       send(p.ws, {
         type: 'start',
         code,
         you: i,
         round: 1,
-        hp: 60,
+        hp: p.hp,
+        oppHp: other ? other.hp : p.hp,
         opponentName: '玩家' + (i === 0 ? 2 : 1)
       });
     });
@@ -502,7 +506,7 @@ function handleMessage(ws, msg) {
 
   if (msg.type === 'syncHp') {
     const hp = Number(msg.hp);
-    if (Number.isFinite(hp)) player.hp = Math.max(1, Math.min(60, Math.round(hp)));
+    if (Number.isFinite(hp)) player.hp = Math.max(1, Math.min(player.maxHp || 60, Math.round(hp)));
     return;
   }
 

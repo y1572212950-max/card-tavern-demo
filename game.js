@@ -783,6 +783,10 @@
     sniper_badge: {
       name: '神射徽章', icon: '🎖️', price: 7, stat: '远程与箭每段 +3 伤害',
       desc: '所有远程投掷武器和箭每段伤害 +3。'
+    },
+    patchwork: {
+      name: '百衲衣', icon: '🧵', price: 6, stat: '每多 1 个流派全体每段 +1（最多 +2）',
+      desc: '混搭专用：场上每有 1 个不同流派，所有武器与箭每段伤害 +1，最多 +2。适合把多个流派拼在一起。'
     }
   };
   Object.keys(TRINKET_DB).forEach(function (id) { TRINKET_DB[id].id = id; });
@@ -891,6 +895,27 @@
       desc: '开局立即额外开启一次海克斯三选一（可刷新一次）；没有流派许愿。主动：获得 4 金币。',
       start: function (s) { s.extraHexStart = true; },
       active: function (s) { s.gold += 4; }
+    },
+    veteran: {
+      name: '老兵', icon: '🪖', tag: 'owned', maxHp: 75,
+      skill: '最大生命 75 · 无开局卡 · 主动：回 8 血 +2 金',
+      desc: '万金油白板：没有开局卡牌，也没有流派许愿，但最大生命提升到 75 点，连败时更能扛。主动：恢复 8 点生命，并获得 2 金币。',
+      start: function () {},
+      active: function (s) {
+        s.hp = Math.min(s.maxHp || MAX_HP, s.hp + 8);
+        s.gold += 2;
+      }
+    },
+    bard: {
+      name: '吟游诗人', icon: '🎻', tag: 'owned',
+      skill: '开局 2 张不同流派卡 · 每多 1 个流派全体每段 +1（最多 +3）',
+      desc: '万金油混搭：开局获得 2 张不同流派的 1 阶卡；场上每有 1 个不同流派，所有武器与箭每段伤害 +1，最多 +3；没有流派许愿。主动：获得一张与场上流派不同的当前等级随机卡。',
+      start: function (s) { grantMixedStarterCards(s, 2); },
+      active: function (s) {
+        const id = randomCardOfDifferentStyle(s);
+        if (!id) return false;
+        return addCardToInv(id);
+      }
     }
   };
   Object.keys(HERO_DB).forEach(function (id) { HERO_DB[id].id = id; });
@@ -908,6 +933,7 @@
         def.special === 'teng_jia' || def.special === 'empty_fort') tags.push('shield');
     if (def.name.indexOf('匕首') >= 0 || def.special === 'sleeve_dagger' || def.special === 'shadow_strike') tags.push('dagger');
     if (def.name.indexOf('骰子') >= 0 || ['dice', 'luck', 'boomdice', 'superdice', 'loaded_dice', 'dice_fate', 'dice_god', 'dice_cup'].indexOf(def.special) >= 0) tags.push('dice');
+    if (def.special === 'chess') tags.push('chess');
     if (['grain', 'moneybag', 'merchant_guild', 'black_market'].indexOf(def.special) >= 0) tags.push('economy');
     return tags;
   }
@@ -1148,6 +1174,11 @@
       id: 'shield_gold', name: '以守代攻', icon: '🏯',
       desc: '每回合开始时，装备区每件防御装备 +1 金币，最多 +3。',
       apply: s => { s.hexShieldGold = true; }
+    },
+    {
+      id: 'mixed_start', name: '百花齐放', icon: '🌸',
+      desc: '立即获得 2 张不同流派的 1 阶卡牌，适合混搭多个流派。',
+      apply: s => { grantMixedStarterCards(s, 2); }
     }
   ];
 
@@ -1372,6 +1403,7 @@
       round: 0,
       phase: 'prep',
       hp: MAX_HP,
+      maxHp: MAX_HP,
       gold: 4,
       bet: 0,
       streak: 0,
@@ -1457,6 +1489,19 @@
     const hexElement = !!opts.hexElement;
     const highGroundActive = !!opts.terrainHigh || heroId === 'geomancer';
     const handMelee = opts.handMelee || 0;
+    // 万金油混搭：吟游诗人 / 百衲衣按场上不同流派数给全体武器与箭加伤
+    let mixBonus = 0;
+    if (heroId === 'bard' || trinkets.indexOf('patchwork') >= 0) {
+      const styles = {};
+      for (const c of cards || []) {
+        const st = cardStyleTag(CARD_DB[c.cardId]);
+        if (st) styles[st] = true;
+      }
+      const styleCount = Object.keys(styles).length;
+      const bardBonus = heroId === 'bard' ? Math.min(3, styleCount) : 0;
+      const patchBonus = trinkets.indexOf('patchwork') >= 0 ? Math.min(2, styleCount) : 0;
+      mixBonus = Math.min(4, bardBonus + patchBonus);
+    }
 
     function isWeapon(def) {
       return !!def && (def.melee || def.special === 'arrow' || (def.dmg > 0 && !def.special));
@@ -1840,7 +1885,7 @@
         const atkBonus = gemAtkFor(card) + (adjMeleeBonus[card.uid] || 0);
         let per = def.dmg * mult + blade + iceBonusFor(card) + atkBonus + quiverBonus + abacusBonus +
           (hexArrow ? 4 : 0) + (hexLowTier && def.tier <= 2 ? 1 : 0) + (onHighGround ? 2 : 0) +
-          (trinkets.indexOf('sniper_badge') >= 0 ? 3 : 0);
+          (trinkets.indexOf('sniper_badge') >= 0 ? 3 : 0) + mixBonus;
         // 宝石共鸣：按已镶嵌宝石数加伤
         if (hasGemResonance) per += gemWeaponCount * 2 * mult;
         // 箭雨：每支箭额外 +5
@@ -1876,7 +1921,7 @@
           (def.element ? elementForgeBonus : 0) + (def.ranged ? (rangedBagFor[card.uid] || 0) : 0) +
           (def.fist ? Math.min(2, Math.max(0, fistCount - 1)) : 0) +
           (def.melee && trinkets.indexOf('berserk_axe') >= 0 ? 3 : 0) +
-          (def.ranged && trinkets.indexOf('sniper_badge') >= 0 ? 3 : 0);
+          (def.ranged && trinkets.indexOf('sniper_badge') >= 0 ? 3 : 0) + mixBonus;
         // 战阵：至少 3 件近战时全体近战 +2；算盘：按金币加伤；锋矢阵：同排 +2；宝石共鸣：按宝石数加伤
         if (def.melee && meleeCount >= 3) per += battleArrayBonus;
         per += abacusBonus;
@@ -2319,6 +2364,58 @@
     return pick(pool.length ? pool : cardPoolOfTier(1));
   }
 
+  // ------------------------- 流派识别（万金油 / 混搭） -------------------------
+  // 每张卡只归入一个流派，避免一张多词条卡同时贡献多个流派
+  const CARD_STYLE_ORDER = ['fist', 'dagger', 'arrow', 'firearm', 'dice', 'shield', 'element', 'ranged', 'economy', 'chess', 'melee'];
+  function cardStyleTag(def) {
+    if (!def) return '';
+    const tags = cardTags(def);
+    for (const st of CARD_STYLE_ORDER) {
+      if (tags.indexOf(st) >= 0) return st;
+    }
+    return '';
+  }
+  function starterCardPool() {
+    return Object.keys(CARD_DB).filter(function (id) {
+      const d = CARD_DB[id];
+      return d.tier === 1 && !d.noShop && !d.isGem && !d.placeholder &&
+        d.special !== 'arrow' && d.special !== 'bow' && d.special !== 'shortbow';
+    });
+  }
+  // 发放 n 张尽量不同流派的 1 阶卡（百花齐放 / 吟游诗人开局）
+  function grantMixedStarterCards(s, n) {
+    const pool = starterCardPool();
+    const usedStyles = {};
+    for (let i = 0; i < n; i++) {
+      let cands = pool.filter(function (id) {
+        const st = cardStyleTag(CARD_DB[id]) || '?';
+        return !usedStyles[st];
+      });
+      if (!cands.length) cands = pool;
+      if (!cands.length) break;
+      const id = pick(cands);
+      usedStyles[cardStyleTag(CARD_DB[id]) || '?'] = true;
+      if (!addCardToInv(id)) break;
+    }
+    return usedStyles;
+  }
+  // 与当前场上流派不同的当前等级随机卡
+  function randomCardOfDifferentStyle(s) {
+    const styles = {};
+    for (const c of (s && s.board) || []) {
+      const st = cardStyleTag(CARD_DB[c.cardId]);
+      if (st) styles[st] = true;
+    }
+    const tier = Math.max(1, Math.min(5, (s && s.shopLevel) || 1));
+    const base = Object.keys(CARD_DB).filter(function (id) {
+      const d = CARD_DB[id];
+      return d.tier === tier && !d.isGem && !d.noShop && !d.placeholder;
+    });
+    let pool = base.filter(function (id) { return !styles[cardStyleTag(CARD_DB[id]) || '?']; });
+    if (!pool.length) pool = base;
+    return pool.length ? pick(pool) : null;
+  }
+
   // ------------------------- 任务 -------------------------
   function unlockTier1Task() {
     const avail = TIER1_TASKS.filter(t => !state.tier1Used.includes(t.id));
@@ -2608,7 +2705,7 @@
         state.gold += 1;
         hexStartNote = ' · 海克斯 +1 金币';
       } else {
-        state.hp = Math.min(MAX_HP, state.hp + 1);
+        state.hp = Math.min(state.maxHp || MAX_HP, state.hp + 1);
         hexStartNote = ' · 海克斯 +1 血量';
         if (state.mode === 'online') syncOnlineHp();
       }
@@ -2620,7 +2717,7 @@
     }
     // 饰品：医疗箱每回合恢复 3 血
     if (hasTrinket('medkit')) {
-      state.hp = Math.min(MAX_HP, state.hp + 3);
+      state.hp = Math.min(state.maxHp || MAX_HP, state.hp + 3);
       hexStartNote += ' · 医疗箱 +3 血量';
       if (state.mode === 'online') syncOnlineHp();
     }
@@ -3501,7 +3598,7 @@
     }
     if (def.sellHeal) {
       const heal = def.sellHeal * mult;
-      state.hp = Math.min(MAX_HP, state.hp + heal);
+      state.hp = Math.min(state.maxHp || MAX_HP, state.hp + heal);
       if (state.mode === 'online') syncOnlineHp();
       note = ' · 恢复 ' + heal + ' 点血量';
     }
@@ -4599,7 +4696,7 @@
       '<p>每个回合开始自动获得金币：第 1 回合 4 金币，之后每回合 +1，最多 10 金币。金币只能用于商店。</p>' +
       '<p>押注：准备阶段可押 2 / 5 / 10 金币，本回合获胜双倍返还，平局全额退还，失败没收；每回合一次。</p>' +
       '<h3>棋手与许愿</h3>' +
-      '<p>开局可选择一位棋手：猎人（开局弓 + 1 木箭）、铁匠（开局短剑，合成额外 +1 金币）、军火商（开局旧左轮 3×5）、赌徒（开局 2 骰子，骰子最小点数 +1）、商人（开局 +3 金币，每回合额外 +1 金币）、收藏家（开局随机 1 阶卡，商店 15% 概率出现已拥有的非棋类卡）、刺客（开局匕首，主动磨刀石）、阵法师（开局飞刀，中间一排为高地）、盾卫（开局木盾，主动圆盾）、炼金师（开局火油瓶，主动火油瓶 +2 金币）、镖师（开局飞刀，主动 2 把飞刀）、武僧（开局拳套，主动 2 个拳套）、学者（开局额外选 1 个海克斯，主动 4 金币）。每位棋手对应一个流派，商店有 20% 概率出现该流派的卡牌。棋手主动技能每局一次，点击顶部计时器旁的棋手图标发动。</p>' +
+      '<p>开局可选择一位棋手：猎人（开局弓 + 1 木箭）、铁匠（开局短剑，合成额外 +1 金币）、军火商（开局旧左轮 3×5）、赌徒（开局 2 骰子，骰子最小点数 +1）、商人（开局 +3 金币，每回合额外 +1 金币）、收藏家（开局随机 1 阶卡，商店 15% 概率出现已拥有的非棋类卡）、刺客（开局匕首，主动磨刀石）、阵法师（开局飞刀，中间一排为高地）、盾卫（开局木盾，主动圆盾）、炼金师（开局火油瓶，主动火油瓶 +2 金币）、镖师（开局飞刀，主动 2 把飞刀）、武僧（开局拳套，主动 2 个拳套）、学者（开局额外选 1 个海克斯，主动 4 金币）、老兵（无开局卡与许愿，最大生命 75，主动回 8 血 +2 金币）、吟游诗人（开局 2 张不同流派 1 阶卡，场上每多 1 个不同流派全体每段 +1 最多 +3）。老兵与吟游诗人是万金油棋手，没有流派许愿；选择界面的 🎲 可随机选择棋手。其余每位棋手对应一个流派，商店有 20% 概率出现该流派的卡牌。棋手主动技能每局一次，点击顶部计时器旁的棋手图标发动。</p>' +
       '<h3>商店</h3>' +
       '<p>商店等级 1~5，升级花费：1→2 为 5，2→3 为 7，3→4 为 8，4→5 为 10。每次刷新按商店等级的概率抽取各阶卡牌，高阶牌概率更低：</p>' +
       '<p class="rule-line">1级 1阶100%；2级 1阶75% / 2阶25%；3级 55% / 30% / 15%；4级 40% / 32% / 22% / 6%；5级 30% / 30% / 25% / 10% / 5%。</p>' +
@@ -4944,12 +5041,14 @@
   function renderHeroPick() {
     const wrap = $('#heroPick');
     if (!wrap) return;
-    wrap.innerHTML = Object.keys(HERO_DB).map(function (id) {
+    const chips = Object.keys(HERO_DB).map(function (id) {
       const h = HERO_DB[id];
       return '<button class="hero-chip' + (id === selectedHeroId ? ' sel' : '') +
         '" data-hero="' + id + '" title="' + escapeAttr(h.name + '：' + h.desc) + '">' +
         h.icon + '<b>' + h.name + '</b></button>';
-    }).join('');
+    });
+    chips.push('<button class="hero-chip hero-random" data-random="1" title="随机选择一位棋手">🎲<b>随机</b></button>');
+    wrap.innerHTML = chips.join('');
   }
 
   // 棋手主动技能：每局一次，准备阶段可用
@@ -4973,9 +5072,10 @@
     const activeText = state.heroActiveUsed
       ? '本局已使用'
       : (state.phase === 'prep' ? '可在准备阶段点击顶部 ✨ 发动' : '仅准备阶段可发动');
+    const tagLabel = hero.tag === 'owned' ? '万金油' : hero.tag;
     showModal(
       '<h2>' + hero.icon + ' ' + hero.name + '</h2>' +
-      '<div class="modal-sub">棋手流派 · ' + hero.tag + '</div>' +
+      '<div class="modal-sub">棋手流派 · ' + tagLabel + '</div>' +
       '<div class="hero-info-skill">' + hero.skill + '</div>' +
       '<div class="hero-info-desc">' + hero.desc + '</div>' +
       '<div class="hero-info-active">主动技能：' + activeText + '</div>' +
@@ -4990,6 +5090,10 @@
     if (!hero) return;
     s.heroId = selectedHeroId;
     s.wishTag = hero.tag === 'owned' ? null : hero.tag;
+    if (hero.maxHp) {
+      s.maxHp = hero.maxHp;
+      s.hp = hero.maxHp;
+    }
     if (typeof hero.start === 'function') hero.start(s);
   }
 
@@ -5091,8 +5195,9 @@
     socket.onopen = function () {
       online.connected = true;
       onlineStatus('已连接，正在进入房间...');
-      if (action === 'create') socket.send(JSON.stringify({ type: 'create' }));
-      else socket.send(JSON.stringify({ type: 'join', code: code }));
+      const myMaxHp = (HERO_DB[selectedHeroId] && HERO_DB[selectedHeroId].maxHp) || MAX_HP;
+      if (action === 'create') socket.send(JSON.stringify({ type: 'create', maxHp: myMaxHp }));
+      else socket.send(JSON.stringify({ type: 'join', code: code, maxHp: myMaxHp }));
     };
     socket.onmessage = function (ev) {
       let msg;
@@ -5190,8 +5295,8 @@
     state.you = msg.you;
     // 联机同样应用开局棋手
     applyHero(state);
-    state.hp = msg.hp || MAX_HP;
-    state.oppHp = msg.hp || MAX_HP;
+    state.hp = msg.hp || state.maxHp || MAX_HP;
+    state.oppHp = msg.oppHp || state.hp;
     state.round = 0;
     onlineScopePending = false;
     els.startScreen.classList.add('hidden');
@@ -5456,6 +5561,14 @@
     const heroPickEl = $('#heroPick');
     if (heroPickEl) {
       heroPickEl.addEventListener('click', function (e) {
+        if (e.target.closest('[data-random]')) {
+          const ids = Object.keys(HERO_DB);
+          const pool = ids.filter(function (id) { return id !== selectedHeroId; });
+          selectedHeroId = pick(pool.length ? pool : ids);
+          renderHeroPick();
+          toast('随机棋手：' + HERO_DB[selectedHeroId].name);
+          return;
+        }
         const btn = e.target.closest('[data-hero]');
         if (!btn) return;
         selectedHeroId = btn.getAttribute('data-hero');
