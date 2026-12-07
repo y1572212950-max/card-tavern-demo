@@ -5072,7 +5072,7 @@
     const activeText = state.heroActiveUsed
       ? '本局已使用'
       : (state.phase === 'prep' ? '可在准备阶段点击顶部 ✨ 发动' : '仅准备阶段可发动');
-    const tagLabel = hero.tag === 'owned' ? '万金油' : hero.tag;
+    const tagLabel = hero.tag === 'owned' ? '无流派许愿' : hero.tag;
     showModal(
       '<h2>' + hero.icon + ' ' + hero.name + '</h2>' +
       '<div class="modal-sub">棋手流派 · ' + tagLabel + '</div>' +
