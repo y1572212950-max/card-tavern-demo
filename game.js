@@ -305,7 +305,7 @@
       name: '灌铅骰子', tier: 3, w: 1, h: 1, price: 2, icon: '🎲', iconArt: true,
       special: 'loaded_dice',
       stat: '所有骰子最小点数 +2',
-      desc: '辅助投掷物。所有骰子的最小点数 +2；多个灌铅骰子可叠加。'
+      desc: '辅助投掷物。所有骰子的最小点数 +2，最多提升到当前骰子的最大点数；多个灌铅骰子可叠加。'
     },
     lucky_coin: {
       name: '幸运币', tier: 2, w: 1, h: 1, price: 2, icon: '🪙', iconArt: true, handOnly: true,
@@ -1285,6 +1285,18 @@
     if (def.special === 'ammo_box') return '备弹+' + ((def.ammoBonus || 8) * (golden ? 2 : 1));
     if (def.special === 'element_forge') return '元素每段+' + (2 * (golden ? 2 : 1));
     if (def.special === 'ranged_bag') return '相邻远程+' + (2 * (golden ? 2 : 1));
+    if (def.special === 'loaded_dice') return '骰子最小+' + (2 * (golden ? 2 : 1));
+    if (def.special === 'dice_fate') return '骰子取高';
+    if (def.special === 'empty_fort') return '护盾+5';
+    if (def.special === 'abacus') return '金币加伤';
+    if (def.special === 'battle_array') return '近战+2';
+    if (def.special === 'all_out') return '攻击+1次';
+    if (def.special === 'last_stand') return '残血×1.5';
+    if (def.special === 'lone_hero') return '单武器×3';
+    if (def.special === 'arrow_rain') return '箭+5';
+    if (def.special === 'whetstone') return '匕首+1击';
+    if (def.special === 'gem_cutter') return '宝石+25%';
+    if (def.special === 'gem_resonance') return '镶宝+2';
     if (def.special === 'shield_bash') {
       return '伤害 ' + ((def.dmg || 0) * (golden ? 2 : 1)) + ' · 护盾 ' + ((def.shield || 0) * (golden ? 2 : 1));
     }
@@ -1299,10 +1311,12 @@
     return !!def && ((def.dmg || 0) > 0 || def.special === 'dice' ||
       def.special === 'arrow' || def.special === 'firearm');
   }
-  function boardDamageText(def, card, finalDmg) {
-    if (!isDamageCardDef(def) || finalDmg == null) return damageText(def, card.golden);
-    const v = Math.round(finalDmg);
-    if (def.special === 'dice') return v > 0 ? '预计 ' + v : '骰 1~6';
+  function boardDamageText(def, card, part) {
+    if (def.special === 'dice' && part && part.min != null && part.max != null) {
+      return part.min === part.max ? '预计 ' + part.min : '预计 ' + part.min + '~' + part.max;
+    }
+    if (!isDamageCardDef(def) || !part) return damageText(def, card.golden);
+    const v = Math.round(part.dmg || 0);
     if (v > 0) return '总伤 ' + v;
     if (def.special === 'arrow') return '未发射';
     return damageText(def, card.golden);
@@ -1522,6 +1536,7 @@
       roundSpend: 0,
       pendingGold: 0,
       lastRoundDamage: 0,
+      lastRoundRecord: null,
       bestDamage: 0,
       lastOppBoard: [],
       trinkets: [],
@@ -1816,11 +1831,12 @@
       if (def.special === 'banner') hasBanner = true;
       if (def.special === 'drum') drumFactor *= (card.golden ? 4 : 2);
     }
+    const diceMax = (hasSuperDice ? 6 + diceNameCount : 6) + diceGodMax + diceCupMax;
+    // 最小点数可以吃到灌铅骰子等加成，但最终不能超过当前骰子最大点数
     const diceMin = Math.min(
-      (hasSuperDice ? 6 + diceNameCount : 6) + diceGodMax,
+      diceMax,
       1 + (heroId === 'gambler' ? 1 : 0) + loadedDiceMin + diceGodMin + (hexDiceMin ? 1 : 0) + (opts.handDiceMin || 0)
     );
-    const diceMax = (hasSuperDice ? 6 + diceNameCount : 6) + diceGodMax + diceCupMax;
     const diceFlat = hexLowTier ? 1 : 0;
 
     function bladeBonusFor(card) {
@@ -1876,6 +1892,8 @@
     let unfired = 0;
     let firearmTotal = 0;
     const dmgByUid = {};
+    const dmgMinByUid = {};
+    const dmgMaxByUid = {};
 
     for (const card of cards) {
       const def = CARD_DB[card.cardId];
@@ -1941,6 +1959,8 @@
         if (heroDiceDouble) { minSum *= 2; maxSum *= 2; }
         diceTotalMin += minSum;
         diceTotalMax += maxSum;
+        dmgMinByUid[card.uid] = minSum;
+        dmgMaxByUid[card.uid] = maxSum;
         dmgByUid[card.uid] = sum;
         diceTotal += sum;
         continue;
@@ -2048,10 +2068,13 @@
     }
     const parts = cards.map(function (c) {
       const d = CARD_DB[c.cardId];
+      const hasRange = dmgMinByUid[c.uid] != null && dmgMaxByUid[c.uid] != null;
       return {
         uid: c.uid,
         name: d.name,
         dmg: Math.round((dmgByUid[c.uid] || 0) * bannerMult),
+        min: hasRange ? Math.round(dmgMinByUid[c.uid] * bannerMult) : undefined,
+        max: hasRange ? Math.round(dmgMaxByUid[c.uid] * bannerMult) : undefined,
         weapon: isWeapon(d) || d.special === 'arrow' || d.special === 'firearm'
       };
     });
@@ -2063,7 +2086,13 @@
       diceTotalMax *= 1.5;
       arrowTotal *= 1.5;
       firearmTotal *= 1.5;
-      for (const part of parts) part.dmg = Math.round(part.dmg * 1.5);
+      for (const part of parts) {
+        part.dmg = Math.round(part.dmg * 1.5);
+        if (part.min != null) {
+          part.min = Math.round(part.min * 1.5);
+          part.max = Math.round(part.max * 1.5);
+        }
+      }
     }
 
     // 背水一战：血量低于对手时全体总伤害 +50%
@@ -2074,7 +2103,13 @@
       diceTotalMax *= 1.5;
       arrowTotal *= 1.5;
       firearmTotal *= 1.5;
-      for (const part of parts) part.dmg = Math.round(part.dmg * 1.5);
+      for (const part of parts) {
+        part.dmg = Math.round(part.dmg * 1.5);
+        if (part.min != null) {
+          part.min = Math.round(part.min * 1.5);
+          part.max = Math.round(part.max * 1.5);
+        }
+      }
     }
 
     return {
@@ -2902,6 +2937,7 @@
     els.heroInfoBtn = $('#heroInfoBtn');
     els.heroSkillLine = $('#heroSkillLine');
     els.homeBtn = $('#homeBtn');
+    els.lastDamageBtn = $('#lastDamageBtn');
     els.selectInfo = $('#selectInfo');
     els.cardActionBar = $('#cardActionBar');
     els.tasksBtn = $('#tasksBtn');
@@ -3085,7 +3121,7 @@
     els.gameScreen.classList.add('mode-ai');
     const pScore = computeBoardScore(state.board, state.unlocked, boardPreviewOpts());
     const dmgMap = {};
-    for (const part of pScore.parts || []) dmgMap[part.uid] = part.dmg;
+    for (const part of pScore.parts || []) dmgMap[part.uid] = part;
 
     els.roundNum.textContent = state.round;
     els.playerHp.textContent = state.hp;
@@ -4607,6 +4643,7 @@
     if (state.board.some(c => CARD_DB[c.cardId].special === 'scope')) {
       result.scope = boardSummary(state.ai.cards);
     }
+    state.lastRoundRecord = snapshotRoundRecord(p, a, result);
     consumeRoundCards();
 
     advanceYangyouji(p.arrowCount);
@@ -4762,12 +4799,12 @@
       '<p>血量归零即失败；任意一方血量归零时对局结束。</p>' +
       '<h3>战斗得分</h3>' +
       '<p>每张武器牌按「伤害 × 攻击次数」计入总分；骰子在准备阶段只显示预估伤害区间，进入战斗结算时才逐颗单独投掷 1~6；弓发射场上所有箭，连弩只发射相邻的箭；「刀」使相邻近战武器伤害 +1，「羽扇」使相邻武器伤害 +2（箭也吃加成）；「锤子」使全体近战武器伤害 +1，「镰刀」使相邻近战武器攻击次数 +1；「双股剑」使相邻武器攻击次数 +1；幸运骰子让所有骰子点数 +1，爆裂骰子让所有骰子多投一次；火器按「备弹 × 每发伤害」计分，弹匣为相邻火器补充备弹，但火器和子弹都不吃任何增伤；圆盾在受到伤害时抵消 1 点，方盾抵消 2 点。金色卡牌的具体升级效果以详情页「金色升级」为准：武器通常是每段伤害 ×2（攻击次数不变），骰子是每次投掷点数 ×2（投掷次数不变），火器是备弹 ×2。</p>' +
-      '<p>流派组件：匕首流可用袖剑、磨刀石、刺客大师、淬毒匕首叠加攻击次数；箭流可用箭袋（每 2 支箭全体箭 +3）、箭雨（无需弓即可发射，每支 +5）、穿云箭（邻弓 +1 次）；火器流可用弹药箱（相邻火器 +8 备弹）、军火库（基础备弹 +50%）；骰子流可用灌铅骰子（最小点 +2）、赌神（最大 +2 / 最小 +1）、命运骰（投两次取高）；近战流可用长戟、连枷（邻锤 / 镰 +1 击）、战阵（3 件近战全体 +2）、一骑当千（仅 1 件伤害武器时 ×3）；算盘按金币提供全体加伤，商会每回合提供金币；元素流可用元素坩埚（所有元素武器每段 +2），远程投掷流可用镖囊（相邻远程每段 +2），火器前期可用火药罐（相邻火器 +4 备弹），防御过渡可用盾击（近战伤害同时提供护盾）。匕首占格为 1×2，仍然造成 3×3 伤害。拳法流依靠拳套、双节棍、铁拳套的多段近战，装备区每有 1 件其他拳法武器每段 +1（最多 +2），拳谱再提升拳法攻击次数，前期用 1~2 费拳套即可平滑过渡。</p>' +
+      '<p>流派组件：匕首流可用袖剑、磨刀石、刺客大师、淬毒匕首叠加攻击次数；箭流可用箭袋（每 2 支箭全体箭 +3）、箭雨（无需弓即可发射，每支 +5）、穿云箭（邻弓 +1 次）；火器流可用弹药箱（相邻火器 +8 备弹）、军火库（基础备弹 +50%）；骰子流可用灌铅骰子（最小点 +2，最多提升到当前骰子上限）、赌神（最大 +2 / 最小 +1）、命运骰（投两次取高）；近战流可用长戟、连枷（邻锤 / 镰 +1 击）、战阵（3 件近战全体 +2）、一骑当千（仅 1 件伤害武器时 ×3）；算盘按金币提供全体加伤，商会每回合提供金币；元素流可用元素坩埚（所有元素武器每段 +2），远程投掷流可用镖囊（相邻远程每段 +2），火器前期可用火药罐（相邻火器 +4 备弹），防御过渡可用盾击（近战伤害同时提供护盾）。匕首占格为 1×2，仍然造成 3×3 伤害。拳法流依靠拳套、双节棍、铁拳套的多段近战，装备区每有 1 件其他拳法武器每段 +1（最多 +2），拳谱再提升拳法攻击次数，前期用 1~2 费拳套即可平滑过渡。</p>' +
       '<h3>组牌与库存</h3>' +
       '<p>初始 3×3 组牌栏，可在商店购买组牌栏无限扩建；每次扩建增加的是单个 1×1 格子（+2 格则增加两个小格），棋盘变长后可上下滑动查看，格子尺寸不会缩小。购买的卡牌先进入库存（上限 10 张），可直接拖到组牌栏，也可以点选卡牌后再点格子；点击卡牌覆盖范围内的任意格子即可放下。非正方形卡牌支持旋转 90° 摆放。前 3 回合出售普通卡全额返还售价，第 4 回合起每张回收 1 金币；带有特殊出售效果的棋子仍按自身效果结算。两张相同卡牌可合成金色卡，占格不变、效果翻倍。</p>' +
       '<p class="rule-line">卡牌上的「占格」表示占用空间，「伤害」表示战斗得分。组牌栏上显示的是包含场上光环、宝石、海克斯与棋手加成后的最终总伤；原始基础伤害和金色升级效果可以在卡牌详情里查看。</p>' +
       '<h3>操作</h3>' +
-      '<p>拖动手牌或场上的卡牌到空格放置；在装备区内拖动可移动位置，拖到其他装备上会交换位置；拖到同名卡牌上会弹出合成确认；把场上卡牌拖回手牌即可收回。双击手牌卡牌可快速放到第一个空位。选中卡牌后，底部操作条会显示详情 / 旋转 / 合成 / 收回 / 出售；「收回全部」会把装备区所有卡牌收回手牌（需手牌有足够空位）。右上角 🏠 可返回主菜单。</p>' +
+      '<p>拖动手牌或场上的卡牌到空格放置；在装备区内拖动可移动位置，拖到其他装备上会交换位置；拖到同名卡牌上会弹出合成确认；把场上卡牌拖回手牌即可收回。双击手牌卡牌可快速放到第一个空位。选中卡牌后，底部操作条会显示详情 / 旋转 / 合成 / 收回 / 出售；「收回全部」会把装备区所有卡牌收回手牌（需手牌有足够空位）。右上角 📊 可随时查看上回合伤害记录，🏠 可返回主菜单。</p>' +
       '<h3>宝石 · 元素 · 棋类</h3>' +
       '<p>所有武器都有 1 格宝石槽。宝石会随机出现在商店里，和武器一样买走后就消失，必须刷新商店才会再次出现；宝石不能出售、不能合成、镶嵌后不能摘除，武器出售时宝石随之消失且不计价值。宝石按等级提供效果，元素宝石会给相邻武器附加 5 点对应元素伤害（自身不获得）。</p>' +
       '<p>元素词条：寒冰（寒冰箭）、燃烧（火矢箭）、毒素（淬毒匕首）。元素伤害独立计入总分，目前不做额外控制效果；海克斯「元素亲和」会让带元素的武器每段 +2 伤害。</p>' +
@@ -4813,13 +4850,13 @@
     const w = rot ? def.h : def.w;
     const h = rot ? def.w : def.h;
     const rows = [];
-    let boardFinal = null;
+    let boardPart = null;
     if (!def.isGem && typeof source === 'object' && source && state && state.board) {
       const onBoard = state.board.find(c => c.uid === source.uid);
       if (onBoard) {
         const pv = computeBoardScore(state.board, state.unlocked, boardPreviewOpts());
         const part = (pv.parts || []).find(p => p.uid === source.uid);
-        if (part && isDamageCardDef(def)) boardFinal = part.dmg;
+        if (part && isDamageCardDef(def)) boardPart = part;
       }
     }
     if (def.isGem) {
@@ -4840,8 +4877,11 @@
       const valueLabel = (!isDamageCardDef(def) || def.special === 'magazine' || def.special === 'shield')
         ? '效果' : '基础伤害';
       rows.push([valueLabel, damageValue(def, golden)]);
-      if (boardFinal != null) {
-        rows.push([def.special === 'dice' ? '场上预计伤害' : '场上最终总伤', String(boardFinal)]);
+      if (boardPart) {
+        const finalText = def.special === 'dice'
+          ? (boardPart.min === boardPart.max ? String(boardPart.min) : boardPart.min + '~' + boardPart.max)
+          : String(boardPart.dmg);
+        rows.push([def.special === 'dice' ? '场上预计伤害' : '场上最终总伤', finalText]);
       }
       rows.push(['金色升级', goldenUpgradeText(def)]);
       if (def.element) rows.push(['元素', ELEMENT_LABEL[def.element]]);
@@ -5019,6 +5059,68 @@
       : '<span class="scope-empty">没有拿到对手布阵情报</span>';
     return '<div class="combat-scope"><div class="cscope-title">🔎 狙击瞄准镜 · ' +
       (title || '对手上一回合布阵') + '</div><div class="cscope-list">' + chips + '</div></div>';
+  }
+
+  // 记录本回合伤害，供「上回合伤害」按钮随时查看
+  function snapshotRoundRecord(p, a, result) {
+    return {
+      round: state.round,
+      myScore: p.score,
+      myScoreMin: p.scoreMin != null ? p.scoreMin : p.score,
+      myScoreMax: p.scoreMax != null ? p.scoreMax : p.score,
+      oppScore: a && a.score != null ? a.score : 0,
+      melee: p.melee || 0,
+      arrows: p.arrows || 0,
+      firearms: p.firearms || 0,
+      dice: p.dice || 0,
+      shields: p.shields || 0,
+      result: result.type,
+      damageDealt: result.type === 'win' ? result.dmg : 0,
+      damageTaken: result.type === 'lose' ? result.dmg : 0,
+      base: result.base || 0,
+      parts: (p.parts || [])
+        .filter(x => x.dmg > 0 || x.min != null)
+        .map(x => ({ name: x.name, dmg: x.dmg, min: x.min, max: x.max }))
+    };
+  }
+
+  function showLastDamageRecord() {
+    if (!state || !state.lastRoundRecord) {
+      toast('还没有上回合伤害记录');
+      return;
+    }
+    const r = state.lastRoundRecord;
+    const scoreText = r.myScoreMin !== r.myScoreMax
+      ? r.myScoreMin + '~' + r.myScoreMax : String(r.myScore);
+    const resultText = r.result === 'win' ? '✅ 胜利' : (r.result === 'lose' ? '❌ 失败' : '⚔️ 平局');
+    const typeRows = [
+      ['近战', r.melee],
+      ['箭矢', r.arrows],
+      ['火器', r.firearms],
+      ['骰子', r.dice + '（预计）'],
+      ['护盾', r.shields]
+    ];
+    const partRows = r.parts.map(function (x) {
+      const dmgText = x.min != null && x.max != null
+        ? (x.min === x.max ? String(x.min) : x.min + '~' + x.max)
+        : String(x.dmg);
+      return '<div class="cd-row"><span>' + x.name + '</span><b>' + dmgText + '</b></div>';
+    }).join('');
+    showModal(
+      '<h2>第 ' + r.round + ' 回合 · 伤害记录</h2>' +
+      '<div class="modal-sub">' + resultText + ' · 你的得分 ' + scoreText + ' / 对手 ' + r.oppScore + '</div>' +
+      '<div style="margin-top:10px">' +
+      typeRows.map(function (x) {
+        return '<div class="cd-row"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>';
+      }).join('') +
+      '</div>' +
+      '<div class="modal-sub" style="margin-top:10px">卡牌伤害明细</div>' +
+      (partRows || '<div class="cd-row"><span>没有造成伤害的卡牌</span><b>0</b></div>') +
+      '<div class="modal-sub" style="margin-top:10px">造成血量伤害 ' + r.damageDealt +
+      ' · 损失血量 ' + r.damageTaken + '</div>' +
+      closeButton(),
+      { dismissible: true }
+    );
   }
 
   function showCombatModal(p, a, result, after) {
@@ -5456,6 +5558,7 @@
       return;
     }
     if (hasScope) onlineScopePending = true;
+    state.pendingRoundParts = p;
     state.phase = 'waiting';
     state.selectedUid = null;
     showModal(
@@ -5480,6 +5583,15 @@
     // 战旗 / 闪光弹 / 瞄准镜在回合结算后才消耗，取消准备不会误消耗
     consumeRoundCards();
     state.round = msg.round;
+    const preRound = state.pendingRoundParts;
+    if (preRound) {
+      state.lastRoundRecord = snapshotRoundRecord(preRound, { score: msg.oppScore }, {
+        type: msg.outcome,
+        dmg: msg.outcome === 'win' ? msg.damageDealt : (msg.outcome === 'lose' ? msg.damageTaken : 0),
+        base: 0
+      });
+      state.pendingRoundParts = null;
+    }
     state.hp = msg.yourHp;
     state.oppHp = msg.oppHp;
     state.phase = 'prep';
@@ -5682,6 +5794,7 @@
     $('#rulesBtn').addEventListener('click', showRules);
     $('#startGalleryBtn').addEventListener('click', function () { showGallery('all'); });
     $('#galleryBtn').addEventListener('click', function () { showGallery('all'); });
+    if (els.lastDamageBtn) els.lastDamageBtn.addEventListener('click', showLastDamageRecord);
     els.tasksBtn.addEventListener('click', function () { if (state) showTasks(); });
     els.hexesBtn.addEventListener('click', function () { if (state) showHexes(); });
 
