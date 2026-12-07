@@ -1,4 +1,4 @@
-﻿﻿:root{
+﻿﻿﻿﻿:root{
   --bg:#080a11;
   --bg2:#0e1120;
   --panel:#141827;
@@ -46,6 +46,7 @@ b{font-weight:800;}
 .income-row b{color:#ffe0a3;font-size:11px;}
 .income-total{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding-top:7px;border-top:1px solid rgba(255,255,255,.09);font-size:11px;color:#dfe5f2;}
 .income-total b{color:#ffd989;font-size:13px;}
+.bet-row{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap;}
 .muted{color:var(--muted);font-weight:400;}
 .small{font-size:11px;}
 
