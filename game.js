@@ -769,6 +769,14 @@
     ban_melee: {
       name: '止戈令', icon: '🕊️', price: 5, stat: '近战类商店出现 -50%',
       desc: '商店中「近战」类卡牌出现概率降低 50%。'
+    },
+    berserk_axe: {
+      name: '狂战斧', icon: '🪓', price: 7, stat: '近战每段 +3 伤害',
+      desc: '所有近战武器每段伤害 +3。'
+    },
+    sniper_badge: {
+      name: '神射徽章', icon: '🎖️', price: 7, stat: '远程与箭每段 +3 伤害',
+      desc: '所有远程投掷武器和箭每段伤害 +3。'
     }
   };
   Object.keys(TRINKET_DB).forEach(function (id) { TRINKET_DB[id].id = id; });
@@ -817,7 +825,7 @@
     collector: {
       name: '收藏家', icon: '📚', tag: 'owned',
       skill: '开局随机 1 阶卡 · 主动：获得当前等级随机卡',
-      desc: '开局获得一张随机 1 阶卡；商店更容易出现你已拥有的卡；主动：获得一张当前等级的随机卡。',
+      desc: '开局获得一张随机 1 阶卡；商店有 15% 概率出现你已拥有的非棋类卡；主动：获得一张当前等级的随机卡。',
       start: function () {
         // 避免开局随机到没有弓的箭、或没有箭的弓，导致起手完全用不了
         const pool = Object.keys(CARD_DB).filter(function (id) {
@@ -1111,6 +1119,20 @@
       id: 'no_arrow', name: '断箭令', icon: '🪶',
       desc: '本局商店中「弓箭」类卡牌出现概率降低 70%。',
       apply: s => { s.shopBan = s.shopBan || {}; s.shopBan.arrow = 0.7; }
+    },
+    {
+      id: 'lucky_start', name: '天胡开局', icon: '🌟',
+      desc: '立即获得一张比当前商店等级高一阶的随机卡，并获得 3 金币。',
+      apply: s => {
+        addCardToInv(randomCardOfTier(Math.min(5, (s.shopLevel || 1) + 1)));
+        s.gold += 3;
+        toast('天胡开局：获得一张高阶卡与 3 金币');
+      }
+    },
+    {
+      id: 'windfall', name: '暴富', icon: '💰',
+      desc: '立即获得 8 金币。',
+      apply: s => { s.gold += 8; }
     }
   ];
 
@@ -1799,7 +1821,8 @@
         }
         const atkBonus = gemAtkFor(card) + (adjMeleeBonus[card.uid] || 0);
         let per = def.dmg * mult + blade + iceBonusFor(card) + atkBonus + quiverBonus + abacusBonus +
-          (hexArrow ? 4 : 0) + (hexLowTier && def.tier <= 2 ? 1 : 0) + (onHighGround ? 2 : 0);
+          (hexArrow ? 4 : 0) + (hexLowTier && def.tier <= 2 ? 1 : 0) + (onHighGround ? 2 : 0) +
+          (trinkets.indexOf('sniper_badge') >= 0 ? 3 : 0);
         // 宝石共鸣：按已镶嵌宝石数加伤
         if (hasGemResonance) per += gemWeaponCount * 2 * mult;
         // 箭雨：每支箭额外 +5
@@ -1833,7 +1856,9 @@
           (def.melee ? meleeAuraBonus : 0) + (hexLowTier && def.tier <= 2 ? 1 : 0) +
           (hexElement && def.element ? 2 : 0) + (onHighGround ? 2 : 0) + (def.melee ? handMelee : 0) +
           (def.element ? elementForgeBonus : 0) + (def.ranged ? (rangedBagFor[card.uid] || 0) : 0) +
-          (def.fist ? Math.min(3, Math.max(0, fistCount - 1)) : 0);
+          (def.fist ? Math.min(3, Math.max(0, fistCount - 1)) : 0) +
+          (def.melee && trinkets.indexOf('berserk_axe') >= 0 ? 3 : 0) +
+          (def.ranged && trinkets.indexOf('sniper_badge') >= 0 ? 3 : 0);
         // 战阵：至少 3 件近战时全体近战 +2；算盘：按金币加伤；锋矢阵：同排 +2；宝石共鸣：按宝石数加伤
         if (def.melee && meleeCount >= 3) per += battleArrayBonus;
         per += abacusBonus;
@@ -2151,12 +2176,13 @@
       cardId = 'arrow';
     } else {
       const maxTier = maxTierForLevel(state.shopLevel);
-      // 收藏家：30% 概率出现已拥有的卡
-      if (state.heroId === 'collector' && Math.random() < 0.3) {
+      // 收藏家：15% 概率出现已拥有的卡
+      if (state.heroId === 'collector' && Math.random() < 0.15) {
         const owned = ownCardIds(state);
         const ownedPool = Object.keys(CARD_DB).filter(id => {
           const d = CARD_DB[id];
-          return owned.has(id) && d.tier <= maxTier && !d.isGem && !d.noShop && !d.placeholder;
+          return owned.has(id) && d.tier <= maxTier && !d.isGem && !d.noShop && !d.placeholder &&
+            d.special !== 'chess';
         });
         if (ownedPool.length) cardId = pick(ownedPool);
       }
@@ -4486,7 +4512,7 @@
       '<h3>经济</h3>' +
       '<p>每个回合开始自动获得金币：第 1 回合 4 金币，之后每回合 +1，最多 10 金币。金币只能用于商店。</p>' +
       '<h3>棋手与许愿</h3>' +
-      '<p>开局可选择一位棋手：猎人（开局弓 + 1 木箭）、铁匠（开局短剑，合成额外 +1 金币）、军火商（开局旧左轮 3×5）、赌徒（开局 2 骰子，骰子最小点数 +1）、商人（开局 +3 金币，每回合额外 +1 金币）、收藏家（开局随机 1 阶卡，商店更容易出现已拥有的卡）、刺客（开局匕首，主动磨刀石）、阵法师（开局飞刀，中间一排为高地）、盾卫（开局木盾，主动圆盾）、炼金师（开局火油瓶，主动火油瓶 +2 金币）、镖师（开局飞刀，主动 2 把飞刀）、武僧（开局拳套，主动 2 个拳套）、学者（开局额外选 1 个海克斯，主动 4 金币）。每位棋手对应一个流派，商店有 20% 概率出现该流派的卡牌。棋手主动技能每局一次，点击顶部计时器旁的棋手图标发动。</p>' +
+      '<p>开局可选择一位棋手：猎人（开局弓 + 1 木箭）、铁匠（开局短剑，合成额外 +1 金币）、军火商（开局旧左轮 3×5）、赌徒（开局 2 骰子，骰子最小点数 +1）、商人（开局 +3 金币，每回合额外 +1 金币）、收藏家（开局随机 1 阶卡，商店 15% 概率出现已拥有的非棋类卡）、刺客（开局匕首，主动磨刀石）、阵法师（开局飞刀，中间一排为高地）、盾卫（开局木盾，主动圆盾）、炼金师（开局火油瓶，主动火油瓶 +2 金币）、镖师（开局飞刀，主动 2 把飞刀）、武僧（开局拳套，主动 2 个拳套）、学者（开局额外选 1 个海克斯，主动 4 金币）。每位棋手对应一个流派，商店有 20% 概率出现该流派的卡牌。棋手主动技能每局一次，点击顶部计时器旁的棋手图标发动。</p>' +
       '<h3>商店</h3>' +
       '<p>商店等级 1~5，升级花费：1→2 为 5，2→3 为 7，3→4 为 8，4→5 为 10。每次刷新按商店等级的概率抽取各阶卡牌，高阶牌概率更低：</p>' +
       '<p class="rule-line">1级 1阶100%；2级 1阶75% / 2阶25%；3级 55% / 30% / 15%；4级 40% / 32% / 22% / 6%；5级 30% / 30% / 25% / 10% / 5%。</p>' +
@@ -5193,6 +5219,7 @@
     }
     const pv = computeBoardScore(state.board, state.unlocked, {
       hexMelee: state.hexMelee, preview: true, doubleDmg: state.hexDoubleDmg,
+      trinkets: state.trinkets,
       hexDiceMin: state.hexDiceMin, hexArrow: state.hexArrow,
       hexDaggerHits: state.hexDaggerHits, hexLowTier: state.hexLowTier,
       hexElement: state.hexElement,
