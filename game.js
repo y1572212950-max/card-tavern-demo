@@ -1285,6 +1285,11 @@
     if (def.special === 'ammo_box') return '备弹+' + ((def.ammoBonus || 8) * (golden ? 2 : 1));
     if (def.special === 'element_forge') return '元素每段+' + (2 * (golden ? 2 : 1));
     if (def.special === 'ranged_bag') return '相邻远程+' + (2 * (golden ? 2 : 1));
+    if (def.special === 'quiver') return '箭+3/2支（上限12）';
+    if (def.special === 'arsenal') return '备弹+50%';
+    if (def.special === 'merchant_guild') return '回合+2金';
+    if (def.special === 'black_market') return '回合+1金';
+    if (def.special === 'dice_god') return '骰子+1/+2';
     if (def.special === 'loaded_dice') return '骰子最小+' + (2 * (golden ? 2 : 1));
     if (def.special === 'dice_fate') return '骰子取高';
     if (def.special === 'empty_fort') return '护盾+5';
@@ -1421,6 +1426,7 @@
     if (def.special === 'dice') return '随机 1~6';
     if (def.special === 'bow') return golden ? '发射所有箭（箭矢伤害 ×2）' : '发射场上所有箭';
     if (def.special === 'crossbow') return golden ? '发射相邻所有箭（箭矢伤害 ×2）' : '发射相邻所有箭';
+    if (def.special === 'shortbow') return golden ? '发射相邻的箭（箭矢伤害 ×2）' : '发射相邻的箭';
     if (def.special === 'yangyouji') return '射出装备栏所有箭（每 10 支升级）';
     if (def.special === 'superdice') return '骰子最大点数 = 名称带「骰子」的卡牌数';
     if (def.special === 'banner') return '本回合总伤害 ×2（结算后消失）';
@@ -1450,11 +1456,21 @@
     if (def.special === 'ranged_bag') {
       return '相邻远程武器每段 +' + (2 * (golden ? 2 : 1));
     }
+    if (def.special === 'loaded_dice') {
+      return '所有骰子最小点数 +' + (2 * (golden ? 2 : 1));
+    }
+    if (def.special === 'empty_fort') {
+      return '没有其他近战时 +' + (5 * (golden ? 2 : 1)) + ' 护盾';
+    }
+    if (def.special === 'battle_array') {
+      return '至少 3 件近战时，全体近战 +' + (2 * (golden ? 2 : 1));
+    }
     if (def.special === 'shield_bash') {
       return ((def.dmg || 0) * (golden ? 2 : 1)) + ' 伤害 · 护盾 ' + ((def.shield || 0) * (golden ? 2 : 1));
     }
     if (def.special === 'shield') return '受伤 −' + (def.shield || 1) * (golden ? 2 : 1);
     if (def.special === 'arrow') return String((def.dmg || 0) * (golden ? 2 : 1));
+    if (!isDamageCardDef(def)) return def.stat || statLine(def);
     const dmg = (def.dmg || 0) * (golden ? 2 : 1);
     const hits = def.hits || 1;
     return hits > 1 ? dmg + '×' + hits : String(dmg);
@@ -4893,9 +4909,15 @@
         ? '效果' : '基础伤害';
       rows.push([valueLabel, damageValue(def, golden)]);
       if (boardPart) {
-        const finalText = def.special === 'dice'
-          ? (boardPart.min === boardPart.max ? String(boardPart.min) : boardPart.min + '~' + boardPart.max)
-          : String(boardPart.dmg);
+        let finalText;
+        if (def.special === 'dice') {
+          finalText = boardPart.min === boardPart.max
+            ? String(boardPart.min) : boardPart.min + '~' + boardPart.max;
+        } else if (def.special === 'arrow' && boardPart.dmg <= 0) {
+          finalText = '0（未发射，需要弓/连弩）';
+        } else {
+          finalText = String(boardPart.dmg);
+        }
         rows.push([def.special === 'dice' ? '场上预计伤害' : '场上最终总伤', finalText]);
       }
       rows.push(['金色升级', goldenUpgradeText(def)]);
@@ -4903,6 +4925,7 @@
       if (isWeaponDef(def)) {
         const g = gemId ? CARD_DB[gemId] : null;
         rows.push(['宝石槽', g ? g.name : '空（可镶嵌 1 颗）']);
+        if (g) rows.push(['宝石效果', g.stat || g.desc]);
       }
       rows.push(['可旋转', def.w !== def.h ? '是（点「旋转」）' : '否']);
       rows.push(['商店售价', def.noShop ? '不可购买' : def.price + ' 金币']);
