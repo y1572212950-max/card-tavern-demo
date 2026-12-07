@@ -1522,6 +1522,7 @@
     return {
       round: 0,
       phase: 'prep',
+      devMode: false,
       hp: MAX_HP,
       maxHp: MAX_HP,
       gold: 4,
@@ -2748,6 +2749,11 @@
 
   function updateTimerUI() {
     if (!els.roundTimer) return;
+    if (state && state.devMode) {
+      els.roundTimer.textContent = '⏱ ∞';
+      els.roundTimer.classList.remove('urgent');
+      return;
+    }
     const m = Math.floor(roundTimeLeft / 60);
     const s = roundTimeLeft % 60;
     els.roundTimer.textContent = '⏱ ' + m + ':' + (s < 10 ? '0' + s : s);
@@ -2756,6 +2762,7 @@
 
   function tickTimer() {
     if (!state || !els.gameScreen || els.gameScreen.classList.contains('hidden')) return;
+    if (state.devMode) return;
     if (state.phase !== 'prep') return;
     if (els.modalLayer && !els.modalLayer.classList.contains('hidden')) return;
     if (roundTimeLeft > 0) roundTimeLeft -= 1;
@@ -2873,6 +2880,10 @@
       state.oppHp = state.oppHp || MAX_HP;
       state.ai.cards = [];
       state.ai.unlocked = baseCells();
+    } else if (state.devMode) {
+      // 开发者模式：对手保持空场，方便单人对数值
+      state.ai.cards = [];
+      state.ai.unlocked = baseCells();
     } else {
       if (state.aiAuctionCards && state.aiAuctionCards.length) {
         for (const id of state.aiAuctionCards) placeRandom(ai.cards, ai.unlocked, id);
@@ -2911,7 +2922,7 @@
           applyAuctionUpdate(u);
         }
       }
-    } else if (state.mode !== 'online' && (state.round === 5 || state.round === 10)) {
+    } else if (state.mode !== 'online' && !state.devMode && (state.round === 5 || state.round === 10)) {
       startAuction(auctionPool(), false);
     } else if (state.round === 3 || state.round === 6 ||
                (state.round === 1 && state.extraHexStart)) {
@@ -2968,6 +2979,7 @@
     els.heroInfoBtn = $('#heroInfoBtn');
     els.heroSkillLine = $('#heroSkillLine');
     els.homeBtn = $('#homeBtn');
+    els.devToolsBtn = $('#devToolsBtn');
     els.lastDamageBtn = $('#lastDamageBtn');
     els.selectInfo = $('#selectInfo');
     els.cardActionBar = $('#cardActionBar');
@@ -3149,6 +3161,7 @@
 
   function render() {
     if (!state) return;
+    if (els.devToolsBtn) els.devToolsBtn.classList.toggle('hidden', !state.devMode);
     els.gameScreen.classList.add('mode-ai');
     const pScore = computeBoardScore(state.board, state.unlocked, boardPreviewOpts());
     const dmgMap = {};
@@ -3846,6 +3859,7 @@
     updateTimerUI();
     els.gameScreen.classList.add('hidden');
     els.startScreen.classList.remove('hidden');
+    setDevUi(false);
     if (els.content) els.content.scrollTop = 0;
   }
 
@@ -4680,7 +4694,12 @@
     advanceYangyouji(p.arrowCount);
     checkTasks();
     showCombatModal(p, a, result, function () {
-      if (state.hp <= 0) {
+      if (state.devMode) {
+        // 开发者模式不结束对局：双方血量见底后自动恢复，继续调试
+        if (state.ai.hp <= 0) state.ai.hp = MAX_HP;
+        if (state.hp <= 0) state.hp = state.maxHp || MAX_HP;
+        startRound();
+      } else if (state.hp <= 0) {
         showGameOver(false);
       } else if (state.ai.hp <= 0) {
         showGameOver(true);
@@ -4984,9 +5003,10 @@
     );
   }
 
-  function galleryCardHTML(id) {
+  function galleryCardHTML(id, dataAttr) {
     const def = CARD_DB[id];
     const dims = { w: def.w, h: def.h };
+    const attr = dataAttr || ('data-gal-card="' + id + '"');
     const tags = (def.isGem ? '<i>宝石</i>' : '') +
       (def.melee ? '<i>近战</i>' : '') +
       (def.special === 'firearm' ? '<i>火器</i>' : '') +
@@ -4994,7 +5014,7 @@
       (def.special === 'chess' ? '<i>棋类</i>' : '') +
       (def.element ? '<i>' + ELEMENT_LABEL[def.element] + '</i>' : '') +
       (def.noShop ? '<i>不可购买</i>' : '');
-    return '<button class="gal-card t' + def.tier + '" data-gal-card="' + id + '">' +
+    return '<button class="gal-card t' + def.tier + '" ' + attr + '>' +
       artHTML(def, 'gal-art') +
       '<span class="gal-name">' + def.name + '</span>' +
       '<span class="gal-meta">' + (def.isGem ? '宝石 · ' : '占格 ' + dims.w + '×' + dims.h + ' · ') +
@@ -5002,6 +5022,185 @@
       '<span class="gal-stat">' + statLine(def) + '</span>' +
       (tags ? '<span class="gal-tags">' + tags + '</span>' : '') +
       '</button>';
+  }
+
+  // ------------------------- 开发者模式 -------------------------
+  let devAddGolden = false;
+  let devDirectPlace = false;
+
+  function devCells() {
+    const s = new Set();
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) s.add(keyOf(r, c));
+    return s;
+  }
+
+  function setDevUi(on) {
+    if (els.devToolsBtn) els.devToolsBtn.classList.toggle('hidden', !on);
+  }
+
+  function startDevGame() {
+    state = newState();
+    state.mode = 'dev';
+    state.devMode = true;
+    applyHero(state);
+    state.gold = 999;
+    state.shopLevel = 5;
+    state.levelDiscount = 0;
+    state.unlocked = devCells();
+    state.ai.hp = MAX_HP;
+    state.ai.cards = [];
+    state.ai.unlocked = baseCells();
+    els.startScreen.classList.add('hidden');
+    els.gameScreen.classList.remove('hidden');
+    if (els.content) els.content.scrollTop = 0;
+    setDevUi(true);
+    startRound();
+    toast('开发者模式：全卡牌开放 · 金币 999 · 商店 Lv.5 · 倒计时关闭');
+  }
+
+  function showDevPanel() {
+    if (!state || !state.devMode) return;
+    showModal(
+      '<h2>🛠 开发者模式</h2>' +
+      '<div class="modal-sub">单人沙盒：金币 999 · 商店 Lv.5 · 25 格全开 · 倒计时关闭 · 对手空场</div>' +
+      '<div class="dev-grid">' +
+      '<button class="btn btn-gold" data-dev-act="pool">🃏 全卡库</button>' +
+      '<button class="btn btn-ghost" data-dev-act="gold">🪙 +50 金币</button>' +
+      '<button class="btn btn-ghost" data-dev-act="shop">🏪 商店升满</button>' +
+      '<button class="btn btn-ghost" data-dev-act="unlock">⬛ 解锁全格</button>' +
+      '<button class="btn btn-ghost" data-dev-act="clearBoard">🧹 清空棋盘</button>' +
+      '<button class="btn btn-ghost" data-dev-act="clearInv">🗑 清空手牌</button>' +
+      '<button class="btn btn-ghost" data-dev-act="heal">❤️ 回满血</button>' +
+      '<button class="btn btn-ghost" data-dev-act="dummy">👾 重置对手</button>' +
+      '<button class="btn btn-ghost" data-dev-act="end">⏭ 立即结算</button>' +
+      '<button class="btn btn-ghost" data-dev-act="exit">🚪 退出开发者</button>' +
+      '</div>' +
+      '<div class="dev-hint">提示：全卡库可以选择普通 / 金色，并把卡牌直接放上棋盘；宝石需要加入手牌后再镶嵌。</div>' +
+      closeButton(),
+      { dismissible: true }
+    );
+    els.modalBox.querySelectorAll('[data-dev-act]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const act = btn.getAttribute('data-dev-act');
+        if (act === 'pool') { closeModal(); showDevCardPool('all'); return; }
+        if (act === 'gold') { state.gold += 50; }
+        if (act === 'shop') { state.shopLevel = 5; state.levelDiscount = 0; rollShop(); }
+        if (act === 'unlock') { state.unlocked = devCells(); }
+        if (act === 'clearBoard') { state.board = []; state.selectedUid = null; }
+        if (act === 'clearInv') { state.inv = []; state.selectedUid = null; }
+        if (act === 'heal') { state.hp = state.maxHp || MAX_HP; state.ai.hp = MAX_HP; }
+        if (act === 'dummy') { state.ai.cards = []; state.ai.hp = MAX_HP; }
+        if (act === 'end') { closeModal(); endTurn(); return; }
+        if (act === 'exit') { closeModal(); goMainMenu(); return; }
+        closeModal();
+        render();
+        toast('已执行：' + btn.textContent.trim());
+      });
+    });
+  }
+
+  function devPoolCardHTML(id) {
+    return galleryCardHTML(id, 'data-dev-add="' + id + '"');
+  }
+
+  function showDevCardPool(tierFilter) {
+    if (!state || !state.devMode) return;
+    const filter = tierFilter || 'all';
+    const allIds = Object.keys(CARD_DB).sort(function (a, b) {
+      return CARD_DB[a].tier - CARD_DB[b].tier || CARD_DB[a].name.localeCompare(CARD_DB[b].name, 'zh');
+    });
+    const tabs = ['all', 1, 2, 3, 4, 5].map(function (t) {
+      const on = String(filter) === String(t) ? ' on' : '';
+      return '<button class="gallery-tab' + on + '" data-dev-tier="' + t + '">' +
+        (t === 'all' ? '全部' : t + ' 阶') + '</button>';
+    }).join('');
+    let body = '';
+    if (filter === 'all') {
+      for (let tier = 1; tier <= 5; tier++) {
+        const group = allIds.filter(function (id) { return CARD_DB[id].tier === tier; });
+        if (!group.length) continue;
+        body += '<div class="gal-group"><div class="gal-group-title">' + tier + ' 阶卡牌</div>' +
+          '<div class="gallery-grid">' + group.map(devPoolCardHTML).join('') + '</div></div>';
+      }
+    } else {
+      const group = allIds.filter(function (id) { return CARD_DB[id].tier === Number(filter); });
+      body = '<div class="gallery-grid">' + group.map(devPoolCardHTML).join('') + '</div>';
+    }
+    showModal(
+      '<div class="gallery-title-row"><div><h2>🃏 全卡库</h2>' +
+      '<div class="modal-sub">当前：' + (devAddGolden ? '金色' : '普通') + ' · ' +
+      (devDirectPlace ? '直接上阵' : '加入手牌') + ' · 手牌 ' + state.inv.length + '/10</div></div>' +
+      '<span class="gallery-count">共 ' + allIds.length + ' 张</span></div>' +
+      '<div class="dev-mode-row">' +
+      '<button class="btn btn-small ' + (devAddGolden ? 'btn-ghost' : 'btn-gold dev-active') + '" data-dev-mode="normal">普通</button>' +
+      '<button class="btn btn-small ' + (devAddGolden ? 'btn-gold dev-active' : 'btn-ghost') + '" data-dev-mode="golden">金色</button>' +
+      '<button class="btn btn-small ' + (!devDirectPlace ? 'btn-gold dev-active' : 'btn-ghost') + '" data-dev-place="0">加入手牌</button>' +
+      '<button class="btn btn-small ' + (devDirectPlace ? 'btn-gold dev-active' : 'btn-ghost') + '" data-dev-place="1">直接上阵</button>' +
+      '<button class="btn btn-small btn-ghost" data-dev-clearinv>清空手牌</button>' +
+      '</div>' +
+      '<div class="gallery-tabs">' + tabs + '</div>' +
+      body + closeButton(),
+      { dismissible: true }
+    );
+    els.modalBox.querySelectorAll('[data-dev-tier]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        showDevCardPool(btn.getAttribute('data-dev-tier'));
+      });
+    });
+    els.modalBox.querySelectorAll('[data-dev-mode]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        devAddGolden = btn.getAttribute('data-dev-mode') === 'golden';
+        showDevCardPool(filter);
+      });
+    });
+    els.modalBox.querySelectorAll('[data-dev-place]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        devDirectPlace = btn.getAttribute('data-dev-place') === '1';
+        showDevCardPool(filter);
+      });
+    });
+    els.modalBox.querySelector('[data-dev-clearinv]').addEventListener('click', function () {
+      state.inv = [];
+      state.selectedUid = null;
+      render();
+      showDevCardPool(filter);
+      toast('已清空手牌');
+    });
+    els.modalBox.querySelectorAll('[data-dev-add]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        devAddCard(btn.getAttribute('data-dev-add'));
+      });
+    });
+  }
+
+  function devAddCard(id) {
+    if (!state || !state.devMode || !CARD_DB[id]) return;
+    const def = CARD_DB[id];
+    const golden = devAddGolden && !def.isGem;
+    if (devDirectPlace) {
+      if (def.isGem) {
+        toast('宝石不能直接上阵，请切换「加入手牌」后再镶嵌');
+        return;
+      }
+      const card = placeRandom(state.board, state.unlocked, id, golden);
+      if (!card) {
+        toast('棋盘放不下这张卡，先清空棋盘或解锁更多格子');
+        return;
+      }
+      render();
+      toast('已上阵：' + (golden ? '金色' : '') + def.name);
+      return;
+    }
+    if (state.inv.length >= INV_LIMIT) {
+      toast('手牌已满（10 张），先清空手牌');
+      return;
+    }
+    if (!addCardToInv(id, golden)) {
+      toast('手牌已满');
+      return;
+    }
+    render();
+    toast('已加入手牌：' + (golden ? '金色' : '') + def.name);
   }
 
   function showGallery(tierFilter) {
@@ -5344,6 +5543,7 @@
     els.startScreen.classList.add('hidden');
     els.gameScreen.classList.remove('hidden');
     els.content && (els.content.scrollTop = 0);
+    setDevUi(false);
     startRound();
   }
 
@@ -5832,6 +6032,8 @@
     $('#rulesBtn').addEventListener('click', showRules);
     $('#startGalleryBtn').addEventListener('click', function () { showGallery('all'); });
     $('#galleryBtn').addEventListener('click', function () { showGallery('all'); });
+    $('#startDevBtn').addEventListener('click', startDevGame);
+    if (els.devToolsBtn) els.devToolsBtn.addEventListener('click', showDevPanel);
     if (els.lastDamageBtn) els.lastDamageBtn.addEventListener('click', showLastDamageRecord);
     els.tasksBtn.addEventListener('click', function () { if (state) showTasks(); });
     els.hexesBtn.addEventListener('click', function () { if (state) showHexes(); });
