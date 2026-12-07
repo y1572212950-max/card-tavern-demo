@@ -468,11 +468,11 @@
       stat: '宝石效果 +25%',
       desc: '辅助装备。所有宝石提供的数值效果 +25%（取整）；多个切割器不叠加。'
     },
-    dice_fate: {
-      name: '命运骰', tier: 4, w: 1, h: 1, price: 4, icon: '🎲', iconArt: true,
-      special: 'dice_fate',
-      stat: '所有骰子投两次取较高',
-      desc: '辅助投掷物。所有骰子每次投掷都投两次并取较高点数；多个命运骰不叠加。'
+    dice_box: {
+      name: '骰子盒', tier: 3, w: 1, h: 1, price: 3, icon: '🎲', iconArt: true,
+      special: 'dice_box',
+      stat: '获得时 +1 骰子（需空位）· 每回合再 +1（合计最多 3）',
+      desc: '辅助装备。获得时立即获得 1 枚骰子（手牌需有空位）；放入装备区后，每个回合开始时再获得 1 枚骰子（手牌有空位时），最多合计获得 3 枚。多个骰子盒共享上限，金色不额外提升效果。'
     },
     dice_cup: {
       name: '骰盅', tier: 4, w: 1, h: 1, price: 4, icon: '🎰', iconArt: true,
@@ -920,6 +920,10 @@
   };
   Object.keys(HERO_DB).forEach(function (id) { HERO_DB[id].id = id; });
 
+  function isDaggerDef(def) {
+    return !!def && (def.name.indexOf('匕首') >= 0 || def.daggerEngine === true || def.special === 'shadow_strike');
+  }
+
   function cardTags(def) {
     if (!def) return [];
     const tags = [];
@@ -931,8 +935,8 @@
     if (def.element) tags.push('element');
     if (def.special === 'shield' || def.special === 'shield_bash' || def.special === 'guard_mirror' ||
         def.special === 'teng_jia' || def.special === 'empty_fort') tags.push('shield');
-    if (def.name.indexOf('匕首') >= 0 || def.special === 'sleeve_dagger' || def.special === 'shadow_strike') tags.push('dagger');
-    if (def.name.indexOf('骰子') >= 0 || ['dice', 'luck', 'boomdice', 'superdice', 'loaded_dice', 'dice_fate', 'dice_god', 'dice_cup'].indexOf(def.special) >= 0) tags.push('dice');
+    if (isDaggerDef(def)) tags.push('dagger');
+    if (def.name.indexOf('骰子') >= 0 || ['dice', 'luck', 'boomdice', 'superdice', 'loaded_dice', 'dice_box', 'dice_god', 'dice_cup'].indexOf(def.special) >= 0) tags.push('dice');
     if (def.special === 'chess') tags.push('chess');
     if (['grain', 'moneybag', 'merchant_guild', 'black_market'].indexOf(def.special) >= 0) tags.push('economy');
     return tags;
@@ -1296,7 +1300,7 @@
     if (def.special === 'black_market') return '回合+1金';
     if (def.special === 'dice_god') return '骰子+1/+2';
     if (def.special === 'loaded_dice') return '骰子最小+' + (2 * (golden ? 2 : 1));
-    if (def.special === 'dice_fate') return '骰子取高';
+    if (def.special === 'dice_box') return '每回合+1骰';
     if (def.special === 'empty_fort') return '护盾+5';
     if (def.special === 'abacus') return '金币加伤';
     if (def.special === 'battle_array') return '近战+2';
@@ -1376,7 +1380,7 @@
       case 'chess': return '棋类不会变成金色：两张同名棋会进阶为下一枚棋子';
       case 'blind_box': return '开出的四级卡变为金色';
       case 'superdice':
-      case 'dice_fate':
+      case 'dice_box':
       case 'arrow_rain':
       case 'all_out':
       case 'last_stand':
@@ -1549,6 +1553,7 @@
       hexNegGold: false,
       hexBetting: false,
       hexArrowBias: false,
+      diceBoxGiven: 0,
       shopBan: {},
       extraHexStart: false,
       hexShieldGold: false,
@@ -1662,9 +1667,7 @@
 
     for (const card of cards) {
       const def = CARD_DB[card.cardId];
-      if (def.name && def.name.indexOf('匕首') >= 0) daggerCount++;
-      if (def.special === 'sleeve_dagger') daggerCount++;
-      if (def.special === 'shadow_strike') daggerCount++;
+      if (isDaggerDef(def)) daggerCount++;
       if (card.gemId && isWeaponDef(def)) gemWeaponCount++;
       const eff = gemEffectOf(card);
       if (!eff) continue;
@@ -1711,7 +1714,6 @@
     let diceGodMin = 0;
     let diceGodMax = 0;
     let diceCupMax = 0;
-    let hasDiceFate = false;
     const adjMeleeHits = {};
     const whetstoneHits = {};
     const daggerMasterHits = {};
@@ -1748,7 +1750,7 @@
         for (const other of cards) {
           if (other.uid === card.uid) continue;
           const od = CARD_DB[other.cardId];
-          if (!(od.name.indexOf('匕首') >= 0 || od.special === 'sleeve_dagger' || od.special === 'shadow_strike') || !cardsAdjacent(card, other)) continue;
+          if (!isDaggerDef(od) || !cardsAdjacent(card, other)) continue;
           whetstoneHits[other.uid] = Math.min(1, (whetstoneHits[other.uid] || 0) + 1);
         }
       }
@@ -1785,12 +1787,11 @@
       if (def.special === 'loaded_dice') loadedDiceMin += 2 * g;
       if (def.special === 'dice_cup') diceCupMax += 1 * g;
       if (def.special === 'dice_god') { diceGodMin += 1 * g; diceGodMax += 2 * g; }
-      if (def.special === 'dice_fate') hasDiceFate = true;
     }
     if (daggerMasterCount > 0) {
       for (const card of cards) {
         const def = CARD_DB[card.cardId];
-        if (def.name.indexOf('匕首') >= 0 || def.special === 'sleeve_dagger' || def.special === 'shadow_strike') {
+        if (isDaggerDef(def)) {
           daggerMasterHits[card.uid] = Math.min(2, daggerMasterCount);
         }
       }
@@ -1978,11 +1979,6 @@
             roll = (diceMin + diceMax) / 2;
           } else {
             roll = diceMin + rnd(diceMax - diceMin + 1);
-            // 命运骰：投两次取较高
-            if (hasDiceFate) {
-              const again = diceMin + rnd(diceMax - diceMin + 1);
-              if (again > roll) roll = again;
-            }
           }
           sum += roll * mult + luckBonus + diceFlat;
         }
@@ -2067,10 +2063,9 @@
           (def.fist ? Math.min(2, fistManualCount) : 0);
         if (hasAllOut) hits += 1;
         // 袖剑：每有 1 把其他匕首攻击次数 +1（最多 +3）
-        if (def.special === 'sleeve_dagger') hits += Math.min(3, Math.max(0, daggerCount - 1));
+        if (def.daggerEngine) hits += Math.min(3, Math.max(0, daggerCount - 1));
         if (def.daggerScaling) hits += Math.min(4, daggerCount);
-        if (hexDaggerHits && (def.name.indexOf('匕首') >= 0 ||
-            def.special === 'sleeve_dagger' || def.special === 'shadow_strike')) hits += 1;
+        if (hexDaggerHits && isDaggerDef(def)) hits += 1;
         if (def.adjHammerHit && adjacentToCard(card, 'hammer')) hits += def.adjHammerHit;
         if (def.adjHammerOrSickleHit &&
             (adjacentToCard(card, 'hammer') || adjacentToCard(card, 'sickle'))) {
@@ -2488,6 +2483,11 @@
     let actualId = cardId;
     if (cardId === 'blind_box') actualId = randomCardOfTier(4);
     state.inv.push({ uid: uidSeq++, cardId: actualId, golden: !!golden, x: 0, y: 0, rot: 0 });
+    // 骰子盒：获得时立即送 1 枚骰子（合计最多 3 枚）
+    if (actualId === 'dice_box' && (state.diceBoxGiven || 0) < 3 && state.inv.length < INV_LIMIT) {
+      state.diceBoxGiven = (state.diceBoxGiven || 0) + 1;
+      state.inv.push({ uid: uidSeq++, cardId: 'dice', golden: false, x: 0, y: 0, rot: 0 });
+    }
     return true;
   }
 
@@ -2877,6 +2877,14 @@
       state.hp = Math.min(state.maxHp || MAX_HP, state.hp + 3);
       hexStartNote += ' · 医疗箱 +3 血量';
       if (state.mode === 'online') syncOnlineHp();
+    }
+
+    // 骰子盒：装备区每回合产出 1 枚骰子（合计最多 3 枚）
+    if ((state.diceBoxGiven || 0) < 3 && state.inv.length < INV_LIMIT &&
+        state.board.some(c => CARD_DB[c.cardId].special === 'dice_box')) {
+      state.diceBoxGiven = (state.diceBoxGiven || 0) + 1;
+      state.inv.push({ uid: uidSeq++, cardId: 'dice', golden: false, x: 0, y: 0, rot: 0 });
+      hexStartNote += ' · 骰子盒 +1 骰子';
     }
 
     if (state.round >= 2 && state.round <= 4) unlockTier1Task();
@@ -4857,7 +4865,7 @@
       '<p>血量归零即失败；任意一方血量归零时对局结束。</p>' +
       '<h3>战斗得分</h3>' +
       '<p>每张武器牌按「伤害 × 攻击次数」计入总分；骰子在准备阶段只显示预估伤害区间，进入战斗结算时才逐颗单独投掷 1~6；弓发射场上所有箭，连弩只发射相邻的箭；「刀」使相邻近战武器伤害 +1，「羽扇」使相邻武器伤害 +2（箭也吃加成）；「锤子」使全体近战武器伤害 +1，「镰刀」使相邻近战武器攻击次数 +1；「双股剑」使相邻武器攻击次数 +1；幸运骰子让所有骰子点数 +1，爆裂骰子让所有骰子多投一次；火器按「备弹 × 每发伤害」计分，弹匣为相邻火器补充备弹，但火器和子弹都不吃任何增伤；圆盾在受到伤害时抵消 1 点，方盾抵消 2 点。金色卡牌的具体升级效果以详情页「金色升级」为准：武器通常是每段伤害 ×2（攻击次数不变），骰子是每次投掷点数 ×2（投掷次数不变），火器是备弹 ×2。</p>' +
-      '<p>流派组件：匕首流可用袖剑、磨刀石、刺客大师、淬毒匕首叠加攻击次数；箭流可用箭袋（每 2 支箭全体箭 +3，所有箭袋合计最多 +12）、箭雨（无需弓即可发射，每支 +5）、穿云箭（邻弓 +1 次）；火器流可用弹药箱（相邻火器 +8 备弹）、军火库（基础备弹 +50%）；骰子流可用灌铅骰子（最小点 +2，最多提升到当前骰子上限）、赌神（最大 +2 / 最小 +1）、命运骰（投两次取高）；近战流可用长戟、连枷（邻锤 / 镰 +1 击）、战阵（3 件近战全体 +2）、一骑当千（仅 1 件伤害武器时 ×3）；算盘按金币提供全体加伤，商会每回合提供金币；元素流可用元素坩埚（所有元素武器每段 +2），远程投掷流可用镖囊（相邻远程每段 +2），火器前期可用火药罐（相邻火器 +4 备弹），防御过渡可用盾击（近战伤害同时提供护盾）。匕首占格为 1×2，仍然造成 3×3 伤害。拳法流依靠拳套、双节棍、铁拳套的多段近战，装备区每有 1 件其他拳法武器每段 +1（最多 +2），拳谱再提升拳法攻击次数，前期用 1~2 费拳套即可平滑过渡。</p>' +
+      '<p>流派组件：匕首流可用袖剑、磨刀石、刺客大师、淬毒匕首叠加攻击次数；箭流可用箭袋（每 2 支箭全体箭 +3，所有箭袋合计最多 +12）、箭雨（无需弓即可发射，每支 +5）、穿云箭（邻弓 +1 次）；火器流可用弹药箱（相邻火器 +8 备弹）、军火库（基础备弹 +50%）；骰子流可用灌铅骰子（最小点 +2，最多提升到当前骰子上限）、赌神（最大 +2 / 最小 +1）、骰子盒（获得时 +1 骰子，放在装备区后每回合再 +1，合计最多 3 枚）；近战流可用长戟、连枷（邻锤 / 镰 +1 击）、战阵（3 件近战全体 +2）、一骑当千（仅 1 件伤害武器时 ×3）；算盘按金币提供全体加伤，商会每回合提供金币；元素流可用元素坩埚（所有元素武器每段 +2），远程投掷流可用镖囊（相邻远程每段 +2），火器前期可用火药罐（相邻火器 +4 备弹），防御过渡可用盾击（近战伤害同时提供护盾）。匕首占格为 1×2，仍然造成 3×3 伤害。拳法流依靠拳套、双节棍、铁拳套的多段近战，装备区每有 1 件其他拳法武器每段 +1（最多 +2），拳谱再提升拳法攻击次数，前期用 1~2 费拳套即可平滑过渡。</p>' +
       '<h3>组牌与库存</h3>' +
       '<p>初始 3×3 组牌栏，可在商店购买组牌栏无限扩建；每次扩建增加的是单个 1×1 格子（+2 格则增加两个小格），棋盘变长后可上下滑动查看，格子尺寸不会缩小。购买的卡牌先进入库存（上限 10 张），可直接拖到组牌栏，也可以点选卡牌后再点格子；点击卡牌覆盖范围内的任意格子即可放下。非正方形卡牌支持旋转 90° 摆放。前 3 回合出售普通卡全额返还售价，第 4 回合起每张回收 1 金币；带有特殊出售效果的棋子仍按自身效果结算。两张相同卡牌可合成金色卡，占格不变、效果翻倍。</p>' +
       '<p class="rule-line">卡牌上的「占格」表示占用空间，「伤害」表示战斗得分。组牌栏上显示的是包含场上光环、宝石、海克斯与棋手加成后的最终总伤；原始基础伤害和金色升级效果可以在卡牌详情里查看。</p>' +

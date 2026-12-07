@@ -169,7 +169,7 @@ const AUCTION_CARDS = [
   { id: 'black_market', price: 2 }, { id: 'lone_hero', price: 4 }, { id: 'battle_array', price: 4 },
   { id: 'dagger_master', price: 5 }, { id: 'arrow_rain', price: 5 }, { id: 'double_barrel', price: 5 },
   { id: 'flail', price: 5 }, { id: 'piercing_arrow', price: 4 }, { id: 'merchant_guild', price: 5 },
-  { id: 'gem_cutter', price: 5 }, { id: 'dice_fate', price: 4 }, { id: 'all_out', price: 5 },
+  { id: 'gem_cutter', price: 5 }, { id: 'dice_box', price: 3 }, { id: 'all_out', price: 5 },
   { id: 'wedge', price: 4 }, { id: 'last_stand', price: 4 }, { id: 'shadow_strike', price: 5 },
   { id: 'gem_resonance', price: 5 }, { id: 'dice_god', price: 7 }, { id: 'arsenal', price: 8 },
   { id: 'overlord_spear', price: 9 }, { id: 'teng_jia', price: 3 }
