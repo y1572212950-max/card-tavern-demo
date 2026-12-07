@@ -1029,6 +1029,11 @@
   // ------------------------- 海克斯 -------------------------
   const HEX_DB = [
     {
+      id: 'betting', name: '押注许可', icon: '🎯',
+      desc: '解锁押注：准备阶段可押 5 / 10 金币，本回合获胜双倍返还，平局退还，失败没收；每回合一次。',
+      apply: s => { s.hexBetting = true; }
+    },
+    {
       id: 'credit', name: '赊账额度', icon: '💳',
       desc: '本局游戏金币可以花费到 -10，不会因金币不足而无法消费。',
       apply: s => { s.hexNegGold = true; }
@@ -1542,6 +1547,7 @@
       tier2Used: [],
       hexes: [],
       hexNegGold: false,
+      hexBetting: false,
       hexArrowBias: false,
       shopBan: {},
       extraHexStart: false,
@@ -2700,8 +2706,9 @@
   // 押注：准备阶段押金币，本回合获胜双倍返还，平局退还，失败没收
   function openBetModal() {
     if (!state || state.phase !== 'prep') return;
+    if (!state.hexBetting) { toast('需要「押注许可」海克斯才能押注'); return; }
     if (state.bet > 0) { toast('本回合已经押注'); return; }
-    const opts = [2, 5, 10].map(function (v) {
+    const opts = [5, 10].map(function (v) {
       return '<button class="btn btn-small" data-bet="' + v + '"' +
         (state.gold < v ? ' disabled' : '') + '>押 ' + v + ' 金</button>';
     }).join('');
@@ -2720,7 +2727,7 @@
 
   function placeBet(amount) {
     if (!state || state.phase !== 'prep' || state.bet > 0) return;
-    if (!(amount in { 2: 1, 5: 1, 10: 1 })) return;
+    if (!(amount in { 5: 1, 10: 1 })) return;
     if (state.gold < amount) { toast('金币不足'); return; }
     state.gold -= amount;
     state.bet = amount;
@@ -3172,6 +3179,7 @@
     els.goldNum.textContent = state.gold;
     if (els.nextIncomeNum) els.nextIncomeNum.textContent = nextRoundIncome().total;
     if (els.betBtn) {
+      els.betBtn.classList.toggle('hidden', !state.hexBetting);
       els.betBtn.textContent = state.bet > 0 ? '🎯 已押 ' + state.bet : '🎯 押注';
       els.betBtn.disabled = state.bet > 0 || state.phase !== 'prep';
     }
@@ -4865,7 +4873,7 @@
       '<p>棋类：兵棋 → 马棋 → 炮棋 → 车棋 → 帅棋。两张同名棋合成时获得下一枚棋子；马棋出售 +3 金币，炮棋出售恢复 10 血，车棋出售三选一海克斯，帅棋出售直接获胜。</p>' +
       '<h3>经济</h3>' +
       '<p>每个回合开始自动获得金币：第 1 回合 4 金币，之后每回合 +1，最多 10 金币。金币只能用于商店。</p>' +
-      '<p>押注：准备阶段可押 2 / 5 / 10 金币，本回合获胜双倍返还，平局全额退还，失败没收；每回合一次。</p>' +
+      '<p>押注：需要先获得「押注许可」海克斯。之后每回合准备阶段可押 5 / 10 金币，本回合获胜双倍返还，平局全额退还，失败没收；每回合一次。</p>' +
       '<h3>棋手与许愿</h3>' +
       '<p>开局可选择一位棋手：猎人（开局弓 + 1 木箭）、铁匠（开局短剑，合成额外 +1 金币）、军火商（开局旧左轮 3×5）、赌徒（开局 2 骰子，骰子最小点数 +1）、商人（开局 +3 金币，每回合额外 +1 金币）、收藏家（开局随机 1 阶卡，商店 15% 概率出现已拥有的非棋类卡）、刺客（开局匕首，主动磨刀石）、阵法师（开局飞刀，中间一排为高地）、盾卫（开局木盾，主动圆盾）、炼金师（开局火油瓶，主动火油瓶 +2 金币）、镖师（开局飞刀，主动 2 把飞刀）、武僧（开局拳套，主动 2 个拳套）、学者（开局额外选 1 个海克斯，主动 4 金币）、老兵（无开局卡与许愿，最大生命 75，主动回 8 血 +2 金币）、吟游诗人（开局 2 张不同流派 1 阶卡，场上每多 1 个不同流派全体每段 +1 最多 +3）。老兵与吟游诗人是万金油棋手，没有流派许愿；选择界面的 🎲 可随机选择棋手。其余每位棋手对应一个流派，商店有 20% 概率出现该流派的卡牌。棋手主动技能每局一次，点击顶部计时器旁的棋手图标发动。</p>' +
       '<h3>商店</h3>' +
@@ -5043,6 +5051,7 @@
     state.mode = 'dev';
     state.devMode = true;
     applyHero(state);
+    state.hexBetting = true;
     state.gold = 999;
     state.shopLevel = 5;
     state.levelDiscount = 0;
