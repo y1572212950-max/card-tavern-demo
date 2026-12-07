@@ -650,9 +650,9 @@
     // ---- 宝石（不可出售 / 不可合成 / 不可摘除） ----
     gem_atk1: {
       name: '锐利宝石', tier: 1, w: 1, h: 1, price: 1, icon: '💎', isGem: true,
-      gemEffect: { type: 'atk', value: 1 },
-      stat: '镶嵌武器攻击 +1',
-      desc: '镶嵌后，被镶嵌的武器每次攻击伤害 +1。宝石不可出售、不可摘除、不可合成。'
+      gemEffect: { type: 'atk', value: 2 },
+      stat: '镶嵌武器攻击 +2',
+      desc: '镶嵌后，被镶嵌的武器每次攻击伤害 +2。宝石不可出售、不可摘除、不可合成。'
     },
     gem_loss1: {
       name: '败者宝石', tier: 1, w: 1, h: 1, price: 1, icon: '💎', isGem: true,
@@ -674,9 +674,9 @@
     },
     gem_adjmelee: {
       name: '战阵宝石', tier: 2, w: 1, h: 1, price: 2, icon: '💎', isGem: true,
-      gemEffect: { type: 'adjMeleeAtk', value: 1 },
-      stat: '相邻近战攻击 +1',
-      desc: '镶嵌后，相邻的近战武器攻击 +1。宝石不可出售、不可摘除、不可合成。'
+      gemEffect: { type: 'adjMeleeAtk', value: 2 },
+      stat: '相邻近战攻击 +2',
+      desc: '镶嵌后，相邻的近战武器攻击 +2。宝石不可出售、不可摘除、不可合成。'
     },
     gem_gemhits: {
       name: '共鸣宝石', tier: 2, w: 1, h: 1, price: 2, icon: '💎', isGem: true,
@@ -686,21 +686,21 @@
     },
     gem_ice: {
       name: '霜华宝石', tier: 3, w: 1, h: 1, price: 3, icon: '💎', isGem: true,
-      gemEffect: { type: 'elementAura', element: 'ice', value: 5 },
-      stat: '相邻武器 +5 寒冰伤害',
-      desc: '镶嵌后，相邻武器获得 5 点寒冰伤害（自身不获得）。宝石不可出售、不可摘除、不可合成。'
+      gemEffect: { type: 'elementAura', element: 'ice', value: 8 },
+      stat: '相邻武器 +8 寒冰伤害',
+      desc: '镶嵌后，相邻武器获得 8 点寒冰伤害（自身不获得）。宝石不可出售、不可摘除、不可合成。'
     },
     gem_burn: {
       name: '烈焰宝石', tier: 3, w: 1, h: 1, price: 3, icon: '💎', isGem: true,
-      gemEffect: { type: 'elementAura', element: 'burn', value: 5 },
-      stat: '相邻武器 +5 燃烧伤害',
-      desc: '镶嵌后，相邻武器获得 5 点燃烧伤害（自身不获得）。宝石不可出售、不可摘除、不可合成。'
+      gemEffect: { type: 'elementAura', element: 'burn', value: 8 },
+      stat: '相邻武器 +8 燃烧伤害',
+      desc: '镶嵌后，相邻武器获得 8 点燃烧伤害（自身不获得）。宝石不可出售、不可摘除、不可合成。'
     },
     gem_poison: {
       name: '剧毒宝石', tier: 3, w: 1, h: 1, price: 3, icon: '💎', isGem: true,
-      gemEffect: { type: 'elementAura', element: 'poison', value: 5 },
-      stat: '相邻武器 +5 毒素伤害',
-      desc: '镶嵌后，相邻武器获得 5 点毒素伤害（自身不获得）。宝石不可出售、不可摘除、不可合成。'
+      gemEffect: { type: 'elementAura', element: 'poison', value: 8 },
+      stat: '相邻武器 +8 毒素伤害',
+      desc: '镶嵌后，相邻武器获得 8 点毒素伤害（自身不获得）。宝石不可出售、不可摘除、不可合成。'
     },
     gem_gold: {
       name: '金辉宝石', tier: 4, w: 1, h: 1, price: 4, icon: '💎', isGem: true,
@@ -716,9 +716,9 @@
     },
     gem_fire: {
       name: '火器宝石', tier: 4, w: 1, h: 1, price: 4, icon: '💎', isGem: true,
-      gemEffect: { type: 'gunAura', value: 10 },
-      stat: '相邻火器伤害 +10',
-      desc: '镶嵌后，相邻火器伤害 +10（自身不获得）。宝石不可出售、不可摘除、不可合成。'
+      gemEffect: { type: 'gunAura', value: 16 },
+      stat: '相邻火器伤害 +16',
+      desc: '镶嵌后，相邻火器伤害 +16（自身不获得）。宝石不可出售、不可摘除、不可合成。'
     },
     gem_copy2: {
       name: '万象宝石', tier: 5, w: 1, h: 1, price: 5, icon: '💎', isGem: true,
@@ -1292,6 +1292,83 @@
     const hits = def.hits || 1;
     return '伤害 ' + (hits > 1 ? dmg + '×' + hits : dmg) +
       (def.element ? ' · ' + ELEMENT_LABEL[def.element] : '');
+  }
+
+  // 会直接造成伤害的卡牌：组牌栏上显示加伤后的最终总伤
+  function isDamageCardDef(def) {
+    return !!def && ((def.dmg || 0) > 0 || def.special === 'dice' ||
+      def.special === 'arrow' || def.special === 'firearm');
+  }
+  function boardDamageText(def, card, finalDmg) {
+    if (!isDamageCardDef(def) || finalDmg == null) return damageText(def, card.golden);
+    const v = Math.round(finalDmg);
+    if (def.special === 'dice') return v > 0 ? '预计 ' + v : '骰 1~6';
+    if (v > 0) return '总伤 ' + v;
+    if (def.special === 'arrow') return '未发射';
+    return damageText(def, card.golden);
+  }
+  // 金色（合成升级）的具体效果，用于详情页说明，避免玩家靠猜
+  function goldenUpgradeText(def) {
+    if (!def || def.isGem) return '';
+    switch (def.special) {
+      case 'dice': return '每次投掷点数 ×2（投掷次数不变）';
+      case 'arrow': return '单箭每段伤害 ×2（仍需弓/连弩才能发射）';
+      case 'bow':
+      case 'yangyouji': return '所有箭矢最终伤害 ×2';
+      case 'crossbow':
+      case 'shortbow': return '相邻箭矢最终伤害 ×2';
+      case 'firearm': return '备弹 ×2（每发伤害不变）';
+      case 'drum': return '火器备弹 ×2 → ×4';
+      case 'arsenal': return '备弹加成 50% → 100%';
+      case 'magazine':
+      case 'ammo_box':
+      case 'powder_flask': return '提供的备弹 ×2';
+      case 'luck': return '骰子点数加成 +1 → +2';
+      case 'boomdice': return '额外投掷次数 +1 → +2';
+      case 'dice_cup': return '骰子最大点数 +1 → +2';
+      case 'dice_god': return '最小/最大点数加成 +1/+2 → +2/+4';
+      case 'loaded_dice': return '骰子最小点数 +2 → +4';
+      case 'shield': return '护盾值 ×2';
+      case 'empty_fort': return '护盾 5 → 10';
+      case 'guard_mirror':
+      case 'teng_jia': return '败后减伤 ×2';
+      case 'shield_bash': return '伤害与护盾都 ×2';
+      case 'blade':
+      case 'twin': return '提供的加成 ×2';
+      case 'fist_manual': return '拳法攻击次数 +1 → +2';
+      case 'battle_array': return '全体近战加成 +2 → +4';
+      case 'quiver': return '箭袋提供的加伤 ×2';
+      case 'element_forge':
+      case 'ranged_bag': return '提供的每段加伤 ×2';
+      case 'wedge': return '同排武器加成 +3 → +6';
+      case 'dagger_master': return '匕首攻击次数 +1 → +2（仍最多 +2）';
+      case 'moneybag': return '每回合 +1 → +2 金币';
+      case 'black_market': return '每回合 +1 → +2 金币';
+      case 'merchant_guild': return '每回合 +2 → +4 金币';
+      case 'grain': return '出售后下回合 +2 → +4 金币';
+      case 'chess': return '棋类不会变成金色：两张同名棋会进阶为下一枚棋子';
+      case 'blind_box': return '开出的四级卡变为金色';
+      case 'superdice':
+      case 'dice_fate':
+      case 'arrow_rain':
+      case 'all_out':
+      case 'last_stand':
+      case 'lone_hero':
+      case 'banner':
+      case 'flashbang':
+      case 'frost':
+      case 'scope':
+      case 'abacus':
+      case 'gem_cutter':
+      case 'gem_resonance':
+      case 'whetstone':
+        return '金色不额外提升效果';
+    }
+    if (def.dmg > 0) return '每段伤害 ×2（攻击次数不变）';
+    if (def.sellHeal) return '出售恢复 ×2';
+    if (def.sellGold) return '出售金币 ×2';
+    if (def.sellPendingGold) return '下回合金币 ×2';
+    return '金色不额外提升效果';
   }
   function statLine(def) {
     if (def.stat) return def.stat;
@@ -2229,7 +2306,7 @@
 
   function makeOffer() {
     // 宝石和组牌栏作为普通商品出现，买走后就消失，刷新才会再出现
-    if (Math.random() < 0.12) return makeGemOffer();
+    if (Math.random() < 0.16) return makeGemOffer();
     if (Math.random() < 0.12) {
       const big = Math.random() < 0.35;
       return { kind: 'slot', slots: big ? 2 : 1, price: big ? 5 : 3, locked: false };
@@ -2940,7 +3017,7 @@
       '<span class="fp">占格 ' + dims.w + '×' + dims.h + '</span>' +
       (def.melee ? '<span class="melee">近战</span>' : '') +
       elementTagHTML(def) +
-      '<span class="dmg ' + dmgCls + '">' + damageText(def, card.golden) + '</span>' +
+      '<span class="dmg ' + dmgCls + '">' + boardDamageText(def, card, opts.dmg) + '</span>' +
       (weapon ? gemSlotHTML(card) : '') +
       (card.golden ? '<span class="gold-mark">金</span>' : '') +
       '</div>';
@@ -2982,17 +3059,15 @@
     for (const card of cards) {
       html += cardTileHTML(card, {
         selected: selected && selected.uid === card.uid,
-        socketing: !!opts.socketing
+        socketing: !!opts.socketing,
+        dmg: opts.dmgMap ? opts.dmgMap[card.uid] : null
       });
     }
     html += '</div>';
     return html;
   }
-
-  function render() {
-    if (!state) return;
-    els.gameScreen.classList.add('mode-ai');
-    const pScore = computeBoardScore(state.board, state.unlocked, {
+  function boardPreviewOpts() {
+    return {
       hexMelee: state.hexMelee, preview: true, trinkets: state.trinkets,
       doubleDmg: state.hexDoubleDmg,
       hexDiceMin: state.hexDiceMin, hexArrow: state.hexArrow,
@@ -3002,7 +3077,15 @@
       handDiceMin: handDiceMin(), handMelee: handMeleeBonus(), handLoss: handLossReduction(),
       gold: state.gold, heroId: state.heroId, heroDiceDouble: state.heroDiceDouble,
       hp: state.hp, oppHp: state.mode === 'online' ? (state.oppHp || MAX_HP) : state.ai.hp
-    });
+    };
+  }
+
+  function render() {
+    if (!state) return;
+    els.gameScreen.classList.add('mode-ai');
+    const pScore = computeBoardScore(state.board, state.unlocked, boardPreviewOpts());
+    const dmgMap = {};
+    for (const part of pScore.parts || []) dmgMap[part.uid] = part.dmg;
 
     els.roundNum.textContent = state.round;
     els.playerHp.textContent = state.hp;
@@ -3065,7 +3148,8 @@
     els.boardWrap.innerHTML = gridHTML(state.board, state.unlocked, {
       selectedUid: state.selectedUid,
       placeableFor: invSel,
-      socketing: socketing
+      socketing: socketing,
+      dmgMap: dmgMap
     });
     // 对手棋盘
     if (state.mode === 'online') {
@@ -4677,11 +4761,11 @@
       '<p class="rule-line">第 1~3 回合：<b>5 点</b>　第 4~5 回合：<b>10 点</b>　第 6~9 回合：<b>15 点</b>　第 10 回合起：<b>20 点</b></p>' +
       '<p>血量归零即失败；任意一方血量归零时对局结束。</p>' +
       '<h3>战斗得分</h3>' +
-      '<p>每张武器牌按「伤害 × 攻击次数」计入总分；骰子在准备阶段只显示预估伤害区间，进入战斗结算时才逐颗单独投掷 1~6；弓发射场上所有箭，连弩只发射相邻的箭；「刀」使相邻近战武器伤害 +1，「羽扇」使相邻武器伤害 +2（箭也吃加成）；「锤子」使全体近战武器伤害 +1，「镰刀」使相邻近战武器攻击次数 +1；「双股剑」使相邻武器攻击次数 +1；幸运骰子让所有骰子点数 +1，爆裂骰子让所有骰子多投一次；火器按「备弹 × 每发伤害」计分，弹匣为相邻火器补充备弹，但火器和子弹都不吃任何增伤；圆盾在受到伤害时抵消 1 点，方盾抵消 2 点。金色卡牌自身效果翻倍。</p>' +
+      '<p>每张武器牌按「伤害 × 攻击次数」计入总分；骰子在准备阶段只显示预估伤害区间，进入战斗结算时才逐颗单独投掷 1~6；弓发射场上所有箭，连弩只发射相邻的箭；「刀」使相邻近战武器伤害 +1，「羽扇」使相邻武器伤害 +2（箭也吃加成）；「锤子」使全体近战武器伤害 +1，「镰刀」使相邻近战武器攻击次数 +1；「双股剑」使相邻武器攻击次数 +1；幸运骰子让所有骰子点数 +1，爆裂骰子让所有骰子多投一次；火器按「备弹 × 每发伤害」计分，弹匣为相邻火器补充备弹，但火器和子弹都不吃任何增伤；圆盾在受到伤害时抵消 1 点，方盾抵消 2 点。金色卡牌的具体升级效果以详情页「金色升级」为准：武器通常是每段伤害 ×2（攻击次数不变），骰子是每次投掷点数 ×2（投掷次数不变），火器是备弹 ×2。</p>' +
       '<p>流派组件：匕首流可用袖剑、磨刀石、刺客大师、淬毒匕首叠加攻击次数；箭流可用箭袋（每 2 支箭全体箭 +3）、箭雨（无需弓即可发射，每支 +5）、穿云箭（邻弓 +1 次）；火器流可用弹药箱（相邻火器 +8 备弹）、军火库（基础备弹 +50%）；骰子流可用灌铅骰子（最小点 +2）、赌神（最大 +2 / 最小 +1）、命运骰（投两次取高）；近战流可用长戟、连枷（邻锤 / 镰 +1 击）、战阵（3 件近战全体 +2）、一骑当千（仅 1 件伤害武器时 ×3）；算盘按金币提供全体加伤，商会每回合提供金币；元素流可用元素坩埚（所有元素武器每段 +2），远程投掷流可用镖囊（相邻远程每段 +2），火器前期可用火药罐（相邻火器 +4 备弹），防御过渡可用盾击（近战伤害同时提供护盾）。匕首占格为 1×2，仍然造成 3×3 伤害。拳法流依靠拳套、双节棍、铁拳套的多段近战，装备区每有 1 件其他拳法武器每段 +1（最多 +2），拳谱再提升拳法攻击次数，前期用 1~2 费拳套即可平滑过渡。</p>' +
       '<h3>组牌与库存</h3>' +
       '<p>初始 3×3 组牌栏，可在商店购买组牌栏无限扩建；每次扩建增加的是单个 1×1 格子（+2 格则增加两个小格），棋盘变长后可上下滑动查看，格子尺寸不会缩小。购买的卡牌先进入库存（上限 10 张），可直接拖到组牌栏，也可以点选卡牌后再点格子；点击卡牌覆盖范围内的任意格子即可放下。非正方形卡牌支持旋转 90° 摆放。前 3 回合出售普通卡全额返还售价，第 4 回合起每张回收 1 金币；带有特殊出售效果的棋子仍按自身效果结算。两张相同卡牌可合成金色卡，占格不变、效果翻倍。</p>' +
-      '<p class="rule-line">卡牌上的「占格」表示占用空间，「伤害」表示战斗得分。</p>' +
+      '<p class="rule-line">卡牌上的「占格」表示占用空间，「伤害」表示战斗得分。组牌栏上显示的是包含场上光环、宝石、海克斯与棋手加成后的最终总伤；原始基础伤害和金色升级效果可以在卡牌详情里查看。</p>' +
       '<h3>操作</h3>' +
       '<p>拖动手牌或场上的卡牌到空格放置；在装备区内拖动可移动位置，拖到其他装备上会交换位置；拖到同名卡牌上会弹出合成确认；把场上卡牌拖回手牌即可收回。双击手牌卡牌可快速放到第一个空位。选中卡牌后，底部操作条会显示详情 / 旋转 / 合成 / 收回 / 出售；「收回全部」会把装备区所有卡牌收回手牌（需手牌有足够空位）。右上角 🏠 可返回主菜单。</p>' +
       '<h3>宝石 · 元素 · 棋类</h3>' +
@@ -4729,6 +4813,15 @@
     const w = rot ? def.h : def.w;
     const h = rot ? def.w : def.h;
     const rows = [];
+    let boardFinal = null;
+    if (!def.isGem && typeof source === 'object' && source && state && state.board) {
+      const onBoard = state.board.find(c => c.uid === source.uid);
+      if (onBoard) {
+        const pv = computeBoardScore(state.board, state.unlocked, boardPreviewOpts());
+        const part = (pv.parts || []).find(p => p.uid === source.uid);
+        if (part && isDamageCardDef(def)) boardFinal = part.dmg;
+      }
+    }
     if (def.isGem) {
       rows.push(['等级', def.tier + ' 级']);
       rows.push(['售价', def.price + ' 金币']);
@@ -4744,7 +4837,13 @@
           ? '已满级（所有箭视为寒冰箭）'
           : '再射 ' + (10 - ((source.yyjFired || 0) % 10)) + ' 支']); 
       }
-      rows.push([def.special === 'magazine' || def.special === 'shield' ? '效果' : '伤害', damageValue(def, golden)]);
+      const valueLabel = (!isDamageCardDef(def) || def.special === 'magazine' || def.special === 'shield')
+        ? '效果' : '基础伤害';
+      rows.push([valueLabel, damageValue(def, golden)]);
+      if (boardFinal != null) {
+        rows.push([def.special === 'dice' ? '场上预计伤害' : '场上最终总伤', String(boardFinal)]);
+      }
+      rows.push(['金色升级', goldenUpgradeText(def)]);
       if (def.element) rows.push(['元素', ELEMENT_LABEL[def.element]]);
       if (isWeaponDef(def)) {
         const g = gemId ? CARD_DB[gemId] : null;
@@ -4768,7 +4867,7 @@
       (def.special === 'chess' ? '<span class="cd-tag">棋类</span>' : '') +
       (def.noShop ? '<span class="cd-tag">不可购买</span>' : '') +
       (def.w !== def.h && !def.isGem ? '<span class="cd-tag">可旋转</span>' : '') +
-      (golden ? '<span class="cd-tag gold">效果翻倍</span>' : '') +
+      (golden ? '<span class="cd-tag gold">金色</span>' : '') +
       (def.placeholder ? '<span class="cd-tag">占位卡</span>' : '') +
       '</div>' +
       '<div class="cd-desc">' + def.desc + (def.w !== def.h && !def.isGem ? ' 可旋转 90° 摆放。' : '') + '</div>' +
