@@ -65,7 +65,7 @@
       name: '拳套', tier: 1, w: 1, h: 1, price: 1, icon: '🥊', iconArt: true,
       dmg: 2, hits: 2, melee: true, fist: true,
       stat: '伤害 2×2',
-      desc: '近战武器 · 拳法。造成 2×2 点伤害；装备区每有 1 件其他拳法武器，每段伤害 +1（最多 +3）。'
+      desc: '近战武器 · 拳法。造成 2×2 点伤害；装备区每有 1 件其他拳法武器，每段伤害 +1（最多 +2）。'
     },
     wood_shield: {
       name: '木盾', tier: 1, w: 1, h: 2, price: 1, icon: '🛡️', iconArt: true,
@@ -107,13 +107,13 @@
       name: '双节棍', tier: 2, w: 2, h: 1, price: 2, icon: '🥋', iconArt: true,
       dmg: 2, hits: 4, melee: true, fist: true,
       stat: '伤害 2×4',
-      desc: '近战武器 · 拳法。造成 2×4 点伤害；装备区每有 1 件其他拳法武器，每段伤害 +1（最多 +3）。'
+      desc: '近战武器 · 拳法。造成 2×4 点伤害；装备区每有 1 件其他拳法武器，每段伤害 +1（最多 +2）。'
     },
     iron_fist: {
       name: '铁拳套', tier: 2, w: 1, h: 2, price: 2, icon: '🤜', iconArt: true,
       dmg: 3, hits: 3, melee: true, fist: true,
       stat: '伤害 3×3',
-      desc: '近战武器 · 拳法。造成 3×3 点伤害；装备区每有 1 件其他拳法武器，每段伤害 +1（最多 +3）。'
+      desc: '近战武器 · 拳法。造成 3×3 点伤害；装备区每有 1 件其他拳法武器，每段伤害 +1（最多 +2）。'
     },
     dice: {
       name: '骰子', tier: 2, w: 1, h: 1, price: 1, icon: '🎲',
@@ -369,6 +369,12 @@
       dmg: 15, hits: 3, melee: true,
       stat: '伤害 15×3',
       desc: '近战武器。造成 15×3 点伤害。'
+    },
+    pear_rain: {
+      name: '暴雨梨花针', tier: 4, w: 1, h: 2, price: 5, icon: '🌧️', iconArt: true,
+      dmg: 3, hits: 5, ranged: true,
+      stat: '伤害 3×5',
+      desc: '远程投掷武器。造成 3×5 点伤害；多段攻击可以多次吃到远程增伤。'
     },
     flame_spear: {
       name: '烈焰枪', tier: 4, w: 1, h: 3, price: 4, icon: '🔥', iconArt: true,
@@ -853,10 +859,10 @@
     },
     guardian: {
       name: '盾卫', icon: '🛡️', tag: 'shield',
-      skill: '开局木盾 · 主动：获得一面圆盾',
-      desc: '开局获得一面木盾；防御类许愿 +20%。主动：获得一面圆盾。',
+      skill: '开局木盾 · 主动：圆盾 + 3 金币',
+      desc: '开局获得一面木盾；防御类许愿 +20%。主动：获得一面圆盾和 3 金币，用防守拖到中后期。',
       start: function () { addCardToInv('wood_shield'); },
-      active: function () { addCardToInv('shield'); }
+      active: function (s) { addCardToInv('shield'); s.gold += 3; }
     },
     alchemist: {
       name: '炼金师', icon: '⚗️', tag: 'element',
@@ -934,6 +940,10 @@
 
   function hasTrinket(id) {
     return !!(state && state.trinkets && state.trinkets.indexOf(id) >= 0);
+  }
+  function isDefenseCard(def) {
+    return !!def && (def.special === 'shield' || def.special === 'guard_mirror' ||
+      def.special === 'teng_jia' || def.special === 'empty_fort');
   }
   function removeTrinket(id) {
     if (!state || !state.trinkets) return;
@@ -1133,6 +1143,11 @@
       id: 'windfall', name: '暴富', icon: '💰',
       desc: '立即获得 8 金币。',
       apply: s => { s.gold += 8; }
+    },
+    {
+      id: 'shield_gold', name: '以守代攻', icon: '🏯',
+      desc: '每回合开始时，装备区每件防御装备 +1 金币，最多 +3。',
+      apply: s => { s.hexShieldGold = true; }
     }
   ];
 
@@ -1376,6 +1391,7 @@
       hexArrowBias: false,
       shopBan: {},
       extraHexStart: false,
+      hexShieldGold: false,
       hexMelee: false,
       hexNegate: false,
       hexWinGold: false,
@@ -1568,7 +1584,7 @@
       if (def.special === 'quiver') {
         hasQuiver = true;
         // 装备区每 2 支箭，所有箭 +3，单箭袋最多 +12
-        quiverBonus += Math.min(12, Math.floor(arrowCardsCount / 2) * 3) * g;
+        quiverBonus = Math.min(12, quiverBonus + Math.min(12, Math.floor(arrowCardsCount / 2) * 3) * g);
       }
       if (def.special === 'ammo_box') {
         for (const other of cards) {
@@ -1765,7 +1781,8 @@
         // 军火库：备弹按比例增加；弹药箱：额外备弹加算，不受弹鼓倍率影响
         const ammo = ((def.ammo || 0) * mult * (1 + arsenalBonus) + magBonusFor(card)) * drumFactor +
           (ammoBoxFor[card.uid] || 0);
-        let fdmg = ammo * (def.bulletDmg || 0) + (gunAura[card.uid] || 0) + (onHighGround ? ammo : 0);
+        let fdmg = ammo * (def.bulletDmg || 0) + (gunAura[card.uid] || 0) +
+          (onHighGround ? Math.min(20, ammo) : 0);
         if (loneHeroTargetUid === card.uid) fdmg *= 3;
         if (doubleUid === card.uid) fdmg *= 2;
         dmgByUid[card.uid] = fdmg;
@@ -1856,7 +1873,7 @@
           (def.melee ? meleeAuraBonus : 0) + (hexLowTier && def.tier <= 2 ? 1 : 0) +
           (hexElement && def.element ? 2 : 0) + (onHighGround ? 2 : 0) + (def.melee ? handMelee : 0) +
           (def.element ? elementForgeBonus : 0) + (def.ranged ? (rangedBagFor[card.uid] || 0) : 0) +
-          (def.fist ? Math.min(3, Math.max(0, fistCount - 1)) : 0) +
+          (def.fist ? Math.min(2, Math.max(0, fistCount - 1)) : 0) +
           (def.melee && trinkets.indexOf('berserk_axe') >= 0 ? 3 : 0) +
           (def.ranged && trinkets.indexOf('sniper_badge') >= 0 ? 3 : 0);
         // 战阵：至少 3 件近战时全体近战 +2；算盘：按金币加伤；锋矢阵：同排 +2；宝石共鸣：按宝石数加伤
@@ -2404,6 +2421,10 @@
     Object.keys(boardGold).forEach(function (name) {
       items.push({ label: '装备 · ' + name, value: boardGold[name] });
     });
+    if (state.hexShieldGold) {
+      const shieldGold = Math.min(3, state.board.filter(c => isDefenseCard(CARD_DB[c.cardId])).length);
+      if (shieldGold > 0) { items.push({ label: '海克斯 · 以守代攻', value: shieldGold }); total += shieldGold; }
+    }
     const handGold = handGoldPerRound();
     if (handGold > 0) { items.push({ label: '手牌 · 账本', value: handGold }); total += handGold; }
     if (hasTrinket('seal')) { items.push({ label: '饰品 · 玉玺', value: 2 }); total += 2; }
@@ -2504,6 +2525,13 @@
       if (def.special === 'black_market') extraCoins += (def.goldPerRound || 1) * (card.golden ? 2 : 1);
       const eff = gemEffectOf(card);
       if (eff && eff.type === 'goldPerRound') extraCoins += (eff.value || 1);
+    }
+    if (state.hexShieldGold) {
+      const shieldGold = Math.min(3, state.board.filter(c => isDefenseCard(CARD_DB[c.cardId])).length);
+      if (shieldGold > 0) {
+        extraCoins += shieldGold;
+        state.gold += shieldGold;
+      }
     }
     if (extraCoins > 0) state.gold += extraCoins;
     // 手牌生效：账本每回合额外金币
@@ -3608,7 +3636,9 @@
 
     const def = CARD_DB[golden.cardId];
     if (state.hexMergeGold) state.gold += 1;
-    toast('合成成功：' + def.name + '（效果翻倍）' + (state.hexMergeGold ? ' · 工匠之心 +1 金币' : ''));
+    if (state.heroId === 'blacksmith') state.gold += 1;
+    toast('合成成功：' + def.name + '（效果翻倍）' +
+      (state.hexMergeGold || state.heroId === 'blacksmith' ? ' · 合成 +1 金币' : ''));
     if (def.chessNext) {
       const nextDef = CARD_DB[def.chessNext];
       if (addCardToInv(def.chessNext)) toast('棋类合成：获得「' + nextDef.name + '」');
@@ -4495,7 +4525,7 @@
       '<p>血量归零即失败；任意一方血量归零时对局结束。</p>' +
       '<h3>战斗得分</h3>' +
       '<p>每张武器牌按「伤害 × 攻击次数」计入总分；骰子在准备阶段只显示预估伤害区间，进入战斗结算时才逐颗单独投掷 1~6；弓发射场上所有箭，连弩只发射相邻的箭；「刀」使相邻近战武器伤害 +1，「羽扇」使相邻武器伤害 +2（箭也吃加成）；「锤子」使全体近战武器伤害 +1，「镰刀」使相邻近战武器攻击次数 +1；「双股剑」使相邻武器攻击次数 +1；幸运骰子让所有骰子点数 +1，爆裂骰子让所有骰子多投一次；火器按「备弹 × 每发伤害」计分，弹匣为相邻火器补充备弹，但火器和子弹都不吃任何增伤；圆盾在受到伤害时抵消 1 点，方盾抵消 2 点。金色卡牌自身效果翻倍。</p>' +
-      '<p>流派组件：匕首流可用袖剑、磨刀石、刺客大师、淬毒匕首叠加攻击次数；箭流可用箭袋（每 2 支箭全体箭 +3）、箭雨（无需弓即可发射，每支 +5）、穿云箭（邻弓 +1 次）；火器流可用弹药箱（相邻火器 +8 备弹）、军火库（基础备弹 +50%）；骰子流可用灌铅骰子（最小点 +2）、赌神（最大 +2 / 最小 +1）、命运骰（投两次取高）；近战流可用长戟、连枷（邻锤 / 镰 +1 击）、战阵（3 件近战全体 +2）、一骑当千（仅 1 件伤害武器时 ×3）；算盘按金币提供全体加伤，商会每回合提供金币；元素流可用元素坩埚（所有元素武器每段 +2），远程投掷流可用镖囊（相邻远程每段 +2），火器前期可用火药罐（相邻火器 +4 备弹），防御过渡可用盾击（近战伤害同时提供护盾）。匕首占格为 1×2，仍然造成 3×3 伤害。拳法流依靠拳套、双节棍、铁拳套的多段近战，装备区每有 1 件其他拳法武器每段 +1（最多 +3），拳谱再提升拳法攻击次数，前期用 1~2 费拳套即可平滑过渡。</p>' +
+      '<p>流派组件：匕首流可用袖剑、磨刀石、刺客大师、淬毒匕首叠加攻击次数；箭流可用箭袋（每 2 支箭全体箭 +3）、箭雨（无需弓即可发射，每支 +5）、穿云箭（邻弓 +1 次）；火器流可用弹药箱（相邻火器 +8 备弹）、军火库（基础备弹 +50%）；骰子流可用灌铅骰子（最小点 +2）、赌神（最大 +2 / 最小 +1）、命运骰（投两次取高）；近战流可用长戟、连枷（邻锤 / 镰 +1 击）、战阵（3 件近战全体 +2）、一骑当千（仅 1 件伤害武器时 ×3）；算盘按金币提供全体加伤，商会每回合提供金币；元素流可用元素坩埚（所有元素武器每段 +2），远程投掷流可用镖囊（相邻远程每段 +2），火器前期可用火药罐（相邻火器 +4 备弹），防御过渡可用盾击（近战伤害同时提供护盾）。匕首占格为 1×2，仍然造成 3×3 伤害。拳法流依靠拳套、双节棍、铁拳套的多段近战，装备区每有 1 件其他拳法武器每段 +1（最多 +2），拳谱再提升拳法攻击次数，前期用 1~2 费拳套即可平滑过渡。</p>' +
       '<h3>组牌与库存</h3>' +
       '<p>初始 3×3 组牌栏，可在商店购买组牌栏无限扩建；每次扩建增加的是单个 1×1 格子（+2 格则增加两个小格），棋盘变长后可上下滑动查看，格子尺寸不会缩小。购买的卡牌先进入库存（上限 10 张），可直接拖到组牌栏，也可以点选卡牌后再点格子；点击卡牌覆盖范围内的任意格子即可放下。非正方形卡牌支持旋转 90° 摆放。前 3 回合出售普通卡全额返还售价，第 4 回合起每张回收 1 金币；带有特殊出售效果的棋子仍按自身效果结算。两张相同卡牌可合成金色卡，占格不变、效果翻倍。</p>' +
       '<p class="rule-line">卡牌上的「占格」表示占用空间，「伤害」表示战斗得分。</p>' +
@@ -4504,7 +4534,7 @@
       '<h3>宝石 · 元素 · 棋类</h3>' +
       '<p>所有武器都有 1 格宝石槽。宝石会随机出现在商店里，和武器一样买走后就消失，必须刷新商店才会再次出现；宝石不能出售、不能合成、镶嵌后不能摘除，武器出售时宝石随之消失且不计价值。宝石按等级提供效果，元素宝石会给相邻武器附加 5 点对应元素伤害（自身不获得）。</p>' +
       '<p>元素词条：寒冰（寒冰箭）、燃烧（火矢箭）、毒素（淬毒匕首）。元素伤害独立计入总分，目前不做额外控制效果；海克斯「元素亲和」会让带元素的武器每段 +2 伤害。</p>' +
-      '<p>特殊地形：棋手「阵法师」或海克斯「酒馆高地」会让你的中间一排成为高地，站在该排的武器每段伤害 +2、火器每发 +1。这是棋手 / 海克斯专属规则，不是通用地形。</p>' +
+      '<p>特殊地形：棋手「阵法师」或海克斯「酒馆高地」会让你的中间一排成为高地，站在该排的武器每段伤害 +2、火器每发 +1（单件火器最多 +20）。这是棋手 / 海克斯专属规则，不是通用地形。</p>' +
       '<p>手牌生效：账本、平安符、幸运币、磨刀布只有留在手牌中才生效，放到组牌栏无效，也不能放到场上。</p>' +
       '<p>养由基弓（1×3）射出装备栏中所有的箭；本局每有 10 支箭被它射出就升级一次：二级所有箭视为火矢箭（燃烧，每箭至少 15 伤害），三级所有箭视为寒冰箭（寒冰，每箭至少 20 伤害，相邻箭 +10）。</p>' +
       '<p>五级卡：超级骰子让骰子的最大点数 + 名称带「骰子」的卡牌数量；战旗让本回合总伤害翻倍后消失；弹鼓让所有火器备弹翻倍；手雷造成 100 点伤害；闪光弹眩晕对手一件武器；冰霜法杖每回合冰冻对手一件武器；狙击瞄准镜查看对手上一回合布阵。战旗 / 闪光弹 / 瞄准镜为消耗品，结算后消失。</p>' +
